@@ -1165,7 +1165,12 @@
                     throw new Error(data.message || 'Login failed.');
                 }
 
-                window.location.href = '/dashboard';
+                try {
+                    sessionStorage.setItem('hopeLogin', String(Date.now()));
+                } catch (storageError) {
+                    console.warn('Could not store the login notification flag:', storageError);
+                }
+                window.location.href = '/dashboard?login=1';
             } catch (error) {
                 console.error('Login failed:', error);
                 showAlert(error.message || 'Unable to log in. Please try again.', 'error');

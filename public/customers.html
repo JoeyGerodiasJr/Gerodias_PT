@@ -278,8 +278,17 @@
       loadCustomers();
     });
     document.getElementById('logoutBtn').addEventListener('click', async () => {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      window.location.href = '/?logout=1';
+      const button = document.getElementById('logoutBtn');
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/auth/logout', { method: 'POST' });
+        if (!response.ok) throw new Error('Could not log out.');
+        window.location.href = '/?logout=1';
+      } catch (error) {
+        console.error('Logout failed:', error);
+        alert(error.message || 'Could not log out.');
+        button.disabled = false;
+      }
     });
 
     loadCustomers();

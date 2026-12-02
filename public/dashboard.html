@@ -758,6 +758,32 @@
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
         }
+
+        .auth-toast {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            z-index: 3000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            border: 1px solid rgba(46, 204, 113, 0.4);
+            border-radius: 12px;
+            background: rgba(4, 15, 24, 0.95);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+            color: #5effa2;
+            font-size: 14px;
+            font-weight: 600;
+            opacity: 0;
+            transform: translate(-50%, -30px);
+            transition: transform 0.35s ease, opacity 0.35s ease;
+        }
+
+        .auth-toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
     </style>
 </head>
 <body>
@@ -1068,6 +1094,36 @@
         }
     </script>
     <!-- Log out: clears the server session and returns to the splash page -->
+    <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      let loginFlagged = false;
+      try {
+        const loginTimestamp = Number(sessionStorage.getItem('hopeLogin') || 0);
+        loginFlagged = loginTimestamp > 0 && Date.now() - loginTimestamp < 60000;
+        sessionStorage.removeItem('hopeLogin');
+      } catch (error) {
+        console.warn('Could not read the login notification flag:', error);
+      }
+      if (params.get('login') !== '1' && !loginFlagged) return;
+
+      const toast = document.createElement('div');
+      toast.className = 'auth-toast';
+      toast.setAttribute('role', 'status');
+      toast.textContent = '✓ Logged in successfully';
+      document.body.appendChild(toast);
+
+      window.setTimeout(() => toast.classList.add('show'), 100);
+      window.setTimeout(() => toast.classList.remove('show'), 3600);
+      window.setTimeout(() => toast.remove(), 4200);
+
+      try {
+        window.history.replaceState(null, '', window.location.pathname);
+      } catch (error) {
+        console.error('Could not clear the login notification URL:', error);
+      }
+    })();
+    </script>
     <script>
     (function () {
       const btn = document.querySelector('.logout-btn');

@@ -2007,7 +2007,7 @@ if (logoutBtn) {
     try {
       const response = await fetch('/api/auth/logout', { method: 'POST' });
       if (!response.ok) throw new Error('Could not log out.');
-      window.location.href = '/';
+      window.location.href = '/?logout=1';
     } catch (error) {
       console.error('Logout failed:', error);
       alert(error.message || 'Could not log out.');

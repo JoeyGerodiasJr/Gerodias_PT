@@ -233,6 +233,20 @@ assertTest(
   'Permission lookup requests the nonexistent rights.right_name column'
 );
 
+assertTest(
+  'SMK-016',
+  'Login and Logout Success Notifications',
+  splashContent.includes("window.location.href = '/dashboard?login=1'")
+    && splashContent.includes("sessionStorage.setItem('hopeLogin'")
+    && dashboardContent.includes("params.get('login') !== '1'")
+    && dashboardContent.includes("sessionStorage.getItem('hopeLogin'")
+    && dashboardContent.includes('✓ Logged in successfully')
+    && splashContent.includes("params.get('logout') !== '1' && !flagged")
+    && usersContent.includes("window.location.href = '/?logout=1'")
+    && customersContent.includes("window.location.href = '/?logout=1'"),
+  'A successful login or a logout path does not display its success notification'
+);
+
 console.log('\n------------------------------------------------------');
 console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
 console.log('------------------------------------------------------\n');
