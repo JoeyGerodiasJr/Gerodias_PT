@@ -795,7 +795,7 @@
                     <span class="icon">📦</span>
                     <span class="nav-label">Products</span>
                 </a>
-                <a href="customers" class="nav-item">
+                <a id="customerNavItem" href="customers" class="nav-item role-hidden">
                     <span class="icon">👥</span>
                     <span class="nav-label">Customers</span>
                 </a>
@@ -884,7 +884,7 @@
                 </div>
                 <div class="hero-quick-stats">
                     <div class="hero-stat-pill">
-                        <div class="val">82</div>
+                        <div class="val" id="customerCount">—</div>
                         <div class="lbl">Customers</div>
                     </div>
                     <div class="hero-stat-pill">
@@ -1010,6 +1010,33 @@
                 const isStandardUser = ['user', 'standard user'].includes(String(roleName).trim().toLowerCase());
                 document.getElementById('userManagementNavItem')
                     .classList.toggle('role-hidden', isStandardUser);
+
+                try {
+                    const customersResponse = await fetch('/api/customers?page=1&pageSize=1');
+                    if (customersResponse.status === 401) {
+                        window.location.href = '/';
+                        return;
+                    }
+                    if (customersResponse.status === 403) {
+                        document.getElementById('customerNavItem').classList.add('role-hidden');
+                        document.getElementById('customerCount').closest('.hero-stat-pill')
+                            .classList.add('role-hidden');
+                    } else if (!customersResponse.ok) {
+                        const errorData = await customersResponse.json().catch(() => ({}));
+                        throw new Error(errorData.message || 'Failed to load customer count.');
+                    } else {
+                        const customersData = await customersResponse.json();
+                        document.getElementById('customerNavItem').classList.remove('role-hidden');
+                        document.getElementById('customerCount').textContent =
+                            String(customersData.pagination.total);
+                    }
+                } catch (customerError) {
+                    console.error('Failed to load dashboard customer count:', customerError);
+                    document.getElementById('customerNavItem').classList.add('role-hidden');
+                    document.getElementById('customerCount').closest('.hero-stat-pill')
+                        .classList.add('role-hidden');
+                }
+
                 const initials = fullName
                     .split(/\s+/)
                     .slice(0, 2)
