@@ -42,9 +42,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// Serve static frontend files from 'public'
-app.use(express.static(path.join(__dirname, "public")));
-
 app.use(cookieSession({
   name: "hope_session",
   keys: [process.env.SESSION_SECRET],
@@ -56,6 +53,13 @@ app.use(cookieSession({
     sameSite: "lax"
   }
 }));
+
+app.get('/customers.html', requireAuth, checkPermission('Customer', 'can_view_customer'), (req, res) =>
+  res.sendFile(path.join(__dirname, 'public', 'customers.html'))
+);
+
+// Serve static frontend files from 'public'
+app.use(express.static(path.join(__dirname, "public")));
 
 // Middleware to check if user is authenticated
 function requireAuth(req, res, next) {
@@ -74,6 +78,7 @@ const PERMISSION_MODULE_ALIASES = {
 };
 
 const ACTION_CODE_MAP = {
+  can_view_customer: ['VIEW_CUSTOMERS', 'can_view_customer'],
   can_add_customer: ['CREATE_CUSTOMER', 'can_add_customer'],
   can_edit_customer: ['EDIT_CUSTOMER', 'can_edit_customer'],
   can_delete_customer: ['DELETE_CUSTOMER', 'can_delete_customer'],
@@ -241,7 +246,7 @@ async function getUserRightsMap(userId) {
 
   const { data: permissions, error: permissionError } = await supabase
     .from('user_permission')
-    .select('right_id, is_deleted, rights (right_id, module_id, action_code, right_name, is_deleted, module (module_id, module_code, module_name, is_deleted))')
+    .select('right_id, is_deleted, rights (right_id, module_id, action_code, is_deleted, module (module_id, module_code, module_name, is_deleted))')
     .eq('user_id', userId);
 
   if (permissionError && !isMissingPermissionRelation(permissionError)) throw permissionError;
@@ -251,7 +256,7 @@ async function getUserRightsMap(userId) {
 
     const right = permission.rights;
     const moduleName = right.module?.module_name || right.module?.module_code;
-    const actionCode = (right.action_code || right.right_name || '').trim().toLowerCase();
+    const actionCode = String(right.action_code || '').trim().toLowerCase();
     const matchedModule = moduleKeys.find(key => {
       const aliases = PERMISSION_MODULE_ALIASES[key] || [key];
       return aliases.some(alias => String(moduleName || '').toLowerCase().includes(alias.toLowerCase()));
@@ -361,6 +366,100 @@ function checkPermission(moduleName, permissionKey) {
     }
   };
 }
+
+app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_customer'), async (req, res) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const payterm = typeof req.query.payterm === 'string' ? req.query.payterm.trim().toUpperCase() : '';
+    const status = typeof req.query.status === 'string' ? req.query.status.trim().toLowerCase() : 'active';
+    const sort = typeof req.query.sort === 'string' ? req.query.sort : 'custname';
+    const direction = String(req.query.direction || 'asc').toLowerCase() === 'desc' ? 'desc' : 'asc';
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 10));
+
+    const { data: requester, error: requesterError } = await supabase
+      .from('app_user')
+      .select('role (role_name)')
+      .eq('user_id', req.session.user.id)
+      .maybeSingle();
+
+    if (requesterError) throw requesterError;
+
+    const roleName = requester?.role?.role_name || 'User';
+    const hasStatusControls = isSuperadminRole(roleName) || isManagerRole(roleName);
+    const allowedSortColumns = new Set(['custno', 'custname', 'address', 'payterm']);
+    const sortColumn = allowedSortColumns.has(sort) ? sort : 'custname';
+
+    let query = supabase
+      .from('customer')
+      .select('custno, custname, address, payterm, is_deleted, stamp', { count: 'exact' });
+
+    if (hasStatusControls) {
+      if (status === 'active') query = query.eq('is_deleted', false);
+      if (status === 'inactive') query = query.eq('is_deleted', true);
+    } else {
+      query = query.eq('is_deleted', false);
+    }
+
+    if (['COD', '30D', '45D'].includes(payterm)) {
+      query = query.eq('payterm', payterm);
+    }
+
+    if (search) {
+      const escapedSearch = search
+        .replace(/\\/g, '\\\\')
+        .replace(/,/g, '\\,')
+        .replace(/%/g, '\\%')
+        .replace(/_/g, '\\_');
+      query = query.or(`custname.ilike.%${escapedSearch}%,custno.ilike.%${escapedSearch}%`);
+    }
+
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+    const { data, count, error } = await query
+      .order(sortColumn, { ascending: direction === 'asc', nullsFirst: false })
+      .range(from, to);
+
+    if (error) throw error;
+
+    const customers = (data || []).map(customer => {
+      if (hasStatusControls) return customer;
+      const { is_deleted, stamp, ...activeCustomer } = customer;
+      return activeCustomer;
+    });
+
+    res.json({
+      customers,
+      pagination: {
+        page,
+        pageSize,
+        total: count || 0,
+        totalPages: Math.max(1, Math.ceil((count || 0) / pageSize))
+      },
+      canManageStatus: hasStatusControls
+    });
+  } catch (err) {
+    console.error('Customer list error:', err);
+    res.status(500).json({ message: 'Failed to load customers.' });
+  }
+});
+
+app.get('/api/public/stats', async (req, res) => {
+  try {
+    const { count, error } = await supabase
+      .from('customer')
+      .select('custno', { count: 'exact', head: true })
+      .eq('is_deleted', false);
+
+    if (error) throw error;
+
+    res.set('Cache-Control', 'no-store');
+    res.json({ customerCount: count ?? 0 });
+  } catch (err) {
+    console.error('Public customer count error:', err);
+    res.status(500).json({ message: 'Failed to load customer count.' });
+  }
+});
 
 app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details'), async (req, res) => {});
 app.post('/api/sales', requireAuth, checkPermission('Sales', 'can_add_sale'), async (req, res) => {});
@@ -481,6 +580,9 @@ app.get('/', (req, res) => res.sendFile(path.join(__dirname, "public", "splashin
 app.get('/splashindex', (req, res) => res.sendFile(path.join(__dirname, "public", "splashindex.html")));
 app.get('/dashboard', requireAuth, (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));
 app.get('/users', requireAuth, requireUserManagementAccess, (req, res) => res.sendFile(path.join(__dirname, 'public', 'users.html')));
+app.get('/customers', requireAuth, checkPermission('Customer', 'can_view_customer'), (req, res) =>
+  res.sendFile(path.join(__dirname, 'public', 'customers.html'))
+);
 
 // Auth API Endpoints
 app.post('/api/auth/resetPassword', async (req, res) => {
@@ -978,23 +1080,7 @@ app.get('/api/auth/me/rights', requireAuth, async (req, res) => {
 
     const roleName = userRecord?.role?.role_name;
     const isSuperadmin = isSuperadminRole(roleName);
-
-    const { data: rights, error: rightsError } = await supabase
-      .from('user_rights')
-      .select('module_name, can_create, can_read, can_update, can_delete, granular_permission')
-      .eq('user_id', userId);
-
-    if (rightsError) throw rightsError;
-
-    const rightsMap = {};
-    (rights || []).forEach(r => {
-      const granularPermissions = parseGranularPermissions(r.granular_permission);
-      rightsMap[r.module_name] = {
-        ...r,
-        ...granularPermissions,
-        granular_permission: granularPermissions
-      };
-    });
+    const rightsMap = await getUserRightsMap(userId);
 
     res.json({
       isSuperadmin,

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hope, Inc. - Customers</title>
+  <style>
+    :root {
+      --midnight: #02070a;
+      --navy: #011626;
+      --blue: #0297de;
+      --orange: #fc734d;
+      --text: #f5f8fb;
+      --muted: rgba(255, 255, 255, 0.68);
+      --border: rgba(2, 151, 222, 0.24);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(2, 151, 222, 0.16), transparent 38%),
+        linear-gradient(135deg, var(--midnight), var(--navy));
+    }
+    a, button, input, select { font: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 28px 22px 48px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; }
+    .title-wrap { display:flex; align-items:center; gap:12px; }
+    .back {
+      display:inline-flex; align-items:center; justify-content:center;
+      width:42px; height:42px; border:1px solid var(--border); border-radius:10px;
+      color:var(--text); text-decoration:none; background:rgba(255,255,255,.04);
+    }
+    h1 { margin:0; font-size:28px; }
+    .actions { display:flex; gap:10px; }
+    .btn {
+      border:1px solid var(--border); border-radius:9px; color:var(--text);
+      background:rgba(2,151,222,.12); padding:10px 14px; cursor:pointer;
+    }
+    .btn:hover { background:rgba(2,151,222,.22); }
+    .card {
+      background:rgba(4,15,24,.84); border:1px solid var(--border);
+      border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.28); overflow:hidden;
+    }
+    .toolbar {
+      display:grid; grid-template-columns:minmax(220px,1fr) 180px 180px auto;
+      gap:12px; padding:18px; border-bottom:1px solid var(--border);
+    }
+    label { display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:12px; font-weight:700; }
+    input, select {
+      width:100%; height:42px; border:1px solid var(--border); border-radius:9px;
+      background:#061823; color:var(--text); padding:0 12px;
+    }
+    input::placeholder { color:rgba(255,255,255,.42); }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; min-width:720px; }
+    th, td { padding:14px 18px; text-align:left; border-bottom:1px solid rgba(255,255,255,.07); }
+    th {
+      color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.5px;
+      background:rgba(255,255,255,.025);
+    }
+    th button {
+      border:0; padding:0; background:none; color:inherit; font-weight:700; cursor:pointer;
+      text-transform:inherit; letter-spacing:inherit;
+    }
+    tbody tr:hover { background:rgba(2,151,222,.055); }
+    .payterm { display:inline-flex; border-radius:999px; padding:4px 9px; font-size:12px; font-weight:700; background:rgba(2,151,222,.15); color:#8bd0f7; }
+    .status { display:inline-flex; border-radius:999px; padding:4px 9px; font-size:12px; font-weight:700; }
+    .status.active { background:rgba(46,204,113,.13); color:#82dfa7; }
+    .status.inactive { background:rgba(252,115,77,.13); color:#ffad98; }
+    .empty { padding:48px 18px; text-align:center; color:var(--muted); }
+    .error { margin:18px; padding:14px; border:1px solid rgba(252,115,77,.45); border-radius:9px; background:rgba(252,115,77,.1); }
+    .pagination {
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:14px 18px; color:var(--muted); font-size:13px;
+    }
+    .page-controls { display:flex; align-items:center; gap:8px; }
+    .page-controls button { min-width:38px; }
+    .hidden { display:none !important; }
+    @media (max-width: 820px) {
+      .toolbar { grid-template-columns:1fr 1fr; }
+      .toolbar label:first-child { grid-column:1 / -1; }
+    }
+    @media (max-width: 560px) {
+      .shell { padding:18px 12px 36px; }
+      .topbar { align-items:flex-start; }
+      h1 { font-size:22px; }
+      .toolbar { grid-template-columns:1fr; }
+      .toolbar label:first-child { grid-column:auto; }
+      .pagination { align-items:flex-start; flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="title-wrap">
+        <a class="back" href="/dashboard" aria-label="Back to dashboard">&#8592;</a>
+        <h1>Customers</h1>
+      </div>
+      <button id="logoutBtn" class="btn" type="button">Log out</button>
+    </header>
+
+    <section class="card" aria-label="Customer list">
+      <div class="toolbar">
+        <label>
+          Search
+          <input id="searchInput" type="search" placeholder="Search by name or code" autocomplete="off">
+        </label>
+        <label>
+          Payment term
+          <select id="paytermFilter">
+            <option value="">All payterms</option>
+            <option value="COD">COD</option>
+            <option value="30D">30D</option>
+            <option value="45D">45D</option>
+          </select>
+        </label>
+        <label id="statusFilterWrap" class="hidden">
+          Status
+          <select id="statusFilter">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="all">All</option>
+          </select>
+        </label>
+        <div aria-hidden="true"></div>
+      </div>
+
+      <div id="errorBox" class="error hidden" role="alert"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><button type="button" data-sort="custno">Code <span data-sort-icon="custno"></span></button></th>
+              <th><button type="button" data-sort="custname">Customer <span data-sort-icon="custname"></span></button></th>
+              <th><button type="button" data-sort="address">Address <span data-sort-icon="address"></span></button></th>
+              <th><button type="button" data-sort="payterm">Payterm <span data-sort-icon="payterm"></span></button></th>
+              <th id="statusHeader" class="hidden">Status</th>
+            </tr>
+          </thead>
+          <tbody id="customerRows"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <span id="pageSummary">Loading customers...</span>
+        <div class="page-controls">
+          <button id="prevPage" class="btn" type="button" aria-label="Previous page">&#8592;</button>
+          <span id="pageNumber">1</span>
+          <button id="nextPage" class="btn" type="button" aria-label="Next page">&#8594;</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = { page: 1, pageSize: 10, sort: 'custname', direction: 'asc', canManageStatus: false };
+    const searchInput = document.getElementById('searchInput');
+    const paytermFilter = document.getElementById('paytermFilter');
+    const statusFilter = document.getElementById('statusFilter');
+    const statusFilterWrap = document.getElementById('statusFilterWrap');
+    const statusHeader = document.getElementById('statusHeader');
+    const rows = document.getElementById('customerRows');
+    const errorBox = document.getElementById('errorBox');
+    let searchTimer;
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+      }[character]));
+    }
+
+    async function loadCustomers() {
+      errorBox.classList.add('hidden');
+      rows.innerHTML = '<tr><td colspan="5" class="empty">Loading customers...</td></tr>';
+      const params = new URLSearchParams({
+        search: searchInput.value.trim(),
+        payterm: paytermFilter.value,
+        status: statusFilter.value,
+        sort: state.sort,
+        direction: state.direction,
+        page: String(state.page),
+        pageSize: String(state.pageSize)
+      });
+
+      try {
+        const response = await fetch('/api/customers?' + params.toString());
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (response.status === 403) {
+          errorBox.textContent = data.message || 'You do not have permission to view customers.';
+          errorBox.classList.remove('hidden');
+          rows.innerHTML = '';
+          document.getElementById('pageSummary').textContent = 'Customer access denied.';
+          document.getElementById('pageNumber').textContent = '';
+          document.getElementById('prevPage').disabled = true;
+          document.getElementById('nextPage').disabled = true;
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || 'Failed to load customers.');
+
+        state.canManageStatus = Boolean(data.canManageStatus);
+        statusFilterWrap.classList.toggle('hidden', !state.canManageStatus);
+        statusHeader.classList.toggle('hidden', !state.canManageStatus);
+
+        if (!data.customers.length) {
+          rows.innerHTML = '<tr><td colspan="5" class="empty">No customers found.</td></tr>';
+        } else {
+          rows.innerHTML = data.customers.map(customer => `
+            <tr>
+              <td><strong>${escapeHtml(customer.custno)}</strong></td>
+              <td>${escapeHtml(customer.custname)}</td>
+              <td>${escapeHtml(customer.address)}</td>
+              <td><span class="payterm">${escapeHtml(customer.payterm)}</span></td>
+              ${state.canManageStatus
+                ? `<td><span class="status ${customer.is_deleted ? 'inactive' : 'active'}">${customer.is_deleted ? 'Inactive' : 'Active'}</span></td>`
+                : ''}
+            </tr>
+          `).join('');
+        }
+
+        const pagination = data.pagination;
+        const first = pagination.total === 0 ? 0 : ((pagination.page - 1) * pagination.pageSize) + 1;
+        const last = Math.min(pagination.page * pagination.pageSize, pagination.total);
+        document.getElementById('pageSummary').textContent =
+          `Showing ${first}-${last} of ${pagination.total} customers`;
+        document.getElementById('pageNumber').textContent =
+          `${pagination.page} / ${pagination.totalPages}`;
+        document.getElementById('prevPage').disabled = pagination.page <= 1;
+        document.getElementById('nextPage').disabled = pagination.page >= pagination.totalPages;
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove('hidden');
+        rows.innerHTML = '';
+        document.getElementById('pageSummary').textContent = 'Customers could not be loaded.';
+        document.getElementById('pageNumber').textContent = '';
+        document.getElementById('prevPage').disabled = true;
+        document.getElementById('nextPage').disabled = true;
+      }
+    }
+
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        state.page = 1;
+        loadCustomers();
+      }, 250);
+    });
+    paytermFilter.addEventListener('change', () => { state.page = 1; loadCustomers(); });
+    statusFilter.addEventListener('change', () => { state.page = 1; loadCustomers(); });
+    document.querySelectorAll('[data-sort]').forEach(button => {
+      button.addEventListener('click', () => {
+        const column = button.dataset.sort;
+        if (state.sort === column) state.direction = state.direction === 'asc' ? 'desc' : 'asc';
+        else { state.sort = column; state.direction = 'asc'; }
+        state.page = 1;
+        document.querySelectorAll('[data-sort-icon]').forEach(icon => icon.textContent = '');
+        document.querySelector(`[data-sort-icon="${column}"]`).textContent =
+          state.direction === 'asc' ? '\u25B2' : '\u25BC';
+        loadCustomers();
+      });
+    });
+    document.getElementById('prevPage').addEventListener('click', () => {
+      if (state.page > 1) { state.page--; loadCustomers(); }
+    });
+    document.getElementById('nextPage').addEventListener('click', () => {
+      state.page++;
+      loadCustomers();
+    });
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      const button = document.getElementById('logoutBtn');
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/auth/logout', { method: 'POST' });
+        if (!response.ok) throw new Error('Could not log out.');
+        window.location.href = '/?logout=1';
+      } catch (error) {
+        console.error('Logout failed:', error);
+        alert(error.message || 'Could not log out.');
+        button.disabled = false;
+      }
+    });
+
+    loadCustomers();
+  </script>
+</body>
+</html>

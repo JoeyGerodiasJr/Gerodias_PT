@@ -164,6 +164,89 @@ assertTest(
   'Vercel build/route config or Express export missing'
 );
 
+// 11. Sprint 2 customer list routes, permission guard, and controls.
+const customersHtmlPath = path.join(ROOT_DIR, 'public', 'customers.html');
+const customersContent = fs.existsSync(customersHtmlPath)
+  ? fs.readFileSync(customersHtmlPath, 'utf8')
+  : '';
+assertTest(
+  'SMK-010',
+  'Customer List Page and Permission-Checked Routes',
+  fs.existsSync(customersHtmlPath)
+    && indexContent.includes("app.get('/customers'")
+    && indexContent.includes("app.get('/api/customers'")
+    && indexContent.includes("checkPermission('Customer', 'can_view_customer')")
+    && indexContent.includes("can_view_customer: ['VIEW_CUSTOMERS'")
+    && customersContent.includes("fetch('/api/customers?'"),
+  'Customer page, API route, view-right mapping, or permission middleware guard missing'
+);
+
+// 12. Customer list search, payterm filter, sorting, pagination, and active-only response.
+assertTest(
+  'SMK-011',
+  'Customer Search, Filter, Sort, and Pagination Controls',
+  customersContent.includes('id="searchInput"')
+    && customersContent.includes('id="paytermFilter"')
+    && customersContent.includes('data-sort="custno"')
+    && customersContent.includes('id="prevPage"')
+    && customersContent.includes('id="nextPage"')
+    && indexContent.includes(".eq('is_deleted', false)")
+    && indexContent.includes("['COD', '30D', '45D'].includes(payterm)")
+    && indexContent.includes(".range(from, to)"),
+  'Customer live search/filter, sorting, pagination, or active-record query missing'
+);
+
+assertTest(
+  'SMK-012',
+  'Dashboard Customer Count Uses Permission-Checked Live Data',
+  dashboardContent.includes('id="customerCount">—</div>')
+    && dashboardContent.includes("fetch('/api/customers?page=1&pageSize=1')")
+    && !dashboardContent.includes('<div class="val">82</div>'),
+  'Dashboard customer count is hardcoded or does not use the protected customer API'
+);
+
+assertTest(
+  'SMK-013',
+  'Splash Customer Count Uses Live Supabase Data',
+  splashContent.includes('id="customerCount">—</div>')
+    && splashContent.includes("fetch('/api/public/stats'")
+    && !splashContent.includes('<div class="number">82</div>')
+    && indexContent.includes("app.get('/api/public/stats'")
+    && indexContent.includes(".select('custno', { count: 'exact', head: true })")
+    && indexContent.includes(".eq('is_deleted', false)"),
+  'Splash customer count is hardcoded or live count API is missing'
+);
+
+assertTest(
+  'SMK-014',
+  'Customer View Right Can Be Assigned in User Management',
+  usersContent.includes("{ key: 'can_view_customer', label: 'View Customers' }")
+    && indexContent.includes("can_view_customer: ['VIEW_CUSTOMERS', 'can_view_customer']"),
+  'User Management cannot assign the customer-list view right required by the API'
+);
+
+assertTest(
+  'SMK-015',
+  'Permission Lookup Matches the Supabase Rights Schema',
+  indexContent.includes('rights (right_id, module_id, action_code, is_deleted, module (module_id, module_code, module_name, is_deleted))')
+    && !indexContent.includes('action_code, right_name'),
+  'Permission lookup requests the nonexistent rights.right_name column'
+);
+
+assertTest(
+  'SMK-016',
+  'Login and Logout Success Notifications',
+  splashContent.includes("window.location.href = '/dashboard?login=1'")
+    && splashContent.includes("sessionStorage.setItem('hopeLogin'")
+    && dashboardContent.includes("params.get('login') !== '1'")
+    && dashboardContent.includes("sessionStorage.getItem('hopeLogin'")
+    && dashboardContent.includes('✓ Logged in successfully')
+    && splashContent.includes("params.get('logout') !== '1' && !flagged")
+    && usersContent.includes("window.location.href = '/?logout=1'")
+    && customersContent.includes("window.location.href = '/?logout=1'"),
+  'A successful login or a logout path does not display its success notification'
+);
+
 console.log('\n------------------------------------------------------');
 console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
 console.log('------------------------------------------------------\n');

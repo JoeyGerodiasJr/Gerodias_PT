@@ -1390,6 +1390,7 @@ const RIGHTS_SCHEMA = [
     dbModuleName: 'Customer',
     label: 'Customer Management',
     permissions: [
+      { key: 'can_view_customer', label: 'View Customers' },
       { key: 'can_add_customer', label: 'Add Customer' },
       { key: 'can_edit_customer', label: 'Edit Customer' },
       { key: 'can_delete_customer', label: 'Delete Customer' }
@@ -2006,7 +2007,7 @@ if (logoutBtn) {
     try {
       const response = await fetch('/api/auth/logout', { method: 'POST' });
       if (!response.ok) throw new Error('Could not log out.');
-      window.location.href = '/';
+      window.location.href = '/?logout=1';
     } catch (error) {
       console.error('Logout failed:', error);
       alert(error.message || 'Could not log out.');
