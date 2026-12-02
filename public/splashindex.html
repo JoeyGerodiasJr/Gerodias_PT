@@ -783,7 +783,7 @@
                     <div class="label">Employees</div>
                 </div>
                 <div class="stat-box">
-                    <div class="number">82</div>
+                    <div class="number" id="customerCount">—</div>
                     <div class="label">Customers</div>
                 </div>
                 <div class="stat-box">
@@ -1434,7 +1434,8 @@
 
             /* 5. Hero stats count up when they come into view */
             const heroCard = document.querySelector('.hero-card');
-            const numbers = document.querySelectorAll('.stat-box .number');
+            const numbers = Array.from(document.querySelectorAll('.stat-box .number'))
+                .filter(function (number) { return number.id !== 'customerCount'; });
             if (heroCard && numbers.length && 'IntersectionObserver' in window && !reduceMotion) {
                 const targets = Array.from(numbers).map(function (n) { return parseInt(n.textContent, 10) || 0; });
                 numbers.forEach(function (n) { n.textContent = '0'; });
@@ -1453,6 +1454,28 @@
                 }, { threshold: 0.3 });
                 statObserver.observe(heroCard);
             }
+
+            const customerCount = document.getElementById('customerCount');
+            async function refreshCustomerCount() {
+                try {
+                    const response = await fetch('/api/public/stats', { cache: 'no-store' });
+                    const data = await response.json().catch(function () { return {}; });
+                    if (!response.ok) {
+                        throw new Error(data.message || 'Failed to load customer count.');
+                    }
+                    if (!Number.isInteger(data.customerCount) || data.customerCount < 0) {
+                        throw new Error('The customer count response was invalid.');
+                    }
+                    customerCount.textContent = String(data.customerCount);
+                } catch (error) {
+                    console.error('Failed to refresh splash customer count:', error);
+                    customerCount.textContent = '—';
+                }
+            }
+            refreshCustomerCount();
+            window.setInterval(function () {
+                if (!document.hidden) refreshCustomerCount();
+            }, 60000);
         })();
     </script>
 

@@ -205,6 +205,34 @@ assertTest(
   'Dashboard customer count is hardcoded or does not use the protected customer API'
 );
 
+assertTest(
+  'SMK-013',
+  'Splash Customer Count Uses Live Supabase Data',
+  splashContent.includes('id="customerCount">—</div>')
+    && splashContent.includes("fetch('/api/public/stats'")
+    && !splashContent.includes('<div class="number">82</div>')
+    && indexContent.includes("app.get('/api/public/stats'")
+    && indexContent.includes(".select('custno', { count: 'exact', head: true })")
+    && indexContent.includes(".eq('is_deleted', false)"),
+  'Splash customer count is hardcoded or live count API is missing'
+);
+
+assertTest(
+  'SMK-014',
+  'Customer View Right Can Be Assigned in User Management',
+  usersContent.includes("{ key: 'can_view_customer', label: 'View Customers' }")
+    && indexContent.includes("can_view_customer: ['VIEW_CUSTOMERS', 'can_view_customer']"),
+  'User Management cannot assign the customer-list view right required by the API'
+);
+
+assertTest(
+  'SMK-015',
+  'Permission Lookup Matches the Supabase Rights Schema',
+  indexContent.includes('rights (right_id, module_id, action_code, is_deleted, module (module_id, module_code, module_name, is_deleted))')
+    && !indexContent.includes('action_code, right_name'),
+  'Permission lookup requests the nonexistent rights.right_name column'
+);
+
 console.log('\n------------------------------------------------------');
 console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
 console.log('------------------------------------------------------\n');

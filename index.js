@@ -246,7 +246,7 @@ async function getUserRightsMap(userId) {
 
   const { data: permissions, error: permissionError } = await supabase
     .from('user_permission')
-    .select('right_id, is_deleted, rights (right_id, module_id, action_code, right_name, is_deleted, module (module_id, module_code, module_name, is_deleted))')
+    .select('right_id, is_deleted, rights (right_id, module_id, action_code, is_deleted, module (module_id, module_code, module_name, is_deleted))')
     .eq('user_id', userId);
 
   if (permissionError && !isMissingPermissionRelation(permissionError)) throw permissionError;
@@ -256,7 +256,7 @@ async function getUserRightsMap(userId) {
 
     const right = permission.rights;
     const moduleName = right.module?.module_name || right.module?.module_code;
-    const actionCode = (right.action_code || right.right_name || '').trim().toLowerCase();
+    const actionCode = String(right.action_code || '').trim().toLowerCase();
     const matchedModule = moduleKeys.find(key => {
       const aliases = PERMISSION_MODULE_ALIASES[key] || [key];
       return aliases.some(alias => String(moduleName || '').toLowerCase().includes(alias.toLowerCase()));
@@ -441,6 +441,23 @@ app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_cus
   } catch (err) {
     console.error('Customer list error:', err);
     res.status(500).json({ message: 'Failed to load customers.' });
+  }
+});
+
+app.get('/api/public/stats', async (req, res) => {
+  try {
+    const { count, error } = await supabase
+      .from('customer')
+      .select('custno', { count: 'exact', head: true })
+      .eq('is_deleted', false);
+
+    if (error) throw error;
+
+    res.set('Cache-Control', 'no-store');
+    res.json({ customerCount: count ?? 0 });
+  } catch (err) {
+    console.error('Public customer count error:', err);
+    res.status(500).json({ message: 'Failed to load customer count.' });
   }
 });
 

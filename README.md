@@ -99,6 +99,11 @@ Permissions are evaluated across five distinct business modules:
 - **Referential Integrity Safeguards:** Physical `DELETE` operations on catalog entities are completely blocked by database triggers (`blk_customer_hard_del`, `blk_product_hard_del`). Soft deletion (`is_deleted = true`) is blocked if active dependent child records (`sales`, `salesdetail`, `pricehist`) exist.
 - **Tamper-Evident Audit Trail:** Every insert, update, soft-delete, and restore operation automatically records user identity (`audit_user()`), timestamp, table name, and full before/after JSON snapshots in the append-only `audit_log` table.
 
+#### Customer Directory & Live Count
+- The customer directory is available at `/customers`; its authenticated API (`/api/customers`) requires the per-action **View Customers** right for non-Superadmin users. Assign this right under **Customer Management** in User Management.
+- The list defaults to active customers and supports case-insensitive search by customer name or code, payterm filtering (`COD`, `30D`, `45D`), sortable columns, pagination, and a responsive layout. Admins and Superadmins can also filter by active, inactive, or all records.
+- The splash page's customer metric is fetched from `/api/public/stats`, which returns only the active-customer count and refreshes periodically. It does not expose customer records.
+
 ---
 
 ## <a id="technology-stack"></a>💻 Technology Stack
