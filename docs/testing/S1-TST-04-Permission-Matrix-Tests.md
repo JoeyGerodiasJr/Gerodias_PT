@@ -29,6 +29,8 @@ To verify that the system correctly enforces role-based access control for Super
 
 ## 4. Test Cases & 36-Right Catalogue Mapping
 
+Customer viewing is available to every authenticated user by default; the Customer Management checkbox controls only its selected action rights. Other module-level checkboxes grant view access for their module. Standalone view checkboxes are not shown; action-specific Add/Edit/Delete permissions remain independently selectable.
+
 The 36 per-action rights spanning the 5 Hope, Inc. ERP modules were tested:
 - **Customer Management (3 rights):** Add Customer, Edit Customer, Delete Customer
 - **Product Management (6 rights):** Add Product, Edit Product, Delete Product, Add Price, Edit Price, Delete Price

@@ -569,6 +569,16 @@ sidebar:focus-within .user-info {
   display: none !important;
 }
 
+.nav-section-title.role-hidden {
+  display: none !important;
+}
+
+.nav-item.nav-item-disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+  pointer-events: none;
+}
+
 .nav-item:hover,
 .nav-item.active {
   background: rgba(2, 151, 222, 0.16);
@@ -645,6 +655,7 @@ sidebar:focus-within .user-info {
   display: flex;
   align-items: center;
   gap: 14px;
+  width: 100%;
   padding: 10px 13px;
   border: 0;
   border-radius: 10px;
@@ -653,6 +664,8 @@ sidebar:focus-within .user-info {
   font-size: 14px;
   font-weight: 500;
   text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
 }
 
 .logout-btn:hover {
@@ -1204,16 +1217,17 @@ button:active:not(:disabled) {
       <input id="sidebarSearchInput" class="search-input" type="search" placeholder="Search pages..." aria-label="Search navigation">
     </label>
     <nav class="nav-menu" aria-label="Main navigation">
-      <div class="nav-section-title">General</div>
+      <div class="nav-section-title role-admin-only role-hidden">General</div>
       <a href="/dashboard" class="nav-item">
         <span class="icon" aria-hidden="true">🏠</span>
         <span class="nav-label">Dashboard</span>
       </a>
-      <a href="sales.html" class="nav-item">
+      <div class="nav-section-title">Modules</div>
+      <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
         <span class="icon" aria-hidden="true">📊</span>
         <span class="nav-label">Sales & Orders</span>
       </a>
-      <a href="products.html" class="nav-item">
+      <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
         <span class="icon" aria-hidden="true">📦</span>
         <span class="nav-label">Products</span>
       </a>
@@ -1221,16 +1235,16 @@ button:active:not(:disabled) {
         <span class="icon" aria-hidden="true">👥</span>
         <span class="nav-label">Customers</span>
       </a>
-      <div class="nav-section-title">Organization</div>
-      <a href="employees.html" class="nav-item">
+      <div class="nav-section-title role-admin-only role-hidden">Organization</div>
+      <a href="#" class="nav-item nav-item-disabled role-admin-only role-hidden" aria-disabled="true" tabindex="-1">
         <span class="icon" aria-hidden="true">👨‍💼</span>
         <span class="nav-label">Employees</span>
       </a>
-      <a href="departments.html" class="nav-item">
+      <a href="#" class="nav-item nav-item-disabled role-admin-only role-hidden" aria-disabled="true" tabindex="-1">
         <span class="icon" aria-hidden="true">🏢</span>
         <span class="nav-label">Departments</span>
       </a>
-      <a id="userManagementNavItem" href="/users" class="nav-item active role-hidden" aria-current="page">
+      <a id="userManagementNavItem" href="/users" class="nav-item active role-admin-only role-hidden" aria-current="page">
         <span class="icon" aria-hidden="true">🛡️</span>
         <span class="nav-label">User Management</span>
       </a>
@@ -1245,7 +1259,7 @@ button:active:not(:disabled) {
       </div>
     </div>
     <button id="logoutBtn" type="button" class="logout-btn">
-      <span class="icon" aria-hidden="true">L</span>
+      <span class="icon" aria-hidden="true">🚪</span>
       <span class="nav-label">Log out</span>
     </button>
   </div>
@@ -1328,10 +1342,10 @@ button:active:not(:disabled) {
       <div class="mb-4">
         <label class="form-label text-secondary small fw-medium">Role</label>
         <select id="userRoleSelect" class="form-select" required>
-          <option value="4">Superadmin</option>
-          <option value="5">Administrator</option>
-          <option value="6">Staff</option>
-          <option value="14">User</option>
+          <option value="4">SUPERADMIN</option>
+          <option value="5">ADMIN</option>
+          <option value="6">STAFF</option>
+          <option value="14">USER</option>
         </select>
       </div>
 
@@ -1390,7 +1404,6 @@ const RIGHTS_SCHEMA = [
     dbModuleName: 'Customer',
     label: 'Customer Management',
     permissions: [
-      { key: 'can_view_customer', label: 'View Customers' },
       { key: 'can_add_customer', label: 'Add Customer' },
       { key: 'can_edit_customer', label: 'Edit Customer' },
       { key: 'can_delete_customer', label: 'Delete Customer' }
@@ -1422,7 +1435,6 @@ const RIGHTS_SCHEMA = [
       { key: 'can_add_employee', label: 'Add Employee' },
       { key: 'can_edit_employee', label: 'Edit Employee' },
       { key: 'can_delete_employee', label: 'Delete Employee' },
-      { key: 'can_view_job_history', label: 'View Job History' },
       { key: 'can_add_job_history', label: 'Add Job History' },
       { key: 'can_edit_job_history', label: 'Edit Job History' },
       { key: 'can_delete_job_history', label: 'Delete Job History' }
@@ -1435,7 +1447,6 @@ const RIGHTS_SCHEMA = [
       { key: 'can_add_sale', label: 'Add Sale' },
       { key: 'can_edit_sale', label: 'Edit Sale' },
       { key: 'can_delete_sale', label: 'Delete Sale' },
-      { key: 'can_view_sale_details', label: 'View Sale Details' },
       { key: 'can_add_sale_detail', label: 'Add Sale Detail' },
       { key: 'can_edit_sale_detail', label: 'Edit Sale Detail' },
       { key: 'can_delete_sale_detail', label: 'Delete Sale Detail' }
@@ -1444,15 +1455,7 @@ const RIGHTS_SCHEMA = [
   {
     moduleKey: 'Reports',
     label: 'Reports',
-    permissions: [
-      { key: 'can_view_top_customers', label: 'Top Customers' },
-      { key: 'can_view_product_master_list', label: 'Product Master List' },
-      { key: 'can_view_top_products', label: 'Top Products' },
-      { key: 'can_view_active_employees', label: 'Active Employees' },
-      { key: 'can_view_all_employees', label: 'All Employees' },
-      { key: 'can_view_employee_job_history', label: 'Employee Job History' },
-      { key: 'can_view_top_sales', label: 'Top Sales' }
-    ]
+    permissions: []
   }
 ];
 
@@ -1520,15 +1523,24 @@ async function loadCurrentUserProfile() {
       || data.user.email
       || 'User';
     const roleName = data.user.roleName || 'User';
-    const isStandardUser = ['user', 'standard user'].includes(String(roleName).trim().toLowerCase());
+    const normalizedRoleName = String(roleName).trim().toLowerCase();
+    const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);
+    const isSuperadmin = normalizedRoleName.includes('super')
+      || normalizedRoleName.includes('system admin')
+      || normalizedRoleName.includes('sysadmin');
+    const isManager = normalizedRoleName.includes('manager')
+      || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
+    document.querySelectorAll('.role-admin-only').forEach(item => {
+      item.classList.toggle('role-hidden', !(isSuperadmin || isManager));
+    });
     document.getElementById('userManagementNavItem')
-      .classList.toggle('role-hidden', isStandardUser);
+      .classList.toggle('role-hidden', !(isSuperadmin || isManager));
     const initials = fullName.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
 
     document.getElementById('userNavDisplay').textContent = fullName;
     document.getElementById('headerUserName').textContent = fullName;
-    document.getElementById('userRoleDisplay').textContent = roleName;
-    document.getElementById('sidebarRoleDisplay').textContent = roleName;
+    document.getElementById('userRoleDisplay').textContent = roleLabel;
+    document.getElementById('sidebarRoleDisplay').textContent = roleLabel;
     document.getElementById('currentUserAvatar').textContent = initials || 'U';
   } catch (err) {
     console.error('Failed to load current user profile:', err);
@@ -1580,11 +1592,19 @@ function renderTable(users) {
 
   tbody.innerHTML = filteredUsers.map(user => {
     const rawRole = user.roleName || user.role_name || 'User';
-    const displayRoleName = rawRole === 'Standard User' ? 'User' : rawRole;
+    const normalizedRoleName = String(rawRole).trim().toLowerCase();
+    const displayRoleName = {
+      superadmin: 'SUPERADMIN',
+      administrator: 'ADMIN',
+      admin: 'ADMIN',
+      staff: 'STAFF',
+      'standard user': 'USER',
+      user: 'USER'
+    }[normalizedRoleName] || rawRole;
     let badgeClass = 'role-badge-user';
-    if (displayRoleName === 'Superadmin') badgeClass = 'role-badge-superadmin';
-    else if (displayRoleName === 'Administrator' || displayRoleName === 'Admin') badgeClass = 'role-badge-admin';
-    else if (displayRoleName === 'Staff') badgeClass = 'role-badge-staff';
+    if (normalizedRoleName === 'superadmin') badgeClass = 'role-badge-superadmin';
+    else if (normalizedRoleName === 'administrator' || normalizedRoleName === 'admin') badgeClass = 'role-badge-admin';
+    else if (normalizedRoleName === 'staff') badgeClass = 'role-badge-staff';
 
     const roleContent = `<span class="role-badge-solid ${badgeClass}">${escapeHtml(displayRoleName)}</span>`;
     const userStatus = String(user.status || '').toLowerCase();
@@ -1841,10 +1861,8 @@ window.toggleModuleGroup = function(moduleKey, state) {
   if (!card) return;
 
   const masterCb = card.querySelector('.master-module-cb');
-  if (state && !masterCb.checked) {
-    masterCb.checked = true;
-    handleMasterToggle(masterCb);
-  }
+  masterCb.checked = state;
+  handleMasterToggle(masterCb);
 
   card.querySelectorAll('.sub-perm-cb').forEach(cb => {
     if (!cb.disabled) cb.checked = state;
