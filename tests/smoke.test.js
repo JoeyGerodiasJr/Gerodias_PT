@@ -273,6 +273,22 @@ assertTest(
   'Customer create/edit form, permission guards, API routes, or payload validation missing'
 );
 
+assertTest(
+  'SMK-018',
+  'Manager Sidebar and Full Business Access',
+  dashboardContent.includes('const isManager = normalizedRoleName.includes(\'manager\')')
+    && dashboardContent.includes('if (isManager)')
+    && dashboardContent.includes('Customer view permission is not assigned')
+    && (dashboardContent.match(/class="nav-item nav-item-disabled"/g) || []).length === 4
+    && dashboardContent.includes('Coming soon')
+    && indexContent.includes('if (isSuperadminRole(roleName) || isManagerRole(roleName))')
+    && indexContent.includes('const hasFullBusinessAccess = isSuperadminRole(roleName) || isManagerRole(roleName);')
+    && indexContent.includes('const hasStatusControls = hasFullBusinessAccess;')
+    && indexContent.includes('Managers can only view rights for Staff accounts.')
+    && indexContent.includes('Managers can only assign rights to Staff accounts.'),
+  'Manager navigation, full business permissions, Coming soon labels, or Staff-only restrictions are missing'
+);
+
 console.log('\n------------------------------------------------------');
 console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
 console.log('------------------------------------------------------\n');

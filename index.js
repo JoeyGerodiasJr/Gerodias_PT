@@ -327,7 +327,7 @@ function checkPermission(moduleName, permissionKey) {
         return res.status(401).json({ message: "Unauthorized access." });
       }
 
-      // 1. Fetch requester role for Superadmin bypass
+      // Fetch requester role before applying role-based module access.
       const { data: userRecord, error: userError } = await supabase
         .from('app_user')
         .select('role (role_name)')
@@ -338,8 +338,8 @@ function checkPermission(moduleName, permissionKey) {
 
       const roleName = userRecord?.role?.role_name;
 
-      // Superadmins automatically bypass module permission checks
-      if (isSuperadminRole(roleName)) {
+      // Administrators and Superadmins have full access to business modules.
+      if (isSuperadminRole(roleName) || isManagerRole(roleName)) {
         return next();
       }
 
@@ -386,9 +386,10 @@ app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_cus
     if (requesterError) throw requesterError;
 
     const roleName = requester?.role?.role_name || 'User';
-    const hasStatusControls = isSuperadminRole(roleName) || isManagerRole(roleName);
-    let canCreate = isSuperadminRole(roleName);
-    let canEdit = isSuperadminRole(roleName);
+    const hasFullBusinessAccess = isSuperadminRole(roleName) || isManagerRole(roleName);
+    const hasStatusControls = hasFullBusinessAccess;
+    let canCreate = hasFullBusinessAccess;
+    let canEdit = hasFullBusinessAccess;
     if (!canCreate || !canEdit) {
       const rightsMap = await getUserRightsMap(req.session.user.id);
       const customerRights = rightsMap.Customer;
@@ -1657,6 +1658,30 @@ app.delete('/api/admin/users/:id', requireAuth, async (req, res) => {
 app.get('/api/admin/users/:id/rights', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
+    const { data: requester, error: requesterError } = await supabase
+      .from('app_user')
+      .select('role (role_name)')
+      .eq('user_id', req.session.user.id)
+      .maybeSingle();
+    if (requesterError) throw requesterError;
+
+    const { data: targetUser, error: targetError } = await supabase
+      .from('app_user')
+      .select('role_id, role (role_name)')
+      .eq('user_id', id)
+      .maybeSingle();
+    if (targetError) throw targetError;
+    if (!targetUser) return res.status(404).json({ message: 'User not found.' });
+
+    const requesterRole = requester?.role?.role_name;
+    if (
+      !isSuperadminRole(requesterRole)
+      && isManagerRole(requesterRole)
+      && !isStaffRole(targetUser.role?.role_name, targetUser.role_id)
+    ) {
+      return res.status(403).json({ message: 'Managers can only view rights for Staff accounts.' });
+    }
+
     const { data: rights, error } = await supabase
       .from('user_rights')
       .select('*')
@@ -1712,6 +1737,21 @@ app.post('/api/admin/users/:id/rights', requireAuth, async (req, res) => {
 
     if (!isAuthorized) {
       return res.status(403).json({ message: 'Action denied: Only Admins or Superadmins can assign user rights.' });
+    }
+
+    const { data: targetUser, error: targetError } = await supabase
+      .from('app_user')
+      .select('role_id, role (role_name)')
+      .eq('user_id', targetUserId)
+      .maybeSingle();
+    if (targetError) throw targetError;
+    if (!targetUser) return res.status(404).json({ message: 'User not found.' });
+    if (
+      !isSuperadminRole(requesterRole)
+      && isManagerRole(requesterRole)
+      && !isStaffRole(targetUser.role?.role_name, targetUser.role_id)
+    ) {
+      return res.status(403).json({ message: 'Managers can only assign rights to Staff accounts.' });
     }
 
     const { data: previousRights, error: previousRightsError } = await supabase
