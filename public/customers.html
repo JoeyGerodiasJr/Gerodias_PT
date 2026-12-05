@@ -222,11 +222,24 @@
     .user-name { color:#fff; font-size:13px; font-weight:600; }
     .user-role { color:var(--electric-blue); font-size:11px; }
     .logout-btn {
-      display:flex; align-items:center; gap:14px; width:100%; padding:10px 13px;
-      border:0; border-radius:10px; color:#ff8b8b; background:rgba(255,92,92,.08);
-      font-size:14px; font-weight:500; text-align:left; cursor:pointer; transition:background .2s;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      padding: 10px 13px;
+      border: 0;
+      border-radius: 10px;
+      background: rgba(255, 92, 92, 0.08);
+      color: #ff8b8b;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.2s;
     }
-    .logout-btn:hover { background:rgba(255,92,92,.2); }
+    .logout-btn:hover {
+      background: rgba(255, 92, 92, 0.2);
+    }
     @media (max-width: 820px) {
       .toolbar { grid-template-columns:1fr 1fr; }
       .toolbar label:first-child { grid-column:1 / -1; }
@@ -307,7 +320,7 @@
         </div>
       </div>
       <button id="logoutBtn" type="button" class="logout-btn">
-        <span class="icon">🚪</span>
+        <span class="icon" aria-hidden="true">🚪</span>
         <span class="nav-label">Log out</span>
       </button>
     </div>

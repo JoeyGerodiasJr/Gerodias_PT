@@ -655,6 +655,7 @@ sidebar:focus-within .user-info {
   display: flex;
   align-items: center;
   gap: 14px;
+  width: 100%;
   padding: 10px 13px;
   border: 0;
   border-radius: 10px;
@@ -663,6 +664,8 @@ sidebar:focus-within .user-info {
   font-size: 14px;
   font-weight: 500;
   text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
 }
 
 .logout-btn:hover {
@@ -1256,7 +1259,7 @@ button:active:not(:disabled) {
       </div>
     </div>
     <button id="logoutBtn" type="button" class="logout-btn">
-      <span class="icon" aria-hidden="true">L</span>
+      <span class="icon" aria-hidden="true">🚪</span>
       <span class="nav-label">Log out</span>
     </button>
   </div>

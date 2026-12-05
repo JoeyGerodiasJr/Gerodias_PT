@@ -344,16 +344,16 @@
             display: flex;
             align-items: center;
             gap: 14px;
-            padding: 10px 13px;
             width: 100%;
+            padding: 10px 13px;
             border: 0;
             border-radius: 10px;
+            background: rgba(255, 92, 92, 0.08);
             color: #ff8b8b;
-            text-decoration: none;
             font-size: 14px;
             font-weight: 500;
+            text-align: left;
             cursor: pointer;
-            background: rgba(255, 92, 92, 0.08);
             transition: background 0.2s;
         }
 
@@ -871,7 +871,7 @@
                 </div>
             </div>
             <button id="logoutBtn" type="button" class="logout-btn">
-                <span class="icon">🚪</span>
+                <span class="icon" aria-hidden="true">🚪</span>
                 <span class="nav-label">Log out</span>
             </button>
         </div>

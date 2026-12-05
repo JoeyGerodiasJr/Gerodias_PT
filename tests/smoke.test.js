@@ -398,6 +398,26 @@ assertTest(
   'Role labels should display in uppercase in role selection, user badges, and signed-in profile areas'
 );
 
+const sidebarPages = [customersContent, dashboardContent, usersContent];
+const logoutButtonMarkup = sidebarPages.map(content =>
+  content.match(/<button id="logoutBtn" type="button" class="logout-btn">[\s\S]*?<\/button>/)?.[0]
+    ?.replace(/\s+/g, ' ')
+    .trim()
+);
+const logoutButtonStyles = sidebarPages.map(content => {
+  const styles = content.match(/\.logout-btn\s*\{([^}]*)\}\s*\.logout-btn:hover\s*\{([^}]*)\}/);
+  return styles
+    ? styles.slice(1).map(style => style.replace(/\s+/g, ' ').trim()).join(' | ')
+    : null;
+});
+assertTest(
+  'SMK-024',
+  'Sidebar Logout Matches Across Pages',
+  logoutButtonMarkup.every(markup => markup && markup === logoutButtonMarkup[0])
+    && logoutButtonStyles.every(styles => styles && styles === logoutButtonStyles[0]),
+  'Sidebar logout markup or styles differ between customers, dashboard, and user management'
+);
+
 console.log('\n------------------------------------------------------');
 console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
 console.log('------------------------------------------------------\n');
