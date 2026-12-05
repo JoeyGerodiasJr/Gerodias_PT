@@ -245,6 +245,10 @@
             display: none !important;
         }
 
+        .nav-section-title.role-hidden {
+            display: none !important;
+        }
+
         .nav-item.nav-item-disabled {
             cursor: not-allowed;
             opacity: 0.48;
@@ -823,34 +827,35 @@
             </div>
 
             <div class="nav-menu">
-                <div class="nav-section-title">General</div>
+                <div class="nav-section-title role-admin-only role-hidden">General</div>
                 <a href="dashboard" class="nav-item active">
                     <span class="icon">🏠</span>
                     <span class="nav-label">Dashboard</span>
                 </a>
-                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1" title="Coming soon">
+                <div class="nav-section-title">Modules</div>
+                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
                     <span class="icon">📊</span>
-                    <span class="nav-label">Sales &amp; Orders <span class="nav-status">Coming soon</span></span>
+                    <span class="nav-label">Sales &amp; Orders</span>
                 </a>
-                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1" title="Coming soon">
+                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
                     <span class="icon">📦</span>
-                    <span class="nav-label">Products <span class="nav-status">Coming soon</span></span>
+                    <span class="nav-label">Products</span>
                 </a>
-                <a id="customerNavItem" href="/customers" class="nav-item role-hidden">
+                <a id="customerNavItem" href="/customers" class="nav-item">
                     <span class="icon">👥</span>
                     <span class="nav-label">Customers <span id="customerNavStatus" class="nav-status hidden"></span></span>
                 </a>
 
-                <div class="nav-section-title" style="margin-top: 10px;">Organization</div>
-                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1" title="Coming soon">
+                <div class="nav-section-title role-admin-only role-hidden" style="margin-top: 10px;">Organization</div>
+                <a href="#" class="nav-item nav-item-disabled role-admin-only role-hidden" aria-disabled="true" tabindex="-1">
                     <span class="icon">👨‍💼</span>
-                    <span class="nav-label">Employees <span class="nav-status">Coming soon</span></span>
+                    <span class="nav-label">Employees</span>
                 </a>
-                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1" title="Coming soon">
+                <a href="#" class="nav-item nav-item-disabled role-admin-only role-hidden" aria-disabled="true" tabindex="-1">
                     <span class="icon">🏢</span>
-                    <span class="nav-label">Departments <span class="nav-status">Coming soon</span></span>
+                    <span class="nav-label">Departments</span>
                 </a>
-                <a id="userManagementNavItem" href="users" class="nav-item role-hidden">
+                <a id="userManagementNavItem" href="users" class="nav-item role-admin-only role-hidden">
                     <span class="icon">🛡️</span>
                     <span class="nav-label">User Management</span>
                 </a>
@@ -1049,11 +1054,15 @@
                     || 'User';
                 const roleName = user.roleName || 'User';
                 const normalizedRoleName = String(roleName).trim().toLowerCase();
+                const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);
                 const isSuperadmin = normalizedRoleName.includes('super')
                     || normalizedRoleName.includes('system admin')
                     || normalizedRoleName.includes('sysadmin');
                 const isManager = normalizedRoleName.includes('manager')
                     || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
+                document.querySelectorAll('.role-admin-only').forEach(item => {
+                    item.classList.toggle('role-hidden', !(isSuperadmin || isManager));
+                });
                 document.getElementById('userManagementNavItem')
                     .classList.toggle('role-hidden', !(isSuperadmin || isManager));
 
@@ -1064,18 +1073,6 @@
                         return;
                     }
                     if (customersResponse.status === 403) {
-                        const customerNavItem = document.getElementById('customerNavItem');
-                        if (isManager) {
-                            customerNavItem.href = '#';
-                            customerNavItem.classList.remove('role-hidden');
-                            customerNavItem.classList.add('nav-item-disabled');
-                            customerNavItem.setAttribute('aria-disabled', 'true');
-                            customerNavItem.title = 'Customer view permission is not assigned';
-                            document.getElementById('customerNavStatus').textContent = 'No access';
-                            document.getElementById('customerNavStatus').classList.remove('hidden');
-                        } else {
-                            customerNavItem.classList.add('role-hidden');
-                        }
                         document.getElementById('customerCount').closest('.hero-stat-pill')
                             .classList.add('role-hidden');
                     } else if (!customersResponse.ok) {
@@ -1083,29 +1080,11 @@
                         throw new Error(errorData.message || 'Failed to load customer count.');
                     } else {
                         const customersData = await customersResponse.json();
-                        const customerNavItem = document.getElementById('customerNavItem');
-                        customerNavItem.href = '/customers';
-                        customerNavItem.classList.remove('role-hidden', 'nav-item-disabled');
-                        customerNavItem.removeAttribute('aria-disabled');
-                        customerNavItem.removeAttribute('title');
-                        document.getElementById('customerNavStatus').classList.add('hidden');
                         document.getElementById('customerCount').textContent =
                             String(customersData.pagination.total);
                     }
                 } catch (customerError) {
                     console.error('Failed to load dashboard customer count:', customerError);
-                    const customerNavItem = document.getElementById('customerNavItem');
-                    if (isManager) {
-                        customerNavItem.href = '#';
-                        customerNavItem.classList.remove('role-hidden');
-                        customerNavItem.classList.add('nav-item-disabled');
-                        customerNavItem.setAttribute('aria-disabled', 'true');
-                        customerNavItem.title = 'Customer access is unavailable';
-                        document.getElementById('customerNavStatus').textContent = 'Unavailable';
-                        document.getElementById('customerNavStatus').classList.remove('hidden');
-                    } else {
-                        customerNavItem.classList.add('role-hidden');
-                    }
                     document.getElementById('customerCount').closest('.hero-stat-pill')
                         .classList.add('role-hidden');
                 }
@@ -1119,8 +1098,8 @@
 
                 document.getElementById('userAvatar').textContent = initials || 'U';
                 document.getElementById('sidebarUserName').textContent = fullName;
-                document.getElementById('sidebarUserRole').textContent = roleName;
-                document.getElementById('headerUserRole').textContent = roleName;
+                document.getElementById('sidebarUserRole').textContent = roleLabel;
+                document.getElementById('headerUserRole').textContent = roleLabel;
                 document.getElementById('headerUserName').textContent = fullName;
                 document.getElementById('welcomeUserName').textContent = fullName;
             } catch (error) {

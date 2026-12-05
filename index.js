@@ -54,7 +54,7 @@ app.use(cookieSession({
   }
 }));
 
-app.get('/customers.html', requireAuth, checkPermission('Customer', 'can_view_customer'), (req, res) =>
+app.get('/customers.html', requireAuth, (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'customers.html'))
 );
 
@@ -256,10 +256,11 @@ async function getUserRightsMap(userId) {
 
     const right = permission.rights;
     const moduleName = right.module?.module_name || right.module?.module_code;
+    const normalizedModuleName = String(moduleName || '').trim().toLowerCase();
     const actionCode = String(right.action_code || '').trim().toLowerCase();
     const matchedModule = moduleKeys.find(key => {
       const aliases = PERMISSION_MODULE_ALIASES[key] || [key];
-      return aliases.some(alias => String(moduleName || '').toLowerCase().includes(alias.toLowerCase()));
+      return aliases.some(alias => normalizedModuleName.includes(String(alias).trim().toLowerCase()));
     });
 
     if (!matchedModule) return;
@@ -285,12 +286,27 @@ async function getUserRightsMap(userId) {
   if (legacyError && !isMissingPermissionRelation(legacyError)) throw legacyError;
 
   (legacyRights || []).forEach(row => {
+    const normalizedModuleName = String(row.module_name || '').trim().toLowerCase();
     const moduleName = moduleKeys.find(key => {
       const aliases = PERMISSION_MODULE_ALIASES[key] || [key];
-      return aliases.some(alias => alias.toLowerCase() === String(row.module_name || '').toLowerCase());
+      return aliases.some(alias => String(alias).trim().toLowerCase() === normalizedModuleName);
     }) || row.module_name;
     const granular = parseGranularPermissions(row.granular_permission);
     const enabled = typeof row.enabled === 'boolean' ? row.enabled : Boolean(row.can_read);
+
+    if (moduleName === 'Customer') {
+      rightsMap.Customer = {
+        module_name: moduleName,
+        enabled,
+        can_create: Boolean(row.can_create),
+        can_read: Boolean(row.can_read),
+        can_update: Boolean(row.can_update),
+        can_delete: Boolean(row.can_delete),
+        granular_permission: granular,
+        ...granular
+      };
+      return;
+    }
 
     if (!rightsMap[moduleName]) {
       rightsMap[moduleName] = {
@@ -346,10 +362,14 @@ function checkPermission(moduleName, permissionKey) {
       const rightsMap = await getUserRightsMap(userId);
       const normalizedModule = Object.keys(rightsMap).find(key => {
         const aliases = PERMISSION_MODULE_ALIASES[key] || [key];
-        return aliases.some(alias => alias.toLowerCase() === moduleName.toLowerCase());
+        return aliases.some(alias =>
+          String(alias).trim().toLowerCase() === String(moduleName || '').trim().toLowerCase());
       }) || moduleName;
       const moduleRights = rightsMap[normalizedModule];
-      const permissionGranted = moduleRights?.granular_permission?.[permissionKey] === true
+      const isModuleViewPermission = permissionKey.startsWith('can_view_');
+      const permissionGranted = (isModuleViewPermission
+        && (moduleRights?.enabled === true || moduleRights?.can_read === true))
+        || moduleRights?.granular_permission?.[permissionKey] === true
         || moduleRights?.[permissionKey] === true;
 
       if (moduleRights && (moduleRights.can_read || moduleRights.enabled) && permissionGranted) {
@@ -367,7 +387,7 @@ function checkPermission(moduleName, permissionKey) {
   };
 }
 
-app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_customer'), async (req, res) => {
+app.get('/api/customers', requireAuth, async (req, res) => {
   try {
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
     const payterm = typeof req.query.payterm === 'string' ? req.query.payterm.trim().toUpperCase() : '';
@@ -387,23 +407,29 @@ app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_cus
 
     const roleName = requester?.role?.role_name || 'User';
     const hasFullBusinessAccess = isSuperadminRole(roleName) || isManagerRole(roleName);
-    const hasStatusControls = hasFullBusinessAccess;
     let canCreate = hasFullBusinessAccess;
     let canEdit = hasFullBusinessAccess;
-    if (!canCreate || !canEdit) {
+    let canDelete = hasFullBusinessAccess;
+    if (!canCreate || !canEdit || !canDelete) {
       const rightsMap = await getUserRightsMap(req.session.user.id);
       const customerRights = rightsMap.Customer;
-      canCreate = canCreate || Boolean(
+      const customerModuleEnabled = customerRights?.enabled === true || customerRights?.can_read === true;
+      canCreate = canCreate || (customerModuleEnabled && Boolean(
         customerRights?.can_add_customer
         || customerRights?.granular_permission?.can_add_customer
         || customerRights?.can_create
-      );
-      canEdit = canEdit || Boolean(
+      ));
+      canEdit = canEdit || (customerModuleEnabled && Boolean(
         customerRights?.can_edit_customer
         || customerRights?.granular_permission?.can_edit_customer
         || customerRights?.can_update
-      );
+      ));
+      canDelete = canDelete || (customerModuleEnabled && Boolean(
+        customerRights?.can_delete_customer
+        || customerRights?.granular_permission?.can_delete_customer
+      ));
     }
+    const hasStatusControls = hasFullBusinessAccess || canDelete;
     const allowedSortColumns = new Set(['custno', 'custname', 'address', 'payterm']);
     const sortColumn = allowedSortColumns.has(sort) ? sort : 'custname';
 
@@ -440,7 +466,11 @@ app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_cus
     if (error) throw error;
 
     const customers = (data || []).map(customer => {
-      if (hasStatusControls) return customer;
+      if (hasFullBusinessAccess) return customer;
+      if (canDelete) {
+        const { stamp, ...customerWithStatus } = customer;
+        return customerWithStatus;
+      }
       const { is_deleted, stamp, ...activeCustomer } = customer;
       return activeCustomer;
     });
@@ -455,7 +485,8 @@ app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_cus
       },
       canManageStatus: hasStatusControls,
       canCreate,
-      canEdit
+      canEdit,
+      canDelete
     });
   } catch (err) {
     console.error('Customer list error:', err);
@@ -505,7 +536,7 @@ async function getNextCustomerId() {
   return null;
 }
 
-app.get('/api/customers/:custno', requireAuth, checkPermission('Customer', 'can_view_customer'), async (req, res) => {
+app.get('/api/customers/:custno', requireAuth, async (req, res) => {
   try {
     const custno = String(req.params.custno || '').trim().toUpperCase();
     const { data, error } = await supabase
@@ -580,6 +611,83 @@ app.put('/api/customers/:custno', requireAuth, checkPermission('Customer', 'can_
   } catch (err) {
     console.error('Customer update error:', err);
     res.status(500).json({ message: 'Failed to update customer.' });
+  }
+});
+
+app.delete('/api/customers/:custno', requireAuth, checkPermission('Customer', 'can_delete_customer'), async (req, res) => {
+  try {
+    const custno = String(req.params.custno || '').trim().toUpperCase();
+    const { data: existing, error: existingError } = await supabase
+      .from('customer')
+      .select('custno, is_deleted')
+      .eq('custno', custno)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Customer not found.' });
+    if (existing.is_deleted) {
+      return res.status(409).json({ message: 'Customer is already inactive.' });
+    }
+
+    const { count, error: salesError } = await supabase
+      .from('sales')
+      .select('transno', { count: 'exact', head: true })
+      .eq('custno', custno)
+      .eq('is_deleted', false);
+    if (salesError) throw salesError;
+    if ((count || 0) > 0) {
+      return res.status(409).json({
+        message: `Cannot delete this customer because ${count} active sales record${count === 1 ? '' : 's'} still exist.`
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('customer')
+      .update({ is_deleted: true })
+      .eq('custno', custno)
+      .select('custno, custname, address, payterm, is_deleted, stamp')
+      .single();
+    if (error) {
+      if (error.message && error.message.includes('active related record')) {
+        return res.status(409).json({
+          message: 'Cannot delete this customer because existing active sales records still exist.'
+        });
+      }
+      throw error;
+    }
+
+    res.json({ customer: data, message: 'Customer deleted successfully.' });
+  } catch (err) {
+    console.error('Customer soft delete error:', err);
+    res.status(500).json({ message: 'Failed to delete customer.' });
+  }
+});
+
+app.patch('/api/customers/:custno/restore', requireAuth, checkPermission('Customer', 'can_delete_customer'), async (req, res) => {
+  try {
+    const custno = String(req.params.custno || '').trim().toUpperCase();
+    const { data: existing, error: existingError } = await supabase
+      .from('customer')
+      .select('custno, is_deleted')
+      .eq('custno', custno)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Customer not found.' });
+    if (!existing.is_deleted) {
+      return res.status(409).json({ message: 'Customer is already active.' });
+    }
+
+    const { data, error } = await supabase
+      .from('customer')
+      .update({ is_deleted: false })
+      .eq('custno', custno)
+      .select('custno, custname, address, payterm, is_deleted, stamp')
+      .single();
+    if (error) throw error;
+
+    res.json({ customer: data, message: 'Customer restored successfully.' });
+  } catch (err) {
+    console.error('Customer restore error:', err);
+    res.status(500).json({ message: 'Failed to restore customer.' });
   }
 });
 
@@ -719,7 +827,7 @@ app.get('/', (req, res) => res.sendFile(path.join(__dirname, "public", "splashin
 app.get('/splashindex', (req, res) => res.sendFile(path.join(__dirname, "public", "splashindex.html")));
 app.get('/dashboard', requireAuth, (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));
 app.get('/users', requireAuth, requireUserManagementAccess, (req, res) => res.sendFile(path.join(__dirname, 'public', 'users.html')));
-app.get('/customers', requireAuth, checkPermission('Customer', 'can_view_customer'), (req, res) =>
+app.get('/customers', requireAuth, (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'customers.html'))
 );
 
