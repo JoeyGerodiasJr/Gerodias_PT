@@ -118,6 +118,14 @@ assertTest(
 // 7. SMK-006: Essential navigation and role badge elements
 const hasUsersHtml = fs.existsSync(path.join(ROOT_DIR, 'public', 'users.html'));
 const usersContent = hasUsersHtml ? fs.readFileSync(path.join(ROOT_DIR, 'public', 'users.html'), 'utf8') : '';
+const rightsSchemaMatch = usersContent.match(/const RIGHTS_SCHEMA = \[([\s\S]*?)\n\];/);
+const rightsSchemaContent = rightsSchemaMatch ? rightsSchemaMatch[1] : '';
+function sidebarNavigation(content) {
+  const start = content.indexOf('class="nav-menu"');
+  const end = content.indexOf('class="sidebar-footer"', start);
+  return start === -1 || end === -1 ? '' : content.slice(start, end);
+}
+const dashboardNavContent = sidebarNavigation(dashboardContent);
 const hasRightsModal = usersContent.includes('id="rightsModal"');
 const hasRoleHideLogic = usersContent.includes('updateRoleSelectVisibility');
 assertTest(
@@ -171,14 +179,14 @@ const customersContent = fs.existsSync(customersHtmlPath)
   : '';
 assertTest(
   'SMK-010',
-  'Customer List Page and Permission-Checked Routes',
+  'Customer List Page and Authenticated Routes',
   fs.existsSync(customersHtmlPath)
-    && indexContent.includes("app.get('/customers'")
-    && indexContent.includes("app.get('/api/customers'")
-    && indexContent.includes("checkPermission('Customer', 'can_view_customer')")
-    && indexContent.includes("can_view_customer: ['VIEW_CUSTOMERS'")
+    && indexContent.includes("app.get('/customers', requireAuth,")
+    && indexContent.includes("app.get('/api/customers', requireAuth,")
+    && indexContent.includes("app.get('/api/customers/:custno', requireAuth,")
+    && !indexContent.includes("app.get('/customers', requireAuth, checkPermission('Customer', 'can_view_customer')")
     && customersContent.includes("fetch('/api/customers?'"),
-  'Customer page, API route, view-right mapping, or permission middleware guard missing'
+  'Customer list and detail routes should require authentication but not a Customer View right'
 );
 
 // 12. Customer list search, payterm filter, sorting, pagination, and active-only response.
@@ -220,10 +228,16 @@ assertTest(
 
 assertTest(
   'SMK-014',
-  'Customer View Right Can Be Assigned in User Management',
-  usersContent.includes("{ key: 'can_view_customer', label: 'View Customers' }")
-    && indexContent.includes("can_view_customer: ['VIEW_CUSTOMERS', 'can_view_customer']"),
-  'User Management cannot assign the customer-list view right required by the API'
+  'Customer Viewing Is Default; Module Toggle Controls Actions',
+  Boolean(rightsSchemaMatch)
+    && !/key:\s*'can_view_[^']+'/.test(rightsSchemaContent)
+    && usersContent.includes("enabled: isEnabled")
+    && indexContent.includes('can_read: isEnabled')
+    && !indexContent.includes('enabled: isEnabled')
+    && indexContent.includes('const customerModuleEnabled = customerRights?.enabled === true || customerRights?.can_read === true')
+    && indexContent.includes("checkPermission('Customer', 'can_delete_customer')")
+    && dashboardContent.includes('<a id="customerNavItem" href="/customers" class="nav-item">'),
+  'Customer visibility should be default while Customer Management gates its selected actions'
 );
 
 assertTest(
@@ -277,16 +291,111 @@ assertTest(
   'SMK-018',
   'Manager Sidebar and Full Business Access',
   dashboardContent.includes('const isManager = normalizedRoleName.includes(\'manager\')')
-    && dashboardContent.includes('if (isManager)')
-    && dashboardContent.includes('Customer view permission is not assigned')
-    && (dashboardContent.match(/class="nav-item nav-item-disabled"/g) || []).length === 4
-    && dashboardContent.includes('Coming soon')
+    && dashboardContent.includes('document.querySelectorAll(\'.role-admin-only\')')
+    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 4
+    && dashboardNavContent.includes('Organization')
+    && dashboardNavContent.includes('role-admin-only role-hidden')
+    && !dashboardContent.includes('Coming soon')
+    && !customersContent.includes('Coming soon')
     && indexContent.includes('if (isSuperadminRole(roleName) || isManagerRole(roleName))')
     && indexContent.includes('const hasFullBusinessAccess = isSuperadminRole(roleName) || isManagerRole(roleName);')
-    && indexContent.includes('const hasStatusControls = hasFullBusinessAccess;')
+    && indexContent.includes('const hasStatusControls = hasFullBusinessAccess || canDelete;')
     && indexContent.includes('Managers can only view rights for Staff accounts.')
     && indexContent.includes('Managers can only assign rights to Staff accounts.'),
-  'Manager navigation, full business permissions, Coming soon labels, or Staff-only restrictions are missing'
+  'Manager navigation, full business permissions, disabled items, or Staff-only restrictions are missing'
+);
+
+assertTest(
+  'SMK-019',
+  'Customer Page Uses Dashboard Sidebar and Sidebar Logout',
+  customersContent.includes('<sidebar>')
+    && customersContent.includes('href="/customers" class="nav-item active"')
+    && customersContent.includes('id="sidebarUserName"')
+    && customersContent.includes('id="logoutBtn"')
+    && customersContent.lastIndexOf('loadCurrentUserProfile();')
+      > customersContent.indexOf("document.getElementById('logoutBtn').addEventListener")
+    && customersContent.indexOf('id="logoutBtn"') < customersContent.indexOf('<div class="main-container">')
+    && !customersContent.includes('<button id="logoutBtn" class="btn"'),
+  'Customer page sidebar, active navigation, profile, or sidebar-only logout is missing'
+);
+
+assertTest(
+  'SMK-020',
+  'Sidebar Navigation Defaults by User Role',
+  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 4
+    && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
+      sidebarNavigation(usersContent).includes(label))
+    && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
+      sidebarNavigation(customersContent).includes(label))
+    && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
+      sidebarNavigation(dashboardContent).includes(label))
+    && [usersContent, customersContent, dashboardContent].every(content =>
+      sidebarNavigation(content).includes('role-admin-only role-hidden')
+        && sidebarNavigation(content).includes('Employees')
+        && sidebarNavigation(content).includes('Departments')
+        && sidebarNavigation(content).includes('>Modules</div>')
+        && sidebarNavigation(content).indexOf('>Dashboard</span>')
+          < sidebarNavigation(content).indexOf('>Modules</div>')
+        && sidebarNavigation(content).indexOf('>Modules</div>')
+          < sidebarNavigation(content).indexOf('Sales')
+        && content.includes("querySelectorAll('.role-admin-only')"))
+    && usersContent.includes('aria-disabled="true"')
+    && !usersContent.includes('Coming soon')
+    && usersContent.includes('href="/users" class="nav-item active role-admin-only role-hidden"'),
+  'Standard users should see four core links while superadmins and admins see Organization links'
+);
+
+assertTest(
+  'SMK-021',
+  'Customer Soft Delete and Restore',
+  customersContent.includes('window.confirm')
+    && customersContent.includes('data-delete-customer')
+    && customersContent.includes('data-restore-customer')
+    && customersContent.includes("method: 'DELETE'")
+    && customersContent.includes("/restore")
+    && customersContent.includes('Cannot delete this customer')
+    && indexContent.includes("app.delete('/api/customers/:custno'")
+    && indexContent.includes("checkPermission('Customer', 'can_delete_customer')")
+    && indexContent.includes("app.patch('/api/customers/:custno/restore'")
+    && indexContent.includes(".update({ is_deleted: true })")
+    && indexContent.includes(".update({ is_deleted: false })")
+    && indexContent.includes(".from('sales')")
+    && indexContent.includes(".eq('is_deleted', false)")
+    && indexContent.includes('canDelete'),
+  'Customer soft-delete/restore UI, confirmation, delete-right guard, child-sales check, or audit update is missing'
+);
+
+assertTest(
+  'SMK-022',
+  'Customer Delete Actions Follow Assigned User Right',
+  usersContent.includes("{ key: 'can_delete_customer', label: 'Delete Customer' }")
+    && usersContent.includes('modPerms[p.key] = isEnabled && cb ? cb.checked : false;')
+    && indexContent.includes("can_delete_customer: ['DELETE_CUSTOMER', 'can_delete_customer']")
+    && indexContent.includes("customerRights?.granular_permission?.can_delete_customer")
+    && indexContent.includes("checkPermission('Customer', 'can_delete_customer')")
+    && indexContent.includes('const hasStatusControls = hasFullBusinessAccess || canDelete')
+    && indexContent.includes('const { stamp, ...customerWithStatus } = customer')
+    && customersContent.includes('state.canDelete = Boolean(data.canDelete)'),
+  'The assigned Customer Delete right does not control soft delete/restore visibility and inactive-record access'
+);
+
+assertTest(
+  'SMK-023',
+  'Role Labels Use Context-Specific Casing',
+  usersContent.includes('<option value="4">SUPERADMIN</option>')
+    && usersContent.includes('<option value="5">ADMIN</option>')
+    && usersContent.includes('<option value="6">STAFF</option>')
+    && usersContent.includes('<option value="14">USER</option>')
+    && usersContent.includes("superadmin: 'SUPERADMIN'")
+    && usersContent.includes("administrator: 'ADMIN'")
+    && usersContent.includes("staff: 'STAFF'")
+    && usersContent.includes("user: 'USER'")
+    && usersContent.includes('const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);')
+    && dashboardContent.includes("document.getElementById('headerUserRole').textContent = roleLabel")
+    && dashboardContent.includes('const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);')
+    && customersContent.includes('const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);')
+    && customersContent.includes("document.getElementById('sidebarUserRole').textContent = roleLabel"),
+  'Role labels should display in uppercase in role selection, user badges, and signed-in profile areas'
 );
 
 console.log('\n------------------------------------------------------');

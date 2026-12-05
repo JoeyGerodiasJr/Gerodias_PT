@@ -13,6 +13,10 @@
       --text: #f5f8fb;
       --muted: rgba(255, 255, 255, 0.68);
       --border: rgba(2, 151, 222, 0.24);
+      --midnight-black: var(--midnight);
+      --sidebar-bg: var(--midnight);
+      --electric-blue: var(--blue);
+      --cantaloupe-orange: var(--orange);
     }
     * { box-sizing: border-box; }
     body {
@@ -29,14 +33,12 @@
       outline: 2px solid var(--blue);
       outline-offset: 2px;
     }
-    .shell { max-width: 1180px; margin: 0 auto; padding: 28px 22px 48px; }
-    .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; }
-    .title-wrap { display:flex; align-items:center; gap:12px; }
-    .back {
-      display:inline-flex; align-items:center; justify-content:center;
-      width:42px; height:42px; border:1px solid var(--border); border-radius:10px;
-      color:var(--text); text-decoration:none; background:rgba(255,255,255,.04);
+    .main-container {
+      display:flex; justify-content:center; min-height:100vh; margin-left:78px;
+      position:relative; z-index:1;
     }
+    .shell { width:100%; max-width:1180px; margin:0 auto; padding:28px 22px 48px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; }
     h1 { margin:0; font-size:28px; }
     .actions { display:flex; gap:10px; }
     .btn {
@@ -135,7 +137,96 @@
     .row-actions { display:flex; gap:8px; }
     .btn-small { padding:7px 10px; font-size:12px; }
     .btn-primary { background:rgba(46,204,113,.16); border-color:rgba(46,204,113,.35); }
+    .btn-danger { background:rgba(252,115,77,.14); border-color:rgba(252,115,77,.38); color:#ffad98; }
+    .btn-danger:hover { background:rgba(252,115,77,.22); }
+    .btn-restored { background:rgba(46,204,113,.14); border-color:rgba(46,204,113,.38); color:#82dfa7; }
     .close-btn { width:38px; height:38px; padding:0; }
+    sidebar {
+      width:78px; position:fixed; z-index:200; inset:0 auto 0 0;
+      display:flex; flex-direction:column; justify-content:space-between;
+      padding:22px 14px; overflow:hidden; white-space:nowrap; color:#fff;
+      background:linear-gradient(180deg,var(--sidebar-bg) 0%,#010a10 100%);
+      border-right:1px solid var(--border); box-shadow:6px 0 30px rgba(0,0,0,.45);
+      transition:width .35s cubic-bezier(.4,0,.2,1);
+    }
+    sidebar:hover { width:275px; }
+    .sidebar-top { display:flex; min-height:0; flex-direction:column; gap:22px; }
+    .sidebar-brand { display:flex; align-items:center; gap:14px; padding:4px; }
+    .brand-logo-box {
+      min-width:42px; height:42px; display:flex; align-items:center; justify-content:center;
+      border-radius:10px; background:var(--electric-blue); color:var(--midnight-black);
+      box-shadow:0 0 16px rgba(2,151,222,.5); font-size:20px; font-weight:800;
+    }
+    .brand-text-wrap { opacity:0; transform:translateX(-10px); transition:opacity .2s ease,transform .2s ease; }
+    sidebar:hover .brand-text-wrap { opacity:1; transform:translateX(0); }
+    .brand-title { font-size:16px; font-weight:700; letter-spacing:-.3px; }
+    .brand-subtitle { color:var(--electric-blue); font-size:11px; }
+    .sidebar-search {
+      display:flex; align-items:center; gap:12px; height:42px; padding:10px 14px;
+      overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:10px;
+      background:rgba(255,255,255,.06); transition:border-color .2s ease,background .2s ease;
+    }
+    .sidebar-search:focus-within { border-color:var(--electric-blue); background:rgba(2,151,222,.1); }
+    .search-icon { min-width:20px; text-align:center; font-size:15px; opacity:.8; }
+    .sidebar-search .search-input {
+      width:170px; height:auto; padding:0; border:0; outline:0; opacity:0;
+      background:transparent; color:#fff; font-size:13.5px; transition:opacity .25s ease;
+    }
+    .sidebar-search .search-input::placeholder { color:rgba(255,255,255,.45); }
+    sidebar:hover .sidebar-search .search-input { opacity:1; }
+    .nav-menu {
+      display:flex; min-height:0; overflow-x:hidden; overflow-y:auto; flex-direction:column;
+      gap:6px; scrollbar-width:none; -ms-overflow-style:none;
+    }
+    .nav-menu::-webkit-scrollbar { display:none; }
+    .nav-section-title {
+      padding:12px 10px 4px; color:rgba(255,255,255,.4); font-size:11px;
+      letter-spacing:1px; text-transform:uppercase; opacity:0; transition:opacity .2s ease;
+    }
+    .nav-section-title.role-hidden { display:none !important; }
+    sidebar:hover .nav-section-title { opacity:1; }
+    sidebar:focus-within { width:275px; }
+    sidebar:focus-within .brand-text-wrap { opacity:1; transform:translateX(0); }
+    sidebar:focus-within .sidebar-search .search-input,
+    sidebar:focus-within .nav-section-title,
+    sidebar:focus-within .nav-label,
+    sidebar:focus-within .user-info { opacity:1; }
+    .nav-item {
+      display:flex; align-items:center; gap:14px; padding:11px 10px; border-radius:10px;
+      border-left:3px solid transparent; color:rgba(255,255,255,.75);
+      font-size:14px; font-weight:500; text-decoration:none; transition:all .2s ease;
+    }
+    .nav-item.role-hidden { display:none !important; }
+    .search-hidden { display:none !important; }
+    .nav-item.nav-item-disabled { cursor:not-allowed; opacity:.48; pointer-events:none; }
+    .nav-item:hover,.nav-item.active { background:rgba(2,151,222,.16); color:#fff; }
+    .nav-item.active { border-left-color:var(--cantaloupe-orange); }
+    .nav-item .icon { min-width:24px; text-align:center; font-size:18px; }
+    .nav-label { opacity:0; transition:opacity .25s ease; }
+    sidebar:hover .nav-label { opacity:1; }
+    .sidebar-footer {
+      display:flex; flex-direction:column; gap:12px; padding-top:16px;
+      border-top:1px solid rgba(255,255,255,.1);
+    }
+    .user-profile-card {
+      display:flex; align-items:center; gap:12px; padding:6px; border-radius:10px;
+      border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.05);
+    }
+    .user-avatar {
+      min-width:36px; height:36px; display:flex; align-items:center; justify-content:center;
+      border-radius:8px; background:var(--electric-blue); color:var(--midnight-black);
+      font-size:13px; font-weight:bold;
+    }
+    .user-info { overflow:hidden; opacity:0; transition:opacity .25s ease; }
+    sidebar:hover .user-info { opacity:1; }
+    .user-name { color:#fff; font-size:13px; font-weight:600; }
+    .user-role { color:var(--electric-blue); font-size:11px; }
+    .logout-btn {
+      display:flex; align-items:center; gap:14px; width:100%; padding:10px 13px;
+      border:0; border-radius:10px; color:#ff8b8b; background:rgba(255,92,92,.08);
+      font-size:14px; font-weight:500; text-align:left; cursor:pointer; transition:background .2s;
+    }
+    .logout-btn:hover { background:rgba(255,92,92,.2); }
     @media (max-width: 820px) {
       .toolbar { grid-template-columns:1fr 1fr; }
       .toolbar label:first-child { grid-column:1 / -1; }
@@ -143,6 +234,9 @@
       .customer-form label.full { grid-column:auto; }
     }
     @media (max-width: 560px) {
+      sidebar { width:64px; padding:16px 8px; }
+      sidebar:hover, sidebar:focus-within { width:64px; }
+      .main-container { margin-left:64px; }
       .shell { padding:18px 12px 36px; }
       .topbar { align-items:flex-start; }
       h1 { font-size:22px; }
@@ -153,19 +247,82 @@
   </style>
 </head>
 <body>
-  <main class="shell">
-    <header class="topbar">
-      <div class="title-wrap">
-        <a class="back" href="/dashboard" aria-label="Back to dashboard">&#8592;</a>
-        <h1>Customers</h1>
+  <sidebar>
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <div class="brand-logo-box">H</div>
+        <div class="brand-text-wrap">
+          <div class="brand-title">Hope, Inc.</div>
+          <div class="brand-subtitle">Business Workspace</div>
+        </div>
       </div>
-      <div class="actions">
-        <button id="addCustomerBtn" class="btn btn-primary hidden" type="button">Add Customer</button>
-        <button id="logoutBtn" class="btn" type="button">Log out</button>
-      </div>
-    </header>
 
-    <section class="card" aria-label="Customer list">
+      <div class="sidebar-search">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="search-input" placeholder="Search database..." aria-label="Search navigation">
+      </div>
+
+      <nav class="nav-menu" aria-label="Main navigation">
+        <div class="nav-section-title role-admin-only role-hidden">General</div>
+        <a href="/dashboard" class="nav-item">
+          <span class="icon">🏠</span>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <div class="nav-section-title">Modules</div>
+        <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
+          <span class="icon">📊</span>
+          <span class="nav-label">Sales &amp; Orders</span>
+        </a>
+        <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
+          <span class="icon">📦</span>
+          <span class="nav-label">Products</span>
+        </a>
+        <a id="customerNavItem" href="/customers" class="nav-item active">
+          <span class="icon">👥</span>
+          <span class="nav-label">Customers</span>
+        </a>
+
+        <div class="nav-section-title role-admin-only role-hidden" style="margin-top:10px;">Organization</div>
+        <a href="#" class="nav-item nav-item-disabled role-admin-only role-hidden" aria-disabled="true" tabindex="-1">
+          <span class="icon">👨‍💼</span>
+          <span class="nav-label">Employees</span>
+        </a>
+        <a href="#" class="nav-item nav-item-disabled role-admin-only role-hidden" aria-disabled="true" tabindex="-1">
+          <span class="icon">🏢</span>
+          <span class="nav-label">Departments</span>
+        </a>
+        <a id="userManagementNavItem" href="/users" class="nav-item role-admin-only role-hidden">
+          <span class="icon">🛡️</span>
+          <span class="nav-label">User Management</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="user-avatar" id="userAvatar">U</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebarUserName">User</div>
+          <div class="user-role" id="sidebarUserRole">User</div>
+        </div>
+      </div>
+      <button id="logoutBtn" type="button" class="logout-btn">
+        <span class="icon">🚪</span>
+        <span class="nav-label">Log out</span>
+      </button>
+    </div>
+  </sidebar>
+
+  <div class="main-container">
+    <main class="shell">
+      <header class="topbar">
+        <h1>Customers</h1>
+        <div class="actions">
+          <button id="addCustomerBtn" class="btn btn-primary hidden" type="button">Add Customer</button>
+        </div>
+      </header>
+
+      <section class="card" aria-label="Customer list">
       <div class="toolbar">
         <label>
           Search
@@ -223,8 +380,9 @@
           <div id="pageControls" class="page-controls" aria-label="Pagination"></div>
         </div>
       </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
   <div id="customerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="customerModalTitle">
     <div class="customer-modal">
@@ -269,7 +427,8 @@
   <script>
     const state = {
       page: 1, pageSize: 10, sort: 'custname', direction: 'asc',
-      canManageStatus: false, canCreate: false, canEdit: false, editingCustno: null
+      canManageStatus: false, canCreate: false, canEdit: false, canDelete: false,
+      editingCustno: null
     };
     const searchInput = document.getElementById('searchInput');
     const paytermFilter = document.getElementById('paytermFilter');
@@ -352,6 +511,88 @@
       }
     }
 
+    async function deleteCustomer(custno) {
+      if (!window.confirm(`Delete customer ${custno}?`)) return;
+      try {
+        const response = await fetch('/api/customers/' + encodeURIComponent(custno), {
+          method: 'DELETE'
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(
+          data.message || 'Cannot delete this customer because active sales records still exist.'
+        );
+        await loadCustomers();
+        errorBox.textContent = data.message || 'Customer deleted successfully.';
+        errorBox.classList.add('success');
+        errorBox.classList.remove('hidden');
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove('success');
+        errorBox.classList.remove('hidden');
+      }
+    }
+
+    async function restoreCustomer(custno) {
+      if (!window.confirm(`Restore customer ${custno}?`)) return;
+      try {
+        const response = await fetch('/api/customers/' + encodeURIComponent(custno) + '/restore', {
+          method: 'PATCH'
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || 'Failed to restore customer.');
+        await loadCustomers();
+        errorBox.textContent = data.message || 'Customer restored successfully.';
+        errorBox.classList.add('success');
+        errorBox.classList.remove('hidden');
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove('success');
+        errorBox.classList.remove('hidden');
+      }
+    }
+
+    async function loadCurrentUserProfile() {
+      try {
+        const response = await fetch('/api/auth/me');
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok || !data.user) {
+          throw new Error(data.message || 'Failed to load the current user profile.');
+        }
+
+        const user = data.user;
+        const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
+          || user.email
+          || 'User';
+        const roleName = user.roleName || 'User';
+        const normalizedRoleName = String(roleName).trim().toLowerCase();
+        const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);
+        const isSuperadmin = normalizedRoleName.includes('super')
+          || normalizedRoleName.includes('system admin')
+          || normalizedRoleName.includes('sysadmin');
+        const isManager = normalizedRoleName.includes('manager')
+          || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
+        document.querySelectorAll('.role-admin-only').forEach(item => {
+          item.classList.toggle('role-hidden', !(isSuperadmin || isManager));
+        });
+        const initials = fullName
+          .split(/\s+/)
+          .slice(0, 2)
+          .map(part => part.charAt(0))
+          .join('')
+          .toUpperCase();
+
+        document.getElementById('userAvatar').textContent = initials || 'U';
+        document.getElementById('sidebarUserName').textContent = fullName;
+        document.getElementById('sidebarUserRole').textContent = roleLabel;
+      } catch (error) {
+        console.error('Failed to load customer page user profile:', error);
+      }
+    }
+
     async function loadCustomers() {
       errorBox.classList.add('hidden');
       errorBox.classList.remove('success');
@@ -386,13 +627,14 @@
         state.canManageStatus = Boolean(data.canManageStatus);
         state.canCreate = Boolean(data.canCreate);
         state.canEdit = Boolean(data.canEdit);
+        state.canDelete = Boolean(data.canDelete);
         statusFilterWrap.classList.toggle('hidden', !state.canManageStatus);
         statusHeader.classList.toggle('hidden', !state.canManageStatus);
         document.getElementById('addCustomerBtn').classList.toggle('hidden', !state.canCreate);
-        document.getElementById('actionsHeader').classList.toggle('hidden', !state.canEdit);
+        document.getElementById('actionsHeader').classList.toggle('hidden', !(state.canEdit || state.canDelete));
 
         if (!data.customers.length) {
-          const columnCount = 4 + (state.canManageStatus ? 1 : 0) + (state.canEdit ? 1 : 0);
+          const columnCount = 4 + (state.canManageStatus ? 1 : 0) + ((state.canEdit || state.canDelete) ? 1 : 0);
           rows.innerHTML = `<tr><td colspan="${columnCount}" class="empty">No customers found.</td></tr>`;
         } else {
           rows.innerHTML = data.customers.map(customer => `
@@ -404,8 +646,17 @@
               ${state.canManageStatus
                 ? `<td><span class="status ${customer.is_deleted ? 'inactive' : 'active'}">${customer.is_deleted ? 'Inactive' : 'Active'}</span></td>`
                 : ''}
-              ${state.canEdit
-                ? `<td><div class="row-actions"><button class="btn btn-small" type="button" data-edit-customer="${escapeHtml(customer.custno)}">Edit</button></div></td>`
+              ${(state.canEdit || state.canDelete)
+                ? `<td><div class="row-actions">
+                    ${state.canEdit && !customer.is_deleted
+                      ? `<button class="btn btn-small" type="button" data-edit-customer="${escapeHtml(customer.custno)}">Edit</button>`
+                      : ''}
+                    ${state.canDelete
+                      ? (customer.is_deleted
+                        ? `<button class="btn btn-small btn-restored" type="button" data-restore-customer="${escapeHtml(customer.custno)}">Restore</button>`
+                        : `<button class="btn btn-small btn-danger" type="button" data-delete-customer="${escapeHtml(customer.custno)}">Delete</button>`)
+                      : ''}
+                  </div></td>`
                 : ''}
             </tr>
           `).join('');
@@ -467,6 +718,10 @@
     rows.addEventListener('click', event => {
       const editButton = event.target.closest('[data-edit-customer]');
       if (editButton) editCustomer(editButton.dataset.editCustomer);
+      const deleteButton = event.target.closest('[data-delete-customer]');
+      if (deleteButton) deleteCustomer(deleteButton.dataset.deleteCustomer);
+      const restoreButton = event.target.closest('[data-restore-customer]');
+      if (restoreButton) restoreCustomer(restoreButton.dataset.restoreCustomer);
     });
     customerForm.addEventListener('submit', async event => {
       event.preventDefault();
@@ -525,6 +780,38 @@
       }
     });
 
+    const sidebarSearch = document.querySelector('.sidebar-search .search-input');
+    const navMenu = document.querySelector('.nav-menu');
+    const navKeywords = {
+      dashboard: 'home overview',
+      '#': '',
+      customers: 'clients accounts',
+      users: 'rights roles permissions admin'
+    };
+
+    sidebarSearch.addEventListener('input', () => {
+      const query = sidebarSearch.value.trim().toLowerCase();
+      const items = Array.from(navMenu.querySelectorAll('.nav-item'));
+      items.forEach(item => {
+        const href = (item.getAttribute('href') || '').split('/').pop().toLowerCase();
+        const label = item.querySelector('.nav-label').textContent.toLowerCase();
+        const matches = !query || `${label} ${navKeywords[href] || ''}`.includes(query);
+        item.classList.toggle('search-hidden', !matches);
+      });
+      navMenu.querySelectorAll('.nav-section-title').forEach(section => {
+        let next = section.nextElementSibling;
+        let hasVisibleLink = false;
+        while (next && !next.classList.contains('nav-section-title')) {
+          if (next.classList.contains('nav-item') && !next.classList.contains('search-hidden')) {
+            hasVisibleLink = true;
+          }
+          next = next.nextElementSibling;
+        }
+        section.classList.toggle('search-hidden', Boolean(query) && !hasVisibleLink);
+      });
+    });
+
+    loadCurrentUserProfile();
     loadCustomers();
   </script>
 </body>
