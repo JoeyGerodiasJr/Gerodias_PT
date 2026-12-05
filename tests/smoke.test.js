@@ -188,8 +188,9 @@ assertTest(
   customersContent.includes('id="searchInput"')
     && customersContent.includes('id="paytermFilter"')
     && customersContent.includes('data-sort="custno"')
-    && customersContent.includes('id="prevPage"')
-    && customersContent.includes('id="nextPage"')
+    && customersContent.includes('id="pageControls"')
+    && customersContent.includes('id="pageSizeSelect"')
+    && customersContent.includes('value="20"')
     && indexContent.includes(".eq('is_deleted', false)")
     && indexContent.includes("['COD', '30D', '45D'].includes(payterm)")
     && indexContent.includes(".range(from, to)"),
@@ -245,6 +246,31 @@ assertTest(
     && usersContent.includes("window.location.href = '/?logout=1'")
     && customersContent.includes("window.location.href = '/?logout=1'"),
   'A successful login or a logout path does not display its success notification'
+);
+
+assertTest(
+  'SMK-017',
+  'Customer Create and Edit Form',
+  customersContent.includes('id="addCustomerBtn"')
+    && customersContent.includes('id="customerModal"')
+    && customersContent.includes('Customer ID')
+    && !customersContent.includes('Customer code')
+    && customersContent.includes('Assigned automatically when saved')
+    && customersContent.includes('Customer ID cannot be changed')
+    && customersContent.includes('custnoInput.readOnly = true')
+    && !customersContent.includes('payload.custno')
+    && customersContent.includes('id="customerForm"')
+    && customersContent.includes("fetch('/api/customers/'")
+    && indexContent.includes("app.post('/api/customers'")
+    && indexContent.includes("checkPermission('Customer', 'can_add_customer')")
+    && indexContent.includes("app.put('/api/customers/:custno'")
+    && indexContent.includes("checkPermission('Customer', 'can_edit_customer')")
+    && indexContent.includes("validateCustomerPayload")
+    && indexContent.includes('async function getNextCustomerId()')
+    && indexContent.includes("return `C${String(id).padStart(4, '0')}`")
+    && indexContent.includes(".insert({ ...validated.value, custno, is_deleted: false })")
+    && indexContent.includes("['COD', '30D', '45D'].includes(payterm)"),
+  'Customer create/edit form, permission guards, API routes, or payload validation missing'
 );
 
 console.log('\n------------------------------------------------------');

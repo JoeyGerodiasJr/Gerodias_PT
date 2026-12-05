@@ -375,7 +375,7 @@ app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_cus
     const sort = typeof req.query.sort === 'string' ? req.query.sort : 'custname';
     const direction = String(req.query.direction || 'asc').toLowerCase() === 'desc' ? 'desc' : 'asc';
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-    const pageSize = Math.min(100, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 10));
+    const pageSize = Math.min(20, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 10));
 
     const { data: requester, error: requesterError } = await supabase
       .from('app_user')
@@ -387,6 +387,22 @@ app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_cus
 
     const roleName = requester?.role?.role_name || 'User';
     const hasStatusControls = isSuperadminRole(roleName) || isManagerRole(roleName);
+    let canCreate = isSuperadminRole(roleName);
+    let canEdit = isSuperadminRole(roleName);
+    if (!canCreate || !canEdit) {
+      const rightsMap = await getUserRightsMap(req.session.user.id);
+      const customerRights = rightsMap.Customer;
+      canCreate = canCreate || Boolean(
+        customerRights?.can_add_customer
+        || customerRights?.granular_permission?.can_add_customer
+        || customerRights?.can_create
+      );
+      canEdit = canEdit || Boolean(
+        customerRights?.can_edit_customer
+        || customerRights?.granular_permission?.can_edit_customer
+        || customerRights?.can_update
+      );
+    }
     const allowedSortColumns = new Set(['custno', 'custname', 'address', 'payterm']);
     const sortColumn = allowedSortColumns.has(sort) ? sort : 'custname';
 
@@ -436,11 +452,133 @@ app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_cus
         total: count || 0,
         totalPages: Math.max(1, Math.ceil((count || 0) / pageSize))
       },
-      canManageStatus: hasStatusControls
+      canManageStatus: hasStatusControls,
+      canCreate,
+      canEdit
     });
   } catch (err) {
     console.error('Customer list error:', err);
     res.status(500).json({ message: 'Failed to load customers.' });
+  }
+});
+
+function validateCustomerPayload(payload) {
+  const custname = typeof payload?.custname === 'string' ? payload.custname.trim() : '';
+  const address = typeof payload?.address === 'string' ? payload.address.trim() : '';
+  const payterm = typeof payload?.payterm === 'string' ? payload.payterm.trim().toUpperCase() : '';
+
+  if (!custname) return { error: 'Customer name is required.' };
+  if (custname.length > 20) return { error: 'Customer name must not exceed 20 characters.' };
+  if (address.length > 50) return { error: 'Address must not exceed 50 characters.' };
+  if (!['COD', '30D', '45D'].includes(payterm)) {
+    return { error: 'Payment term must be COD, 30D, or 45D.' };
+  }
+
+  return { value: { custname, address, payterm } };
+}
+
+async function getNextCustomerId() {
+  const usedIds = new Set();
+  const pageSize = 1000;
+
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('customer')
+      .select('custno')
+      .order('custno', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) throw error;
+
+    (data || []).forEach(customer => {
+      const match = /^C(\d{4})$/.exec(String(customer.custno || '').toUpperCase());
+      if (match) usedIds.add(Number(match[1]));
+    });
+
+    if (!data || data.length < pageSize) break;
+  }
+
+  for (let id = 1; id <= 9999; id++) {
+    if (!usedIds.has(id)) return `C${String(id).padStart(4, '0')}`;
+  }
+  return null;
+}
+
+app.get('/api/customers/:custno', requireAuth, checkPermission('Customer', 'can_view_customer'), async (req, res) => {
+  try {
+    const custno = String(req.params.custno || '').trim().toUpperCase();
+    const { data, error } = await supabase
+      .from('customer')
+      .select('custno, custname, address, payterm, is_deleted, stamp')
+      .eq('custno', custno)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) return res.status(404).json({ message: 'Customer not found.' });
+
+    res.json({ customer: data });
+  } catch (err) {
+    console.error('Customer detail error:', err);
+    res.status(500).json({ message: 'Failed to load customer.' });
+  }
+});
+
+app.post('/api/customers', requireAuth, checkPermission('Customer', 'can_add_customer'), async (req, res) => {
+  try {
+    const validated = validateCustomerPayload(req.body);
+    if (validated.error) return res.status(400).json({ message: validated.error });
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const custno = await getNextCustomerId();
+      if (!custno) {
+        return res.status(409).json({ message: 'No customer IDs are available.' });
+      }
+
+      const { data, error } = await supabase
+        .from('customer')
+        .insert({ ...validated.value, custno, is_deleted: false })
+        .select('custno, custname, address, payterm, is_deleted, stamp')
+        .single();
+
+      if (!error) {
+        return res.status(201).json({ customer: data, message: 'Customer created successfully.' });
+      }
+      if (error.code !== '23505') throw error;
+    }
+
+    return res.status(409).json({ message: 'Could not reserve a unique customer ID. Please try again.' });
+  } catch (err) {
+    console.error('Customer create error:', err);
+    res.status(500).json({ message: 'Failed to create customer.' });
+  }
+});
+
+app.put('/api/customers/:custno', requireAuth, checkPermission('Customer', 'can_edit_customer'), async (req, res) => {
+  try {
+    const custno = String(req.params.custno || '').trim().toUpperCase();
+    const validated = validateCustomerPayload(req.body);
+    if (validated.error) return res.status(400).json({ message: validated.error });
+
+    const { data: existing, error: existingError } = await supabase
+      .from('customer')
+      .select('custno')
+      .eq('custno', custno)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Customer not found.' });
+
+    const { data, error } = await supabase
+      .from('customer')
+      .update(validated.value)
+      .eq('custno', custno)
+      .select('custno, custname, address, payterm, is_deleted, stamp')
+      .single();
+    if (error) throw error;
+
+    res.json({ customer: data, message: 'Customer updated successfully.' });
+  } catch (err) {
+    console.error('Customer update error:', err);
+    res.status(500).json({ message: 'Failed to update customer.' });
   }
 });
 
