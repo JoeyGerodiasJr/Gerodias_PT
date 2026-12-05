@@ -59,7 +59,7 @@ app.get('/customers.html', requireAuth, checkPermission('Customer', 'can_view_cu
 );
 
 // Serve static frontend files from 'public'
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public"), { maxAge: '5m', etag: true }));
 
 // Middleware to check if user is authenticated
 function requireAuth(req, res, next) {
@@ -244,12 +244,22 @@ async function getUserRightsMap(userId) {
     };
   });
 
-  const { data: permissions, error: permissionError } = await supabase
-    .from('user_permission')
-    .select('right_id, is_deleted, rights (right_id, module_id, action_code, is_deleted, module (module_id, module_code, module_name, is_deleted))')
-    .eq('user_id', userId);
+  const [
+    { data: permissions, error: permissionError },
+    { data: legacyRights, error: legacyError }
+  ] = await Promise.all([
+    supabase
+      .from('user_permission')
+      .select('right_id, is_deleted, rights (right_id, module_id, action_code, is_deleted, module (module_id, module_code, module_name, is_deleted))')
+      .eq('user_id', userId),
+    supabase
+      .from('user_rights')
+      .select('*')
+      .eq('user_id', userId)
+  ]);
 
   if (permissionError && !isMissingPermissionRelation(permissionError)) throw permissionError;
+  if (legacyError && !isMissingPermissionRelation(legacyError)) throw legacyError;
 
   (permissions || []).forEach(permission => {
     if (permission.is_deleted || !permission.rights || permission.rights.is_deleted) return;
@@ -276,13 +286,6 @@ async function getUserRightsMap(userId) {
       }
     });
   });
-
-  const { data: legacyRights, error: legacyError } = await supabase
-    .from('user_rights')
-    .select('*')
-    .eq('user_id', userId);
-
-  if (legacyError && !isMissingPermissionRelation(legacyError)) throw legacyError;
 
   (legacyRights || []).forEach(row => {
     const moduleName = moduleKeys.find(key => {
@@ -328,22 +331,27 @@ function checkPermission(moduleName, permissionKey) {
       }
 
       // Fetch requester role before applying role-based module access.
-      const { data: userRecord, error: userError } = await supabase
-        .from('app_user')
-        .select('role (role_name)')
-        .eq('user_id', userId)
-        .maybeSingle();
+      let roleName = req.authContext?.roleName;
+      if (!roleName) {
+        const { data: userRecord, error: userError } = await supabase
+          .from('app_user')
+          .select('role (role_name)')
+          .eq('user_id', userId)
+          .maybeSingle();
 
-      if (userError) throw userError;
+        if (userError) throw userError;
+        roleName = userRecord?.role?.role_name;
+      }
 
-      const roleName = userRecord?.role?.role_name;
+      req.authContext = { ...(req.authContext || {}), roleName };
 
       // Administrators and Superadmins have full access to business modules.
       if (isSuperadminRole(roleName) || isManagerRole(roleName)) {
         return next();
       }
 
-      const rightsMap = await getUserRightsMap(userId);
+      const rightsMap = req.authContext?.rightsMap || await getUserRightsMap(userId);
+      req.authContext.rightsMap = rightsMap;
       const normalizedModule = Object.keys(rightsMap).find(key => {
         const aliases = PERMISSION_MODULE_ALIASES[key] || [key];
         return aliases.some(alias => alias.toLowerCase() === moduleName.toLowerCase());
@@ -377,21 +385,24 @@ app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_cus
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const pageSize = Math.min(20, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 10));
 
-    const { data: requester, error: requesterError } = await supabase
-      .from('app_user')
-      .select('role (role_name)')
-      .eq('user_id', req.session.user.id)
-      .maybeSingle();
+    let roleName = req.authContext?.roleName;
+    if (!roleName) {
+      const { data: requester, error: requesterError } = await supabase
+        .from('app_user')
+        .select('role (role_name)')
+        .eq('user_id', req.session.user.id)
+        .maybeSingle();
 
-    if (requesterError) throw requesterError;
+      if (requesterError) throw requesterError;
+      roleName = requester?.role?.role_name || 'User';
+    }
 
-    const roleName = requester?.role?.role_name || 'User';
     const hasFullBusinessAccess = isSuperadminRole(roleName) || isManagerRole(roleName);
     const hasStatusControls = hasFullBusinessAccess;
     let canCreate = hasFullBusinessAccess;
     let canEdit = hasFullBusinessAccess;
     if (!canCreate || !canEdit) {
-      const rightsMap = await getUserRightsMap(req.session.user.id);
+      const rightsMap = req.authContext?.rightsMap || await getUserRightsMap(req.session.user.id);
       const customerRights = rightsMap.Customer;
       canCreate = canCreate || Boolean(
         customerRights?.can_add_customer
