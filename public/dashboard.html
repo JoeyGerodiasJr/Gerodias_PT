@@ -245,6 +245,12 @@
             display: none !important;
         }
 
+        .nav-item.nav-item-disabled {
+            cursor: not-allowed;
+            opacity: 0.48;
+            pointer-events: none;
+        }
+
         .nav-item:hover, .nav-item.active {
             background: rgba(2, 151, 222, 0.16);
             color: #ffffff;
@@ -263,6 +269,15 @@
         .nav-label {
             opacity: 0;
             transition: opacity 0.25s ease;
+        }
+
+        .nav-status {
+            display: inline-block;
+            margin-left: 8px;
+            color: rgba(255, 255, 255, 0.58);
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
         }
 
         sidebar:hover .nav-label {
@@ -813,27 +828,27 @@
                     <span class="icon">🏠</span>
                     <span class="nav-label">Dashboard</span>
                 </a>
-                <a href="sales" class="nav-item">
+                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1" title="Coming soon">
                     <span class="icon">📊</span>
-                    <span class="nav-label">Sales & Orders</span>
+                    <span class="nav-label">Sales &amp; Orders <span class="nav-status">Coming soon</span></span>
                 </a>
-                <a href="products" class="nav-item">
+                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1" title="Coming soon">
                     <span class="icon">📦</span>
-                    <span class="nav-label">Products</span>
+                    <span class="nav-label">Products <span class="nav-status">Coming soon</span></span>
                 </a>
-                <a id="customerNavItem" href="customers" class="nav-item role-hidden">
+                <a id="customerNavItem" href="/customers" class="nav-item role-hidden">
                     <span class="icon">👥</span>
-                    <span class="nav-label">Customers</span>
+                    <span class="nav-label">Customers <span id="customerNavStatus" class="nav-status hidden"></span></span>
                 </a>
 
                 <div class="nav-section-title" style="margin-top: 10px;">Organization</div>
-                <a href="employees" class="nav-item">
+                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1" title="Coming soon">
                     <span class="icon">👨‍💼</span>
-                    <span class="nav-label">Employees</span>
+                    <span class="nav-label">Employees <span class="nav-status">Coming soon</span></span>
                 </a>
-                <a href="departments" class="nav-item">
+                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1" title="Coming soon">
                     <span class="icon">🏢</span>
-                    <span class="nav-label">Departments</span>
+                    <span class="nav-label">Departments <span class="nav-status">Coming soon</span></span>
                 </a>
                 <a id="userManagementNavItem" href="users" class="nav-item role-hidden">
                     <span class="icon">🛡️</span>
@@ -1033,9 +1048,14 @@
                     || user.email
                     || 'User';
                 const roleName = user.roleName || 'User';
-                const isStandardUser = ['user', 'standard user'].includes(String(roleName).trim().toLowerCase());
+                const normalizedRoleName = String(roleName).trim().toLowerCase();
+                const isSuperadmin = normalizedRoleName.includes('super')
+                    || normalizedRoleName.includes('system admin')
+                    || normalizedRoleName.includes('sysadmin');
+                const isManager = normalizedRoleName.includes('manager')
+                    || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
                 document.getElementById('userManagementNavItem')
-                    .classList.toggle('role-hidden', isStandardUser);
+                    .classList.toggle('role-hidden', !(isSuperadmin || isManager));
 
                 try {
                     const customersResponse = await fetch('/api/customers?page=1&pageSize=1');
@@ -1044,7 +1064,18 @@
                         return;
                     }
                     if (customersResponse.status === 403) {
-                        document.getElementById('customerNavItem').classList.add('role-hidden');
+                        const customerNavItem = document.getElementById('customerNavItem');
+                        if (isManager) {
+                            customerNavItem.href = '#';
+                            customerNavItem.classList.remove('role-hidden');
+                            customerNavItem.classList.add('nav-item-disabled');
+                            customerNavItem.setAttribute('aria-disabled', 'true');
+                            customerNavItem.title = 'Customer view permission is not assigned';
+                            document.getElementById('customerNavStatus').textContent = 'No access';
+                            document.getElementById('customerNavStatus').classList.remove('hidden');
+                        } else {
+                            customerNavItem.classList.add('role-hidden');
+                        }
                         document.getElementById('customerCount').closest('.hero-stat-pill')
                             .classList.add('role-hidden');
                     } else if (!customersResponse.ok) {
@@ -1052,13 +1083,29 @@
                         throw new Error(errorData.message || 'Failed to load customer count.');
                     } else {
                         const customersData = await customersResponse.json();
-                        document.getElementById('customerNavItem').classList.remove('role-hidden');
+                        const customerNavItem = document.getElementById('customerNavItem');
+                        customerNavItem.href = '/customers';
+                        customerNavItem.classList.remove('role-hidden', 'nav-item-disabled');
+                        customerNavItem.removeAttribute('aria-disabled');
+                        customerNavItem.removeAttribute('title');
+                        document.getElementById('customerNavStatus').classList.add('hidden');
                         document.getElementById('customerCount').textContent =
                             String(customersData.pagination.total);
                     }
                 } catch (customerError) {
                     console.error('Failed to load dashboard customer count:', customerError);
-                    document.getElementById('customerNavItem').classList.add('role-hidden');
+                    const customerNavItem = document.getElementById('customerNavItem');
+                    if (isManager) {
+                        customerNavItem.href = '#';
+                        customerNavItem.classList.remove('role-hidden');
+                        customerNavItem.classList.add('nav-item-disabled');
+                        customerNavItem.setAttribute('aria-disabled', 'true');
+                        customerNavItem.title = 'Customer access is unavailable';
+                        document.getElementById('customerNavStatus').textContent = 'Unavailable';
+                        document.getElementById('customerNavStatus').classList.remove('hidden');
+                    } else {
+                        customerNavItem.classList.add('role-hidden');
+                    }
                     document.getElementById('customerCount').closest('.hero-stat-pill')
                         .classList.add('role-hidden');
                 }
@@ -1224,7 +1271,7 @@
           filter();
           input.blur();
         } else if (e.key === 'Enter' && input.value.trim()) {
-          const first = menu.querySelector('.nav-item:not(.ss-hidden)');
+          const first = menu.querySelector('.nav-item:not(.ss-hidden):not(.nav-item-disabled)');
           if (first) window.location.href = first.getAttribute('href');
         }
       });
