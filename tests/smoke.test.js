@@ -469,12 +469,18 @@ assertTest(
   'Product Create/Edit Form and Validation',
   productsContent.includes('id="addProductBtn"')
     && productsContent.includes('id="productModal"')
-    && productsContent.includes('id="prodcodeInput" name="prodcode" maxlength="6" required')
+    && productsContent.includes('id="prodcodeInput" name="prodcode" maxlength="6" readonly')
+    && productsContent.includes('Product code will be generated automatically when saved.')
+    && !productsContent.includes('prodcode:prodcodeInput.value')
     && productsContent.includes('id="productDescriptionInput" name="description" maxlength="30" required')
     && productsContent.includes("method:state.editingProdcode?'PUT':'POST'")
     && indexContent.includes("app.post('/api/products', requireAuth, checkPermission('Product', 'can_add_product')")
     && indexContent.includes("app.put('/api/products/:prodcode', requireAuth, checkPermission('Product', 'can_edit_product')")
     && indexContent.includes('function validateProductPayload(payload)')
+    && indexContent.includes('function validateProductDetails(payload)')
+    && indexContent.includes('async function generateProductCode()')
+    && indexContent.includes(".like('prodcode', 'PRD___')")
+    && indexContent.includes(".insert({ prodcode, ...validated.value, is_deleted: false })")
     && indexContent.includes("if (prodcode.length > 6)")
     && indexContent.includes("if (description.length > 30)")
     && indexContent.includes("['pc', 'ea', 'mtr', 'pkg', 'ltr'].includes(unit)")
@@ -499,6 +505,29 @@ assertTest(
     && productsContent.includes('statusFilterWrap')
     && indexContent.includes('Cannot delete this product'),
   'Product delete/restore permission checks, active-child blockers, or status controls are missing'
+);
+
+assertTest(
+  'SMK-033',
+  'Effective-Date Product Price History CRUD',
+  indexContent.includes("'/api/products/:prodcode/prices'")
+    && indexContent.includes("'/api/products/:prodcode/prices/:effdate'")
+    && indexContent.includes("requireProductAction('can_add_price')")
+    && indexContent.includes("requireProductAction('can_edit_price')")
+    && indexContent.includes("requireProductAction('can_delete_price')")
+    && indexContent.includes('function requirePriceHistoryAccess')
+    && indexContent.includes('function validatePricePayload(payload)')
+    && indexContent.includes(".from('pricehist')")
+    && indexContent.includes(".update({ is_deleted: true })")
+    && indexContent.includes("can_read_price_history: ['VIEW_PRICING', 'MANAGE_PRICING', 'can_read_price_history']")
+    && productsContent.includes('id="priceModal"')
+    && productsContent.includes('id="priceEffdateInput" name="effdate" type="date" required')
+    && productsContent.includes('id="priceUnitInput" name="unitprice" type="number"')
+    && productsContent.includes('data-view-prices')
+    && productsContent.includes('data-edit-price')
+    && productsContent.includes('data-delete-price')
+    && productsContent.includes("method:editing?'PUT':'POST'"),
+  'Price history endpoints, permission gates, effective-date form, or soft-delete UI are missing'
 );
 
 assertTest(

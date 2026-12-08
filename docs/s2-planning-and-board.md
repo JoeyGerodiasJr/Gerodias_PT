@@ -15,8 +15,8 @@
 
 ### Key Objectives
 1. **Module 1 (Customers):** Provide customer list with live search, Active/Inactive/All filters, Add/Edit modals with input validation (`payTerms`), soft delete with child sales check, and restore functionality.
-2. **Module 2 (Products):** Provide product catalog with search, unit constraints (`unit`), Add/Edit modals, soft delete with child salesdetail/pricehist checks, and restore functionality.
-3. **Price History Engine:** Implement effective-date price lookup (`effDate <= asOfDate`), allowing users to record, edit, and view chronological unit price adjustments for each product.
+2. **Module 2 (Products):** Provide product catalog with automatically generated `PRD###` codes, search, unit constraints (`unit`), Add/Edit modals, soft delete with child salesdetail/pricehist checks, and restore functionality.
+3. **Price History Engine:** Implement effective-date price lookup (`effDate <= asOfDate`), allowing users to add, edit, soft-delete, and view chronological unit price adjustments for each product.
 4. **Security & Auditing:** Enforce per-action rights on both UI elements and backend Express routes, logging every insert, update, and soft deletion into `audit_log` with user stamping (`stamp` / `audit_user()`).
 5. **Quality & Usability Assurance:** Complete comprehensive test suites (customer, product, soft-delete, and permission matrix tests) and conduct WCAG AA usability reviews on built screens.
 
