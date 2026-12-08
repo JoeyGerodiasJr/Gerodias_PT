@@ -531,6 +531,15 @@ assertTest(
 );
 
 assertTest(
+  'SMK-034',
+  'Current Product Price Display',
+  indexContent.includes('current_price')
+    && indexContent.includes(".lte('effdate'")
+    && productsContent.includes('Current price'),
+  'Current effective product prices are not included in the product catalog'
+);
+
+assertTest(
   'SMK-029',
   'Product Sidebar Matches Workspace Navigation',
   productsContent.includes('Business Workspace')

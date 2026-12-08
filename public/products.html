@@ -213,6 +213,7 @@
     .toolbar { display:grid; grid-template-columns:minmax(220px,1fr) 180px auto; gap:12px; padding:18px; border-bottom:1px solid var(--border); }
     label { display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:12px; font-weight:700; }
     input,select { width:100%; height:42px; border:1px solid var(--border); border-radius:9px; background:#061823; color:var(--text); padding:0 12px; }
+    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer;opacity: .9; }
     .table-wrap { overflow-x:auto; }
     table { width:100%; border-collapse:collapse; min-width:680px; }
     th,td { padding:14px 18px; text-align:left; border-bottom:1px solid rgba(255,255,255,.07); }
@@ -339,7 +340,7 @@
         <div id="errorBox" class="error hidden" role="alert"></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th><button type="button" data-sort="prodcode">Product code <span data-sort-icon="prodcode"></span></button></th><th><button type="button" data-sort="description">Description <span data-sort-icon="description"></span></button></th><th><button type="button" data-sort="unit">Unit <span data-sort-icon="unit"></span></button></th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th><button type="button" data-sort="prodcode">Product code <span data-sort-icon="prodcode"></span></button></th><th><button type="button" data-sort="description">Description <span data-sort-icon="description"></span></button></th><th><button type="button" data-sort="unit">Unit <span data-sort-icon="unit"></span></button></th><th id="currentPriceHeader" class="hidden">Current price</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody id="productRows"></tbody>
           </table>
         </div>
@@ -514,7 +515,7 @@
     async function loadProducts(){
       errorBox.classList.add('hidden');
       errorBox.classList.remove('success');
-      rows.innerHTML='<tr><td colspan="5" class="empty">Loading products...</td></tr>';
+      rows.innerHTML='<tr><td colspan="6" class="empty">Loading products...</td></tr>';
       const params = new URLSearchParams({
         search: searchInput.value.trim(),
         unit: unitFilter.value,
@@ -539,6 +540,7 @@
           state.canAddPrice = false;
           state.canEditPrice = false;
           state.canDeletePrice = false;
+          document.getElementById('currentPriceHeader').classList.add('hidden');
           statusFilterWrap.classList.add('hidden');
           document.getElementById('addProductBtn').classList.add('hidden');
           errorBox.textContent = data.message || 'You do not have permission to view products.';
@@ -558,12 +560,19 @@
         state.canDeletePrice=data.canDeletePrice===true;
         statusFilterWrap.classList.toggle('hidden',!state.canDelete);
         document.getElementById('addProductBtn').classList.toggle('hidden',!state.canCreate);
+        document.getElementById('currentPriceHeader').classList.toggle('hidden',!state.canViewPrices);
         productsByCode.clear();
         if (!data.products.length) {
-          rows.innerHTML = '<tr><td colspan="5" class="empty">No products found.</td></tr>';
+          rows.innerHTML = '<tr><td colspan="6" class="empty">No products found.</td></tr>';
         } else {
           rows.innerHTML = data.products.map(product => {
             productsByCode.set(product.prodcode, product);
+            const priceTitle=`Effective date: ${product.current_price_effdate||'N/A'}`;
+            const currentPriceCell=state.canViewPrices
+              ? (product.current_price===null
+                ? `<td title="${escapeHtml(priceTitle)}"><span class="status inactive">No price</span></td>`
+                : `<td title="${escapeHtml(priceTitle)}">$${Number(product.current_price).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td>`)
+              : '';
             const actions = [
               state.canViewPrices && !product.is_deleted
                 ? `<button class="btn btn-small" type="button" data-view-prices="${escapeHtml(product.prodcode)}" aria-label="View price history for ${escapeHtml(product.prodcode)}">Prices</button>`
@@ -580,7 +589,7 @@
             const status = product.is_deleted
               ? '<span class="status inactive">Inactive</span>'
               : '<span class="status">Active</span>';
-            return `<tr><td><strong>${escapeHtml(product.prodcode)}</strong></td><td>${escapeHtml(product.description)}</td><td><span class="unit">${escapeHtml(product.unit)}</span></td><td>${status}</td><td><div class="row-actions">${actions}</div></td></tr>`;
+            return `<tr><td><strong>${escapeHtml(product.prodcode)}</strong></td><td>${escapeHtml(product.description)}</td><td><span class="unit">${escapeHtml(product.unit)}</span></td>${currentPriceCell}<td>${status}</td><td><div class="row-actions">${actions}</div></td></tr>`;
           }).join('');
         }
         const pagination=data.pagination;
@@ -749,6 +758,7 @@
         }
         if(!response.ok)throw new Error(data.message||'Failed to delete price.');
         await loadPrices();
+        await loadProducts();
         priceError.textContent=data.message||'Price deleted successfully.';
         priceError.classList.add('success');
         priceError.classList.remove('hidden');
@@ -784,6 +794,7 @@
         priceForm.classList.add('hidden');
         state.editingPriceEffdate=null;
         await loadPrices();
+        await loadProducts();
         priceError.textContent=data.message||`Price ${editing?'updated':'added'} successfully.`;
         priceError.classList.add('success');
         priceError.classList.remove('hidden');
