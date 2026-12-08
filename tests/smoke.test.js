@@ -292,7 +292,7 @@ assertTest(
   'Manager Sidebar and Full Business Access',
   dashboardContent.includes('const isManager = normalizedRoleName.includes(\'manager\')')
     && dashboardContent.includes('document.querySelectorAll(\'.role-admin-only\')')
-    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 4
+    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 3
     && dashboardNavContent.includes('Organization')
     && dashboardNavContent.includes('role-admin-only role-hidden')
     && !dashboardContent.includes('Coming soon')
@@ -322,7 +322,7 @@ assertTest(
 assertTest(
   'SMK-020',
   'Sidebar Navigation Defaults by User Role',
-  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 4
+  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 3
     && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
       sidebarNavigation(usersContent).includes(label))
     && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
@@ -416,6 +416,51 @@ assertTest(
   logoutButtonMarkup.every(markup => markup && markup === logoutButtonMarkup[0])
     && logoutButtonStyles.every(styles => styles && styles === logoutButtonStyles[0]),
   'Sidebar logout markup or styles differ between customers, dashboard, and user management'
+);
+
+const productsHtmlPath = path.join(ROOT_DIR, 'public', 'products.html');
+const productsContent = fs.existsSync(productsHtmlPath)
+  ? fs.readFileSync(productsHtmlPath, 'utf8')
+  : '';
+assertTest(
+  'SMK-025',
+  'Product List Page and Permission-Protected Routes',
+  fs.existsSync(productsHtmlPath)
+    && indexContent.includes("app.get('/products', requireAuth, checkPermission('Product', 'can_view_product')")
+    && indexContent.includes("app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_product')")
+    && productsContent.includes("fetch('/api/products?'"),
+  'Product page, authenticated permission guard, or product API route is missing'
+);
+
+assertTest(
+  'SMK-026',
+  'Product Search, Unit Filter, Status, and Pagination',
+  productsContent.includes('id="searchInput"')
+    && productsContent.includes('id="unitFilter"')
+    && productsContent.includes('String(roleName).trim().toLowerCase()')
+    && productsContent.includes('value="pc"')
+    && productsContent.includes('value="ea"')
+    && productsContent.includes('value="mtr"')
+    && productsContent.includes('data-sort="prodcode"')
+    && productsContent.includes('id="pageControls"')
+    && productsContent.includes('id="pageSizeSelect"')
+    && indexContent.includes(".from('product')")
+    && indexContent.includes("['pc', 'ea', 'mtr', 'pkg', 'ltr'].includes(unit)")
+    && indexContent.includes("description.ilike.%${escapedSearch}%,prodcode.ilike.%${escapedSearch}%")
+    && indexContent.includes('.eq(\'is_deleted\', false)')
+    && indexContent.includes('.range(from, to)'),
+  'Product catalog search, unit filter, active-only query, sorting, or pagination is missing'
+);
+
+assertTest(
+  'SMK-027',
+  'Product Navigation Reaches Protected Catalog',
+  dashboardContent.includes('href="/products" class="module-tile"')
+    && dashboardContent.includes('href="/products" class="nav-item"')
+    && customersContent.includes('href="/products" class="nav-item"')
+    && usersContent.includes('href="/products" class="nav-item"')
+    && productsContent.includes('href="/products" class="nav-item active"'),
+  'Product navigation links are missing or the Products sidebar entry is still disabled'
 );
 
 console.log('\n------------------------------------------------------');

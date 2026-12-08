@@ -104,6 +104,10 @@ Permissions are evaluated across five distinct business modules:
 - The list defaults to active customers and supports case-insensitive search by customer name or code, payterm filtering (`COD`, `30D`, `45D`), sortable columns, pagination, and a responsive layout. Admins and Superadmins can also filter by active, inactive, or all records.
 - The splash page's customer metric is fetched from `/api/public/stats`, which returns only the active-customer count and refreshes periodically. It does not expose customer records.
 
+#### Product Catalog
+- The product catalog is available at `/products`; its page and `/api/products` endpoint are protected by the Product module view permission.
+- The active catalog supports case-insensitive search by product code or description, unit filtering (`pc`, `ea`, `mtr`, `pkg`, `ltr`), sortable columns, and pagination.
+
 ---
 
 ## <a id="technology-stack"></a>💻 Technology Stack
