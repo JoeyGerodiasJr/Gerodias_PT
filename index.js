@@ -471,14 +471,44 @@ app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_produ
 
     if (error) throw error;
 
+    const canViewPrices = [
+      'can_read_price_history',
+      'can_add_price',
+      'can_edit_price',
+      'can_delete_price'
+    ].some(permissionKey => hasProductActionPermission(req, permissionKey));
+    const currentPricesByProduct = new Map();
+    if (canViewPrices && data?.length) {
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+      const { data: priceRows, error: priceError } = await supabase
+        .from('pricehist')
+        .select('prodcode, effdate, unitprice')
+        .in('prodcode', data.map(product => product.prodcode))
+        .eq('is_deleted', false)
+        .lte('effdate', today)
+        .order('effdate', { ascending: false });
+      if (priceError) throw priceError;
+
+      (priceRows || []).forEach(price => {
+        if (!currentPricesByProduct.has(price.prodcode)) {
+          currentPricesByProduct.set(price.prodcode, price);
+        }
+      });
+    }
+
     res.json({
       products: (data || []).map(product => {
+        const currentPrice = currentPricesByProduct.get(product.prodcode);
+        const priceFields = canViewPrices ? {
+          current_price: currentPrice?.unitprice ?? null,
+          current_price_effdate: currentPrice?.effdate ?? null
+        } : {};
         if (canDelete) {
           const { stamp, ...productWithStatus } = product;
-          return productWithStatus;
+          return { ...productWithStatus, ...priceFields };
         }
         const { is_deleted, stamp, ...activeProduct } = product;
-        return activeProduct;
+        return { ...activeProduct, ...priceFields };
       }),
       pagination: {
         page,
@@ -489,10 +519,7 @@ app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_produ
       canCreate: hasProductActionPermission(req, 'can_add_product'),
       canEdit: hasProductActionPermission(req, 'can_edit_product'),
       canDelete,
-      canViewPrices: hasProductActionPermission(req, 'can_read_price_history')
-        || hasProductActionPermission(req, 'can_add_price')
-        || hasProductActionPermission(req, 'can_edit_price')
-        || hasProductActionPermission(req, 'can_delete_price'),
+      canViewPrices,
       canAddPrice: hasProductActionPermission(req, 'can_add_price'),
       canEditPrice: hasProductActionPermission(req, 'can_edit_price'),
       canDeletePrice: hasProductActionPermission(req, 'can_delete_price')
