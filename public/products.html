@@ -7,27 +7,140 @@
   <style>
     :root { --midnight:#02070a; --navy:#011626; --blue:#0297de; --orange:#fc734d; --text:#f5f8fb; --muted:rgba(255,255,255,.68); --border:rgba(2,151,222,.24); }
     * { box-sizing:border-box; }
-    body { margin:0; min-height:100vh; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--text); background:radial-gradient(circle at 12% 10%,rgba(2,151,222,.16),transparent 38%),linear-gradient(135deg,var(--midnight),var(--navy)); }
-    a,button,input,select { font:inherit; }
-    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
-    sidebar { width:78px; position:fixed; z-index:200; inset:0 auto 0 0; display:flex; flex-direction:column; justify-content:space-between; padding:22px 14px; overflow:hidden; white-space:nowrap; color:#fff; background:linear-gradient(180deg,var(--midnight) 0%,#010a10 100%); border-right:1px solid var(--border); box-shadow:6px 0 30px rgba(0,0,0,.45); transition:width .35s cubic-bezier(.4,0,.2,1); }
-    sidebar:hover,sidebar:focus-within { width:275px; }
-    .sidebar-top { display:flex; min-height:0; flex-direction:column; gap:22px; }
-    .sidebar-brand { display:flex; align-items:center; gap:14px; padding:4px; }
-    .brand-logo-box { min-width:42px; height:42px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--blue); color:var(--midnight); font-size:20px; font-weight:800; box-shadow:0 0 16px rgba(2,151,222,.5); }
-    .brand-text-wrap { opacity:0; transform:translateX(-10px); transition:.2s ease; }
-    sidebar:hover .brand-text-wrap,sidebar:focus-within .brand-text-wrap { opacity:1; transform:none; }
-    .brand-title { font-size:16px; font-weight:700; }
-    .brand-subtitle { color:var(--blue); font-size:11px; }
-    .sidebar-search { display:flex; align-items:center; gap:12px; height:42px; padding:10px 14px; border:1px solid rgba(255,255,255,.12); border-radius:10px; background:rgba(255,255,255,.06); }
-    .search-icon { min-width:20px; text-align:center; }
-    .sidebar-search input { width:170px; height:auto; padding:0; border:0; outline:0; opacity:0; background:transparent; color:#fff; }
-    sidebar:hover .sidebar-search input,sidebar:focus-within .sidebar-search input { opacity:1; }
+    body { 
+      margin:0; 
+      min-height:100vh; 
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; 
+      color:var(--text); 
+      background:radial-gradient(circle at 12% 10%,rgba(2,151,222,.16),transparent 38%),linear-gradient(135deg,var(--midnight),var(--navy)); 
+    }
+
+    a,button,input,select { 
+      font:inherit; 
+    }
+
+    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible { 
+      outline:2px solid var(--blue); outline-offset:2px; 
+    }
+
+    sidebar { 
+      width:78px; 
+      position:fixed; 
+      z-index:200; 
+      inset:0 auto 0 0; 
+      display:flex; 
+      flex-direction:column; 
+      justify-content:space-between; 
+      padding:22px 14px; overflow:hidden; 
+      white-space:nowrap; color:#fff; 
+      background:linear-gradient(180deg,var(--midnight) 0%,#010a10 100%); 
+      border-right:1px solid var(--border); 
+      box-shadow:6px 0 30px rgba(0,0,0,.45); 
+      transition:width .35s cubic-bezier(.4,0,.2,1); 
+    }
+
+    sidebar:hover,sidebar:focus-within { 
+      width:275px; 
+    }
+
+    .sidebar-top { 
+      display:flex; 
+      min-height:0; 
+      flex-direction:column; 
+      gap:22px; 
+    }
+    .sidebar-brand { 
+      display:flex; 
+      align-items:center; 
+      gap:14px; 
+      padding:4px; 
+    }
+
+    .brand-logo-box { 
+      min-width:42px; 
+      height:42px; 
+      display:flex; 
+      align-items:center; 
+      justify-content:center; 
+      border-radius:10px; 
+      background:var(--blue); 
+      color:var(--midnight); 
+      font-size:20px; 
+      font-weight:800; 
+      box-shadow:0 0 16px rgba(2,151,222,.5); 
+    }
+
+    .brand-text-wrap { 
+      opacity:0; 
+      transform:translateX(-10px); 
+      transition:.2s ease; 
+    }
+
+    sidebar:hover .brand-text-wrap,sidebar:focus-within .brand-text-wrap { 
+      opacity:1; 
+      transform:none; 
+    }
+    .brand-title { 
+      font-size:16px; 
+      font-weight:700; 
+      letter-spacing:-.3px; 
+    }
+
+    .brand-subtitle { 
+      color:var(--blue); 
+      font-size:11px; 
+    }
+
+    .sidebar-search { 
+      display:flex; 
+      align-items:center; 
+      gap:12px; height:42px; 
+      padding:10px 14px; 
+      overflow:hidden; 
+      border:1px solid rgba(255,255,255,.12); 
+      border-radius:10px; 
+      background:rgba(255,255,255,.06); 
+      transition:border-color .2s ease,background .2s ease; 
+    }
+
+    .sidebar-search:focus-within { 
+      border-color:var(--blue); 
+      background:rgba(2,151,222,.1); 
+    }
+
+    .search-icon { 
+      min-width:20px; 
+      text-align:center; 
+      font-size:15px; 
+      opacity:.8; 
+    }
+
+    .sidebar-search input { 
+      width:170px; 
+      height:auto; 
+      padding:0; 
+      border:0; 
+      outline:0; 
+      opacity:0; 
+      background:transparent; 
+      color:#fff; 
+      font-size:13.5px; 
+      transition:opacity .25s ease; 
+    }
+
+    .sidebar-search input::placeholder { 
+      color:rgba(255,255,255,.45); 
+    }
+
+    sidebar:hover .sidebar-search input,sidebar:focus-within .sidebar-search input { 
+      opacity:1; 
+    }
     .nav-menu { display:flex; min-height:0; overflow:hidden auto; flex-direction:column; gap:6px; scrollbar-width:none; }
     .nav-section-title { padding:12px 10px 4px; color:rgba(255,255,255,.4); font-size:11px; letter-spacing:1px; text-transform:uppercase; opacity:0; }
     sidebar:hover .nav-section-title,sidebar:focus-within .nav-section-title { opacity:1; }
     .nav-item { display:flex; align-items:center; gap:14px; padding:11px 10px; border-radius:10px; border-left:3px solid transparent; color:rgba(255,255,255,.75); font-size:14px; font-weight:500; text-decoration:none; }
     .nav-item.role-hidden { display:none !important; }
+    .nav-section-title.role-hidden { display:none !important; }
     .search-hidden { display:none !important; }
     .nav-item.nav-item-disabled { cursor:not-allowed; opacity:.48; pointer-events:none; }
     .nav-item:hover,.nav-item.active { background:rgba(2,151,222,.16); color:#fff; }
@@ -48,9 +161,11 @@
       border-radius:8px; background:var(--blue); color:var(--midnight);
       font-size:13px; font-weight:bold;
     }
-    .user-info { opacity:0; }
+    .user-info { min-width:0; overflow:hidden; opacity:0; transition:opacity .25s ease; }
     sidebar:hover .user-info,sidebar:focus-within .user-info { opacity:1; }
-    .logout-btn { display:flex; align-items:center; gap:14px; width:100%; height:42px; padding:10px; border:1px solid rgba(252,115,77,.28); border-radius:10px; background:rgba(252,115,77,.1); color:#ffad98; cursor:pointer; text-align:left; }
+    .user-name { overflow:hidden; color:#fff; font-size:13px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+    .user-role { color:var(--blue); font-size:11px; }
+    .logout-btn { display:flex; align-items:center; gap:14px; width:100%; height:42px; padding:10px 13px; border:1px solid rgba(252,115,77,.28); border-radius:10px; background:rgba(252,115,77,.1); color:#ffad98; font-size:14px; font-weight:500; cursor:pointer; text-align:left; transition:background .2s ease; }
     .logout-btn:hover { background:rgba(252,115,77,.18); }
     .main-container { display:flex; justify-content:center; min-height:100vh; margin-left:78px; }
     .shell { width:100%; max-width:1180px; padding:28px 22px 48px; }
@@ -70,6 +185,7 @@
     .status { display:inline-flex; border-radius:999px; padding:4px 9px; font-size:12px; font-weight:700; background:rgba(46,204,113,.13); color:#82dfa7; }
     .empty { padding:48px 18px; text-align:center; color:var(--muted); }
     .error { margin:18px; padding:14px; border:1px solid rgba(252,115,77,.45); border-radius:9px; background:rgba(252,115,77,.1); }
+    .error.success { border-color:rgba(46,204,113,.38); background:rgba(46,204,113,.1); color:#82dfa7; }
     .hidden { display:none!important; }
     .pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; color:var(--muted); font-size:13px; }
     .pagination-options { display:flex; align-items:center; gap:12px; }
@@ -78,7 +194,23 @@
     .page-controls { display:flex; gap:6px; }
     .page-controls button { min-width:38px; height:38px; border:1px solid var(--border); border-radius:9px; background:rgba(2,151,222,.12); color:var(--text); cursor:pointer; }
     .page-controls button.active { background:rgba(2,151,222,.28); }
-    @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}}
+    .btn { border:1px solid var(--border); border-radius:9px; color:var(--text); background:rgba(2,151,222,.12); padding:10px 14px; cursor:pointer; }
+    .btn:hover { background:rgba(2,151,222,.22); }
+    .btn:disabled { cursor:wait; opacity:.6; }
+    .btn-primary { background:rgba(46,204,113,.16); border-color:rgba(46,204,113,.35); }
+    .btn-small { padding:7px 10px; font-size:12px; }
+    .row-actions { display:flex; gap:8px; }
+    .modal-backdrop { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72); }
+    .product-modal { width:min(520px,100%); max-height:calc(100vh - 40px); overflow-y:auto; background:#061823; border:1px solid var(--border); border-radius:16px; box-shadow:0 24px 70px rgba(0,0,0,.55); }
+    .modal-header,.modal-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px; border-bottom:1px solid var(--border); }
+    .modal-header h2 { margin:0; font-size:20px; }
+    .modal-footer { justify-content:flex-end; border-top:1px solid var(--border); border-bottom:0; }
+    .product-form { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:18px; }
+    .product-form label:first-child { grid-column:1 / -1; }
+    .form-error { grid-column:1 / -1; min-height:18px; color:#ffad98; font-size:13px; }
+    .close-btn { width:38px; height:38px; padding:0; }
+    .hidden { display:none!important; }
+    @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}.product-form{grid-template-columns:1fr}.product-form label:first-child{grid-column:auto}}
   </style>
 </head>
 <body>
@@ -88,12 +220,12 @@
         <div class="brand-logo-box">H</div>
         <div class="brand-text-wrap">
           <div class="brand-title">Hope, Inc.</div>
-          <div class="brand-subtitle">ERP Portal</div>
+          <div class="brand-subtitle">Business Workspace</div>
         </div>
       </div>
       <div class="sidebar-search">
-        <span class="search-icon">⌕</span>
-        <input type="search" class="search-input" placeholder="Find navigation..." aria-label="Find navigation">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="search" class="search-input" placeholder="Search database..." aria-label="Search navigation">
       </div>
       <nav class="nav-menu" aria-label="Main navigation">
         <div class="nav-section-title">General</div>
@@ -106,7 +238,7 @@
           <span class="icon">📊</span>
           <span class="nav-label">Sales &amp; Orders</span>
         </a>
-        <a href="/products" class="nav-item active">
+        <a href="/products" class="nav-item active" aria-current="page">
           <span class="icon">📦</span>
           <span class="nav-label">Products</span>
         </a>
@@ -146,7 +278,7 @@
 
   <div class="main-container">
     <main class="shell">
-      <header class="topbar"><h1>Products</h1></header>
+      <header class="topbar"><h1>Products</h1><button id="addProductBtn" class="btn hidden" type="button">Add Product</button></header>
       <section class="card" aria-label="Product catalog">
         <div class="toolbar">
           <label>Search<input id="searchInput" type="search" placeholder="Search by code or description" autocomplete="off"></label>
@@ -156,7 +288,7 @@
         <div id="errorBox" class="error hidden" role="alert"></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th><button type="button" data-sort="prodcode">Product code <span data-sort-icon="prodcode"></span></button></th><th><button type="button" data-sort="description">Description <span data-sort-icon="description"></span></button></th><th><button type="button" data-sort="unit">Unit <span data-sort-icon="unit"></span></button></th><th>Status</th></tr></thead>
+            <thead><tr><th><button type="button" data-sort="prodcode">Product code <span data-sort-icon="prodcode"></span></button></th><th><button type="button" data-sort="description">Description <span data-sort-icon="description"></span></button></th><th><button type="button" data-sort="unit">Unit <span data-sort-icon="unit"></span></button></th><th>Status</th><th>Actions</th></tr></thead>
             <tbody id="productRows"></tbody>
           </table>
         </div>
@@ -165,12 +297,56 @@
     </main>
   </div>
 
+  <div id="productModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="product-modal">
+      <div class="modal-header">
+        <h2 id="productModalTitle">Add Product</h2>
+        <button id="closeProductModal" class="btn close-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="productForm">
+        <div class="product-form">
+          <label>
+            Product code
+            <input id="prodcodeInput" name="prodcode" maxlength="6" required autocomplete="off" placeholder="Up to 6 characters">
+          </label>
+          <label>
+            Description
+            <input id="productDescriptionInput" name="description" maxlength="30" required autocomplete="off" placeholder="Product description">
+          </label>
+          <label>
+            Unit
+            <select id="productUnitInput" name="unit" required>
+              <option value="">Select unit</option>
+              <option value="pc">pc</option>
+              <option value="ea">ea</option>
+              <option value="mtr">mtr</option>
+              <option value="pkg">pkg</option>
+              <option value="ltr">ltr</option>
+            </select>
+          </label>
+          <div id="productFormError" class="form-error" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelProductModal" class="btn" type="button">Cancel</button>
+          <button id="saveProductBtn" class="btn btn-primary" type="submit">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
-    const state={page:1,pageSize:10,sort:'description',direction:'asc'};
+    const state={page:1,pageSize:10,sort:'description',direction:'asc',canCreate:false,canEdit:false,editingProdcode:null};
     const searchInput=document.getElementById('searchInput');
     const unitFilter=document.getElementById('unitFilter');
     const rows=document.getElementById('productRows');
     const errorBox=document.getElementById('errorBox');
+    const productModal=document.getElementById('productModal');
+    const productForm=document.getElementById('productForm');
+    const productFormError=document.getElementById('productFormError');
+    const prodcodeInput=document.getElementById('prodcodeInput');
+    const productDescriptionInput=document.getElementById('productDescriptionInput');
+    const productUnitInput=document.getElementById('productUnitInput');
+    const productsByCode=new Map();
     let searchTimer;
     function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));}
     function renderPageNumbers(totalPages){
@@ -223,16 +399,24 @@
     }
     async function loadProducts(){
       errorBox.classList.add('hidden');
-      rows.innerHTML='<tr><td colspan="4" class="empty">Loading products...</td></tr>';
+      rows.innerHTML='<tr><td colspan="5" class="empty">Loading products...</td></tr>';
       const params=new URLSearchParams({search:searchInput.value.trim(),unit:unitFilter.value,sort:state.sort,direction:state.direction,page:String(state.page),pageSize:String(state.pageSize)});
       try{
         const response=await fetch('/api/products?'+params.toString());
         const data=await response.json().catch(()=>({}));
         if(response.status===401){window.location.href='/';return;}
-        if(response.status===403){errorBox.textContent=data.message||'You do not have permission to view products.';errorBox.classList.remove('hidden');rows.innerHTML='';document.getElementById('pageSummary').textContent='Product access denied.';document.getElementById('pageControls').innerHTML='';return;}
+        if(response.status===403){state.canCreate=false;state.canEdit=false;document.getElementById('addProductBtn').classList.add('hidden');errorBox.textContent=data.message||'You do not have permission to view products.';errorBox.classList.remove('hidden');rows.innerHTML='';document.getElementById('pageSummary').textContent='Product access denied.';document.getElementById('pageControls').innerHTML='';return;}
         if(!response.ok)throw new Error(data.message||'Failed to load products.');
-        if(!data.products.length){rows.innerHTML='<tr><td colspan="4" class="empty">No products found.</td></tr>';}else{
-          rows.innerHTML=data.products.map(product=>`<tr><td><strong>${escapeHtml(product.prodcode)}</strong></td><td>${escapeHtml(product.description)}</td><td><span class="unit">${escapeHtml(product.unit)}</span></td><td><span class="status">Active</span></td></tr>`).join('');
+        state.canCreate=data.canCreate===true;
+        state.canEdit=data.canEdit===true;
+        document.getElementById('addProductBtn').classList.toggle('hidden',!state.canCreate);
+        productsByCode.clear();
+        if(!data.products.length){rows.innerHTML='<tr><td colspan="5" class="empty">No products found.</td></tr>';}else{
+          rows.innerHTML=data.products.map(product=>{
+            productsByCode.set(product.prodcode,product);
+            const actions=state.canEdit?`<button class="btn btn-small" type="button" data-edit-product="${escapeHtml(product.prodcode)}" aria-label="Edit ${escapeHtml(product.prodcode)}">Edit</button>`:'';
+            return `<tr><td><strong>${escapeHtml(product.prodcode)}</strong></td><td>${escapeHtml(product.description)}</td><td><span class="unit">${escapeHtml(product.unit)}</span></td><td><span class="status">Active</span></td><td><div class="row-actions">${actions}</div></td></tr>`;
+          }).join('');
         }
         const pagination=data.pagination;
         const first=pagination.total===0?0:((pagination.page-1)*pagination.pageSize)+1;
@@ -241,6 +425,67 @@
         renderPageNumbers(pagination.totalPages);
       }catch(error){errorBox.textContent=error.message;errorBox.classList.remove('hidden');rows.innerHTML='';document.getElementById('pageSummary').textContent='Products could not be loaded.';document.getElementById('pageControls').innerHTML='';}
     }
+    function openProductModal(product=null){
+      productForm.reset();
+      productFormError.textContent='';
+      state.editingProdcode=product?product.prodcode:null;
+      document.getElementById('productModalTitle').textContent=product?'Edit Product':'Add Product';
+      prodcodeInput.value=product?.prodcode||'';
+      prodcodeInput.readOnly=Boolean(product);
+      productDescriptionInput.value=product?.description||'';
+      productUnitInput.value=product?.unit||'';
+      document.getElementById('saveProductBtn').textContent=product?'Save Changes':'Save Product';
+      productModal.classList.remove('hidden');
+      (product?productDescriptionInput:prodcodeInput).focus();
+    }
+    function closeProductModal(){
+      productModal.classList.add('hidden');
+      state.editingProdcode=null;
+      productFormError.textContent='';
+    }
+    document.getElementById('addProductBtn').addEventListener('click',()=>openProductModal());
+    document.getElementById('closeProductModal').addEventListener('click',closeProductModal);
+    document.getElementById('cancelProductModal').addEventListener('click',closeProductModal);
+    rows.addEventListener('click',event=>{
+      const editButton=event.target.closest('[data-edit-product]');
+      if(!editButton)return;
+      const product=productsByCode.get(editButton.dataset.editProduct);
+      if(product)openProductModal(product);
+    });
+    productForm.addEventListener('submit',async event=>{
+      event.preventDefault();
+      productFormError.textContent='';
+      const saveButton=document.getElementById('saveProductBtn');
+      saveButton.disabled=true;
+      const creating=!state.editingProdcode;
+      const payload={
+        prodcode:prodcodeInput.value.trim().toUpperCase(),
+        description:productDescriptionInput.value.trim(),
+        unit:productUnitInput.value
+      };
+      try{
+        const url=state.editingProdcode?'/api/products/'+encodeURIComponent(state.editingProdcode):'/api/products';
+        const response=await fetch(url,{
+          method:state.editingProdcode?'PUT':'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(payload)
+        });
+        const data=await response.json().catch(()=>({}));
+        if(response.status===401){window.location.href='/';return;}
+        if(!response.ok)throw new Error(data.message||'Failed to save product.');
+        closeProductModal();
+        state.page=1;
+        await loadProducts();
+        errorBox.textContent=creating?'Product created successfully.':'Product updated successfully.';
+        errorBox.classList.add('success');
+        errorBox.classList.remove('hidden');
+      }catch(error){
+        errorBox.classList.remove('success');
+        productFormError.textContent=error.message;
+      }finally{
+        saveButton.disabled=false;
+      }
+    });
     searchInput.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.page=1;loadProducts();},250);});
     unitFilter.addEventListener('change',()=>{state.page=1;loadProducts();});
     document.querySelectorAll('[data-sort]').forEach(button=>button.addEventListener('click',()=>{const column=button.dataset.sort;if(state.sort===column)state.direction=state.direction==='asc'? 'desc':'asc';else{state.sort=column;state.direction='asc';}state.page=1;document.querySelectorAll('[data-sort-icon]').forEach(icon=>icon.textContent='');document.querySelector(`[data-sort-icon="${column}"]`).textContent=state.direction==='asc'?'\u25B2':'\u25BC';loadProducts();}));

@@ -107,6 +107,7 @@ Permissions are evaluated across five distinct business modules:
 #### Product Catalog
 - The product catalog is available at `/products`; its page and `/api/products` endpoint are protected by the Product module view permission.
 - The active catalog supports case-insensitive search by product code or description, unit filtering (`pc`, `ea`, `mtr`, `pkg`, `ltr`), sortable columns, and pagination.
+- Users with Product - Add can create products; users with Product - Edit can update them. Product codes are limited to 6 characters and unique, descriptions are required and limited to 30 characters, and units must use the supported values. Product creation and updates are recorded by the database audit triggers.
 
 ---
 
