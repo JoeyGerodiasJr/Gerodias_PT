@@ -1,0 +1,34 @@
+{
+  "name": "gerodias_pt",
+  "version": "1.0.0",
+  "description": "Welcome to the repository for our Scrum project. This document outlines our team structure, roles, and the branching rules we follow to keep our workflow clean and collaborative.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "test": "node tests/smoke.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JoeyGerodiasJr/Gerodias_PT.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/JoeyGerodiasJr/Gerodias_PT/issues"
+  },
+  "homepage": "https://github.com/JoeyGerodiasJr/Gerodias_PT#readme",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.118.0",
+    "bcrypt": "^6.0.0",
+    "cookie-session": "^2.1.1",
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0",
+    "nodemailer": "^10.6.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}

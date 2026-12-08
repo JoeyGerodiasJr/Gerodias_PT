@@ -1,0 +1,476 @@
+/**
+ * Gerodias PT (Hope, Inc. ERP) — Sprint 1 Automated Smoke Test Suite
+ * Task ID: S1-TST-05 / S2-SM-02 Alignment
+ * 
+ * Verifies core application syntax, route declarations, static assets,
+ * and security guards without mutating remote database state.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
+
+const ROOT_DIR = path.resolve(__dirname, '..');
+let passedTests = 0;
+let totalTests = 0;
+
+function assertTest(id, name, condition, details = '') {
+  totalTests++;
+  if (condition) {
+    passedTests++;
+    console.log(`  \x1b[32m✔ [${id}]\x1b[0m ${name}`);
+  } else {
+    console.error(`  \x1b[31m✖ [${id}]\x1b[0m ${name} — FAILED: ${details}`);
+  }
+}
+
+console.log('\n======================================================');
+console.log(' Gerodias PT — Automated Smoke Test Suite (S1-TST-05)');
+console.log('======================================================\n');
+
+// 1. Syntax Check
+try {
+  execSync('node --check index.js', { cwd: ROOT_DIR, stdio: 'pipe' });
+  assertTest('SMK-SYN', 'Backend Syntax Validation (index.js)', true);
+} catch (e) {
+  assertTest('SMK-SYN', 'Backend Syntax Validation (index.js)', false, e.message);
+}
+
+const indexContent = fs.readFileSync(path.join(ROOT_DIR, 'index.js'), 'utf8');
+const splashContent = fs.readFileSync(path.join(ROOT_DIR, 'public', 'splashindex.html'), 'utf8');
+
+// 2. SMK-001: Auth modals are available from the shared splash page.
+const hasLegacyAuthPageAliases = [
+  "app.get('/login'",
+  "app.get('/register'",
+  "app.get('/forgotPassword'",
+  "app.get('/resetPassword'"
+].some(route => indexContent.includes(route));
+assertTest(
+  'SMK-001',
+  'Auth Modals on Shared Splash Page',
+  indexContent.includes("app.get('/', (req, res) => res.sendFile(")
+    && splashContent.includes('id="loginView"')
+    && !hasLegacyAuthPageAliases,
+  'Shared splash route/modal is missing or legacy page aliases remain'
+);
+
+// 3. SMK-002: Login route handler presence & credential validation
+const hasLoginEndpoint = indexContent.includes("app.post('/api/auth/login'");
+const hasPasswordValidation = indexContent.includes('bcrypt.compare') && indexContent.includes('is_blocked');
+assertTest(
+  'SMK-002',
+  'Login Route Handler & Validation (/api/auth/login)',
+  hasLoginEndpoint && hasPasswordValidation,
+  'Login endpoint or bcrypt comparison missing'
+);
+
+// 4. SMK-003: Invalid credentials & blocked status rejection
+const hasBlockedCheck = indexContent.includes('user.is_blocked') && indexContent.includes('403');
+const hasPendingPasswordSetup = indexContent.includes('const isPendingSetup =')
+  && indexContent.includes('This account has no password set.')
+  && !indexContent.includes('requireSetPassword')
+  && !indexContent.includes("app.post('/api/auth/setPassword'");
+assertTest(
+  'SMK-003',
+  'Blocked User & First-Login Password Guard Verification',
+  hasBlockedCheck && hasPendingPasswordSetup,
+  'Blocked account or $2 prefix check missing'
+);
+
+// 5. SMK-004: Password Reset Flow (DBA password_reset_token alignment)
+const hasResetEndpoint = indexContent.includes("app.post('/api/auth/resetPassword'");
+const hasForgotEndpoint = indexContent.includes("app.post('/api/auth/forgotPassword'");
+const hasResetTable = indexContent.includes('password_reset_token') && indexContent.includes('sha256');
+const hasResetForms = splashContent.includes("fetch('/api/auth/forgotPassword'")
+  && splashContent.includes("fetch('/api/auth/resetPassword'");
+const sendsResetEmail = indexContent.includes('sendPasswordResetEmail')
+  && !indexContent.includes("process.env.NODE_ENV === 'production'");
+const handlesDuplicateResetAccounts = indexContent.includes(".limit(1)")
+  && indexContent.includes(".eq('email', email)")
+  && indexContent.includes('await supabaseAdmin')
+assertTest(
+  'SMK-004',
+  'Password Reset Flow with SHA-256 Token Hash Alignment',
+  hasResetEndpoint && hasForgotEndpoint && hasResetTable && hasResetForms && sendsResetEmail && handlesDuplicateResetAccounts,
+  'Reset API, duplicate account handling, email delivery, modal handlers, or SHA-256 password_reset_token check missing'
+);
+
+// 6. SMK-005: Dashboard page template & metric card structure
+const dashboardHtmlPath = path.join(ROOT_DIR, 'public', 'dashboard.html');
+const hasDashboardHtml = fs.existsSync(dashboardHtmlPath);
+const dashboardContent = hasDashboardHtml ? fs.readFileSync(dashboardHtmlPath, 'utf8') : '';
+const hasCleanLogoutRedirect = dashboardContent.includes("window.location.href = '/?logout=1'")
+  && dashboardContent.includes("fetch('/api/auth/logout'");
+const redirectsSplashHtml = indexContent.includes("app.get('/splashindex.html'")
+  && indexContent.includes("res.redirect(308, `/${query}`)");
+assertTest(
+  'SMK-005',
+  'Main Dashboard Template & Metric Tiles (public/dashboard.html)',
+  hasDashboardHtml
+    && (dashboardContent.includes('metric-card') || dashboardContent.includes('card-box'))
+    && indexContent.includes("app.get('/dashboard'")
+    && hasCleanLogoutRedirect
+    && redirectsSplashHtml,
+  'dashboard.html, metric-card, clean logout redirect, or splash index redirect missing'
+);
+
+// 7. SMK-006: Essential navigation and role badge elements
+const hasUsersHtml = fs.existsSync(path.join(ROOT_DIR, 'public', 'users.html'));
+const usersContent = hasUsersHtml ? fs.readFileSync(path.join(ROOT_DIR, 'public', 'users.html'), 'utf8') : '';
+const rightsSchemaMatch = usersContent.match(/const RIGHTS_SCHEMA = \[([\s\S]*?)\n\];/);
+const rightsSchemaContent = rightsSchemaMatch ? rightsSchemaMatch[1] : '';
+function sidebarNavigation(content) {
+  const start = content.indexOf('class="nav-menu"');
+  const end = content.indexOf('class="sidebar-footer"', start);
+  return start === -1 || end === -1 ? '' : content.slice(start, end);
+}
+const dashboardNavContent = sidebarNavigation(dashboardContent);
+const hasRightsModal = usersContent.includes('id="rightsModal"');
+const hasRoleHideLogic = usersContent.includes('updateRoleSelectVisibility');
+assertTest(
+  'SMK-006',
+  'User Management & Role-Based UI Controls (public/users.html)',
+  hasUsersHtml && hasRightsModal && hasRoleHideLogic,
+  'users.html, rightsModal, or updateRoleSelectVisibility missing'
+);
+
+// 8. SMK-007: Server-side RBAC Permission Middleware & Normalized Schema
+const hasCheckPerm = indexContent.includes('function checkPermission(');
+const hasSuperadminBypass = indexContent.includes('isSuperadminRole');
+const hasUserPermJoin = indexContent.includes('user_permission') && indexContent.includes('rights');
+assertTest(
+  'SMK-007',
+  'Server-Side Permission Middleware (checkPermission & user_permission)',
+  hasCheckPerm && hasSuperadminBypass && hasUserPermJoin,
+  'checkPermission, superadmin bypass, or user_permission schema integration missing'
+);
+
+// 9. SMK-008: Logout endpoint session clearing & cookie clearing
+const hasLogoutEndpoint = indexContent.includes("app.post('/api/auth/logout'") || indexContent.includes('app.post("/api/auth/logout"');
+const hasCookieClear = indexContent.includes('res.clearCookie("hope_session"');
+const hasSessionClear = indexContent.includes('req.session = null');
+assertTest(
+  'SMK-008',
+  'Logout Endpoint Session Lifecycle (/api/auth/logout)',
+  hasLogoutEndpoint && hasCookieClear && hasSessionClear,
+  'Logout endpoint, cookie clear, or session clear missing'
+);
+
+// 10. SMK-009: Vercel serves the exported Express app.
+const vercelConfigPath = path.join(ROOT_DIR, 'vercel.json');
+const vercelConfig = fs.existsSync(vercelConfigPath)
+  ? JSON.parse(fs.readFileSync(vercelConfigPath, 'utf8'))
+  : null;
+assertTest(
+  'SMK-009',
+  'Vercel Express App Configuration',
+  Boolean(vercelConfig
+    && vercelConfig.builds?.some(build => build.src === 'index.js' && build.use === '@vercel/node')
+    && vercelConfig.routes?.some(route => route.dest === 'index.js')
+    && indexContent.includes('module.exports = app;')),
+  'Vercel build/route config or Express export missing'
+);
+
+// 11. Sprint 2 customer list routes, permission guard, and controls.
+const customersHtmlPath = path.join(ROOT_DIR, 'public', 'customers.html');
+const customersContent = fs.existsSync(customersHtmlPath)
+  ? fs.readFileSync(customersHtmlPath, 'utf8')
+  : '';
+assertTest(
+  'SMK-010',
+  'Customer List Page and Authenticated Routes',
+  fs.existsSync(customersHtmlPath)
+    && indexContent.includes("app.get('/customers', requireAuth,")
+    && indexContent.includes("app.get('/api/customers', requireAuth,")
+    && indexContent.includes("app.get('/api/customers/:custno', requireAuth,")
+    && !indexContent.includes("app.get('/customers', requireAuth, checkPermission('Customer', 'can_view_customer')")
+    && customersContent.includes("fetch('/api/customers?'"),
+  'Customer list and detail routes should require authentication but not a Customer View right'
+);
+
+// 12. Customer list search, payterm filter, sorting, pagination, and active-only response.
+assertTest(
+  'SMK-011',
+  'Customer Search, Filter, Sort, and Pagination Controls',
+  customersContent.includes('id="searchInput"')
+    && customersContent.includes('id="paytermFilter"')
+    && customersContent.includes('data-sort="custno"')
+    && customersContent.includes('id="pageControls"')
+    && customersContent.includes('id="pageSizeSelect"')
+    && customersContent.includes('value="20"')
+    && indexContent.includes(".eq('is_deleted', false)")
+    && indexContent.includes("['COD', '30D', '45D'].includes(payterm)")
+    && indexContent.includes(".range(from, to)"),
+  'Customer live search/filter, sorting, pagination, or active-record query missing'
+);
+
+assertTest(
+  'SMK-012',
+  'Dashboard Customer Count Uses Permission-Checked Live Data',
+  dashboardContent.includes('id="customerCount">—</div>')
+    && dashboardContent.includes("fetch('/api/customers?page=1&pageSize=1')")
+    && !dashboardContent.includes('<div class="val">82</div>'),
+  'Dashboard customer count is hardcoded or does not use the protected customer API'
+);
+
+assertTest(
+  'SMK-013',
+  'Splash Customer Count Uses Live Supabase Data',
+  splashContent.includes('id="customerCount">—</div>')
+    && splashContent.includes("fetch('/api/public/stats'")
+    && !splashContent.includes('<div class="number">82</div>')
+    && indexContent.includes("app.get('/api/public/stats'")
+    && indexContent.includes(".select('custno', { count: 'exact', head: true })")
+    && indexContent.includes(".eq('is_deleted', false)"),
+  'Splash customer count is hardcoded or live count API is missing'
+);
+
+assertTest(
+  'SMK-014',
+  'Customer Viewing Is Default; Module Toggle Controls Actions',
+  Boolean(rightsSchemaMatch)
+    && !/key:\s*'can_view_[^']+'/.test(rightsSchemaContent)
+    && usersContent.includes("enabled: isEnabled")
+    && indexContent.includes('can_read: isEnabled')
+    && !indexContent.includes('enabled: isEnabled')
+    && indexContent.includes('const customerModuleEnabled = customerRights?.enabled === true || customerRights?.can_read === true')
+    && indexContent.includes("checkPermission('Customer', 'can_delete_customer')")
+    && dashboardContent.includes('<a id="customerNavItem" href="/customers" class="nav-item">'),
+  'Customer visibility should be default while Customer Management gates its selected actions'
+);
+
+assertTest(
+  'SMK-015',
+  'Permission Lookup Matches the Supabase Rights Schema',
+  indexContent.includes('rights (right_id, module_id, action_code, is_deleted, module (module_id, module_code, module_name, is_deleted))')
+    && !indexContent.includes('action_code, right_name'),
+  'Permission lookup requests the nonexistent rights.right_name column'
+);
+
+assertTest(
+  'SMK-016',
+  'Login and Logout Success Notifications',
+  splashContent.includes("window.location.href = '/dashboard?login=1'")
+    && splashContent.includes("sessionStorage.setItem('hopeLogin'")
+    && dashboardContent.includes("params.get('login') !== '1'")
+    && dashboardContent.includes("sessionStorage.getItem('hopeLogin'")
+    && dashboardContent.includes('✓ Logged in successfully')
+    && splashContent.includes("params.get('logout') !== '1' && !flagged")
+    && usersContent.includes("window.location.href = '/?logout=1'")
+    && customersContent.includes("window.location.href = '/?logout=1'"),
+  'A successful login or a logout path does not display its success notification'
+);
+
+assertTest(
+  'SMK-017',
+  'Customer Create and Edit Form',
+  customersContent.includes('id="addCustomerBtn"')
+    && customersContent.includes('id="customerModal"')
+    && customersContent.includes('Customer ID')
+    && !customersContent.includes('Customer code')
+    && customersContent.includes('Assigned automatically when saved')
+    && customersContent.includes('Customer ID cannot be changed')
+    && customersContent.includes('custnoInput.readOnly = true')
+    && !customersContent.includes('payload.custno')
+    && customersContent.includes('id="customerForm"')
+    && customersContent.includes("fetch('/api/customers/'")
+    && indexContent.includes("app.post('/api/customers'")
+    && indexContent.includes("checkPermission('Customer', 'can_add_customer')")
+    && indexContent.includes("app.put('/api/customers/:custno'")
+    && indexContent.includes("checkPermission('Customer', 'can_edit_customer')")
+    && indexContent.includes("validateCustomerPayload")
+    && indexContent.includes('async function getNextCustomerId()')
+    && indexContent.includes("return `C${String(id).padStart(4, '0')}`")
+    && indexContent.includes(".insert({ ...validated.value, custno, is_deleted: false })")
+    && indexContent.includes("['COD', '30D', '45D'].includes(payterm)"),
+  'Customer create/edit form, permission guards, API routes, or payload validation missing'
+);
+
+assertTest(
+  'SMK-018',
+  'Manager Sidebar and Full Business Access',
+  dashboardContent.includes('const isManager = normalizedRoleName.includes(\'manager\')')
+    && dashboardContent.includes('document.querySelectorAll(\'.role-admin-only\')')
+    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 3
+    && dashboardNavContent.includes('Organization')
+    && dashboardNavContent.includes('role-admin-only role-hidden')
+    && !dashboardContent.includes('Coming soon')
+    && !customersContent.includes('Coming soon')
+    && indexContent.includes('if (isSuperadminRole(roleName) || isManagerRole(roleName))')
+    && indexContent.includes('const hasFullBusinessAccess = isSuperadminRole(roleName) || isManagerRole(roleName);')
+    && indexContent.includes('const hasStatusControls = hasFullBusinessAccess || canDelete;')
+    && indexContent.includes('Managers can only view rights for Staff accounts.')
+    && indexContent.includes('Managers can only assign rights to Staff accounts.'),
+  'Manager navigation, full business permissions, disabled items, or Staff-only restrictions are missing'
+);
+
+assertTest(
+  'SMK-019',
+  'Customer Page Uses Dashboard Sidebar and Sidebar Logout',
+  customersContent.includes('<sidebar>')
+    && customersContent.includes('href="/customers" class="nav-item active"')
+    && customersContent.includes('id="sidebarUserName"')
+    && customersContent.includes('id="logoutBtn"')
+    && customersContent.lastIndexOf('loadCurrentUserProfile();')
+      > customersContent.indexOf("document.getElementById('logoutBtn').addEventListener")
+    && customersContent.indexOf('id="logoutBtn"') < customersContent.indexOf('<div class="main-container">')
+    && !customersContent.includes('<button id="logoutBtn" class="btn"'),
+  'Customer page sidebar, active navigation, profile, or sidebar-only logout is missing'
+);
+
+assertTest(
+  'SMK-020',
+  'Sidebar Navigation Defaults by User Role',
+  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 3
+    && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
+      sidebarNavigation(usersContent).includes(label))
+    && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
+      sidebarNavigation(customersContent).includes(label))
+    && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
+      sidebarNavigation(dashboardContent).includes(label))
+    && [usersContent, customersContent, dashboardContent].every(content =>
+      sidebarNavigation(content).includes('role-admin-only role-hidden')
+        && sidebarNavigation(content).includes('Employees')
+        && sidebarNavigation(content).includes('Departments')
+        && sidebarNavigation(content).includes('>Modules</div>')
+        && sidebarNavigation(content).indexOf('>Dashboard</span>')
+          < sidebarNavigation(content).indexOf('>Modules</div>')
+        && sidebarNavigation(content).indexOf('>Modules</div>')
+          < sidebarNavigation(content).indexOf('Sales')
+        && content.includes("querySelectorAll('.role-admin-only')"))
+    && usersContent.includes('aria-disabled="true"')
+    && !usersContent.includes('Coming soon')
+    && usersContent.includes('href="/users" class="nav-item active role-admin-only role-hidden"'),
+  'Standard users should see four core links while superadmins and admins see Organization links'
+);
+
+assertTest(
+  'SMK-021',
+  'Customer Soft Delete and Restore',
+  customersContent.includes('window.confirm')
+    && customersContent.includes('data-delete-customer')
+    && customersContent.includes('data-restore-customer')
+    && customersContent.includes("method: 'DELETE'")
+    && customersContent.includes("/restore")
+    && customersContent.includes('Cannot delete this customer')
+    && indexContent.includes("app.delete('/api/customers/:custno'")
+    && indexContent.includes("checkPermission('Customer', 'can_delete_customer')")
+    && indexContent.includes("app.patch('/api/customers/:custno/restore'")
+    && indexContent.includes(".update({ is_deleted: true })")
+    && indexContent.includes(".update({ is_deleted: false })")
+    && indexContent.includes(".from('sales')")
+    && indexContent.includes(".eq('is_deleted', false)")
+    && indexContent.includes('canDelete'),
+  'Customer soft-delete/restore UI, confirmation, delete-right guard, child-sales check, or audit update is missing'
+);
+
+assertTest(
+  'SMK-022',
+  'Customer Delete Actions Follow Assigned User Right',
+  usersContent.includes("{ key: 'can_delete_customer', label: 'Delete Customer' }")
+    && usersContent.includes('modPerms[p.key] = isEnabled && cb ? cb.checked : false;')
+    && indexContent.includes("can_delete_customer: ['DELETE_CUSTOMER', 'can_delete_customer']")
+    && indexContent.includes("customerRights?.granular_permission?.can_delete_customer")
+    && indexContent.includes("checkPermission('Customer', 'can_delete_customer')")
+    && indexContent.includes('const hasStatusControls = hasFullBusinessAccess || canDelete')
+    && indexContent.includes('const { stamp, ...customerWithStatus } = customer')
+    && customersContent.includes('state.canDelete = Boolean(data.canDelete)'),
+  'The assigned Customer Delete right does not control soft delete/restore visibility and inactive-record access'
+);
+
+assertTest(
+  'SMK-023',
+  'Role Labels Use Context-Specific Casing',
+  usersContent.includes('<option value="4">SUPERADMIN</option>')
+    && usersContent.includes('<option value="5">ADMIN</option>')
+    && usersContent.includes('<option value="6">STAFF</option>')
+    && usersContent.includes('<option value="14">USER</option>')
+    && usersContent.includes("superadmin: 'SUPERADMIN'")
+    && usersContent.includes("administrator: 'ADMIN'")
+    && usersContent.includes("staff: 'STAFF'")
+    && usersContent.includes("user: 'USER'")
+    && usersContent.includes('const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);')
+    && dashboardContent.includes("document.getElementById('headerUserRole').textContent = roleLabel")
+    && dashboardContent.includes('const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);')
+    && customersContent.includes('const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);')
+    && customersContent.includes("document.getElementById('sidebarUserRole').textContent = roleLabel"),
+  'Role labels should display in uppercase in role selection, user badges, and signed-in profile areas'
+);
+
+const sidebarPages = [customersContent, dashboardContent, usersContent];
+const logoutButtonMarkup = sidebarPages.map(content =>
+  content.match(/<button id="logoutBtn" type="button" class="logout-btn">[\s\S]*?<\/button>/)?.[0]
+    ?.replace(/\s+/g, ' ')
+    .trim()
+);
+const logoutButtonStyles = sidebarPages.map(content => {
+  const styles = content.match(/\.logout-btn\s*\{([^}]*)\}\s*\.logout-btn:hover\s*\{([^}]*)\}/);
+  return styles
+    ? styles.slice(1).map(style => style.replace(/\s+/g, ' ').trim()).join(' | ')
+    : null;
+});
+assertTest(
+  'SMK-024',
+  'Sidebar Logout Matches Across Pages',
+  logoutButtonMarkup.every(markup => markup && markup === logoutButtonMarkup[0])
+    && logoutButtonStyles.every(styles => styles && styles === logoutButtonStyles[0]),
+  'Sidebar logout markup or styles differ between customers, dashboard, and user management'
+);
+
+const productsHtmlPath = path.join(ROOT_DIR, 'public', 'products.html');
+const productsContent = fs.existsSync(productsHtmlPath)
+  ? fs.readFileSync(productsHtmlPath, 'utf8')
+  : '';
+assertTest(
+  'SMK-025',
+  'Product List Page and Permission-Protected Routes',
+  fs.existsSync(productsHtmlPath)
+    && indexContent.includes("app.get('/products', requireAuth, checkPermission('Product', 'can_view_product')")
+    && indexContent.includes("app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_product')")
+    && productsContent.includes("fetch('/api/products?'"),
+  'Product page, authenticated permission guard, or product API route is missing'
+);
+
+assertTest(
+  'SMK-026',
+  'Product Search, Unit Filter, Status, and Pagination',
+  productsContent.includes('id="searchInput"')
+    && productsContent.includes('id="unitFilter"')
+    && productsContent.includes('String(roleName).trim().toLowerCase()')
+    && productsContent.includes('value="pc"')
+    && productsContent.includes('value="ea"')
+    && productsContent.includes('value="mtr"')
+    && productsContent.includes('data-sort="prodcode"')
+    && productsContent.includes('id="pageControls"')
+    && productsContent.includes('id="pageSizeSelect"')
+    && indexContent.includes(".from('product')")
+    && indexContent.includes("['pc', 'ea', 'mtr', 'pkg', 'ltr'].includes(unit)")
+    && indexContent.includes("description.ilike.%${escapedSearch}%,prodcode.ilike.%${escapedSearch}%")
+    && indexContent.includes('.eq(\'is_deleted\', false)')
+    && indexContent.includes('.range(from, to)'),
+  'Product catalog search, unit filter, active-only query, sorting, or pagination is missing'
+);
+
+assertTest(
+  'SMK-027',
+  'Product Navigation Reaches Protected Catalog',
+  dashboardContent.includes('href="/products" class="module-tile"')
+    && dashboardContent.includes('href="/products" class="nav-item"')
+    && customersContent.includes('href="/products" class="nav-item"')
+    && usersContent.includes('href="/products" class="nav-item"')
+    && productsContent.includes('href="/products" class="nav-item active"'),
+  'Product navigation links are missing or the Products sidebar entry is still disabled'
+);
+
+console.log('\n------------------------------------------------------');
+console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
+console.log('------------------------------------------------------\n');
+
+if (passedTests === totalTests) {
+  console.log('\x1b[32m✔ All Sprint 1 Smoke Test Scenarios Passed Successfully.\x1b[0m\n');
+  process.exit(0);
+} else {
+  console.error('\x1b[31m✖ Some Smoke Test Scenarios Failed.\x1b[0m\n');
+  process.exit(1);
+}

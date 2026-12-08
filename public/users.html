@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hope, Inc. - Users Management</title>
+<!-- Bootstrap 5 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Inter Font -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #f4f7f5;
+  color: #101828;
+  margin: 0;
+  padding: 0;
+}
+
+/* Top Navigation Bar */
+.navbar-custom {
+  background-color: #ffffff;
+  border-bottom: 1px solid #eaecf0;
+  padding: 16px 32px;
+  width: 100%;
+}
+
+.brand-logo {
+  background-color: #117b44;
+  color: #ffffff;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.back-dashboard-link {
+  color: #344054;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.25s;
+}
+
+.back-dashboard-link:hover {
+  color: #117b44;
+  text-decoration: underline;
+}
+
+/* Main Container & Header */
+.main-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+.btn-add-user {
+  background-color: #117b44;
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 10px 20px;
+  border: none;
+  font-size: 14px;
+  transition: background-color 0.25s;
+}
+
+.btn-add-user:hover {
+  background-color: #0d6236;
+  color: #ffffff;
+}
+
+/* Card Container & Table */
+.table-card {
+  background: #ffffff;
+  border: 1px solid #eaecf0;
+  border-radius: 16px;
+  box-shadow: 0px 1px 3px rgba(16, 24, 40, 0.05);
+  overflow: hidden;
+}
+
+.table th {
+  font-size: 13px;
+  font-weight: 500;
+  color: #475467;
+  background-color: #ffffff;
+  padding: 16px 24px;
+  border-bottom: 1px solid #eaecf0;
+}
+
+.table td {
+  padding: 18px 24px;
+  border-bottom: 1px solid #f2f4f7;
+  vertical-align: middle;
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Status Pills */
+.status-pill {
+  display: inline-block;
+  padding: 3px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.status-active {
+  background-color: #a1d99b;
+  border: 1px solid #74c476;
+  color: #00441b;
+}
+
+.status-blocked {
+  background-color: #fecaca;
+  border: 1px solid #f87171;
+  color: #991b1b;
+}
+
+.status-pending {
+  background-color: #fff4e5;
+  color: #9a6700;
+}
+
+/* Action Buttons */
+.btn-action-edit {
+  background-color: #fff4e5;
+  border: 1px solid #f0d7b5;
+  color: #493b2a;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.btn-action-edit:hover {
+  background-color: #f5e3cb;
+}
+
+.btn-action-approve {
+  background-color: #ffffff;
+  border: 1px solid #a6f4c5;
+  color: #079455;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.btn-action-approve:hover {
+  background-color: #ecfdf3;
+}
+
+.btn-action-block,
+.btn-action-delete {
+  background-color: #ffffff;
+  border: 1px solid #fecdca;
+  color: #d92d20;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.btn-action-block:hover, .btn-action-delete:hover {
+  background-color: #fef3f2;
+}
+
+.btn-action-unblock {
+  background-color: #e6f4ea;
+  border: 1px solid #badbcc;
+  color: #137333;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.btn-action-unblock:hover {
+  background-color: #d5ebdc;
+}
+
+.btn-action-rights {
+  background-color: #d1d5db;
+  border: 1px solid #aab4c0;
+  color: #1f2937;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.btn-action-rights:hover {
+  background-color: #e5e7eb;
+}
+
+/* Rights Modal Custom Checkboxes */
+#rightsModal .form-check-input {
+  width: 1.25rem !important;
+  height: 1.25rem !important;
+  cursor: pointer;
+  border: 1.5px solid #d0d5dd;
+  transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+}
+
+#rightsModal .form-check-input:checked {
+  background-color: #117b44 !important;
+  border-color: #117b44 !important;
+}
+
+/* Solid Light Role Badges */
+.role-badge-solid {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  min-width: 110px;
+}
+
+.role-badge-superadmin {
+  background-color: #ffd700;
+  color: #4a3900;
+  border: 1px solid #d4af37;
+  padding: 3px 10px;
+  min-width: 95px;
+}
+
+.role-badge-admin {
+  background-color: #bae6fd;
+  color: #0369a1;
+  border: 1px solid #7dd3fc;
+  padding: 3px 10px;
+  min-width: 95px;
+}
+
+.role-badge-staff {
+  background-color: #ede9fe;
+  color: #5b21b6;
+  border: 1px solid #c4b5fd;
+  padding: 3px 10px;
+  min-width: 95px;
+}
+
+.role-badge-user {
+  background-color: #f3f4f6;
+  color: #344054;
+  border: 1px solid #e5e7eb;
+  padding: 3px 10px;
+  min-width: 95px;
+}
+
+.perm-card {
+  border: 1px solid #eaecf0;
+  border-radius: 12px;
+  padding: 16px 20px;
+  background-color: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.perm-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.perm-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #101828;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.perm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 24px;
+  padding-left: 28px;
+}
+
+.perm-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #344054;
+}
+
+.perm-item.disabled-label {
+  color: #98a2b3;
+}
+
+.perm-card .form-check-input {
+  width: 1.15rem !important;
+  height: 1.15rem !important;
+  cursor: pointer;
+  border: 1.5px solid #d0d5dd;
+  border-radius: 4px;
+}
+
+.perm-card .form-check-input:checked {
+  background-color: #117b44 !important;
+  border-color: #117b44 !important;
+}
+
+.btn-quick-toggle {
+  background-color: #f2f4f7;
+  border: none;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 12px;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.btn-quick-toggle:hover {
+  background-color: #e4e7ec;
+  color: #101828;
+}
+
+/* Modal Overlay */
+.modal-backdrop-custom {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(16, 24, 40, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050;
+}
+
+.hidden {
+  display: none !important;
+}
+
+:root {
+  --midnight-black: #02070a;
+  --electric-blue: #0297de;
+  --cantaloupe-orange: #fc734d;
+  --glass-bg: rgba(4, 15, 24, 0.78);
+  --border-color: rgba(2, 151, 222, 0.25);
+}
+
+body {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--midnight-black);
+  background-image:
+    radial-gradient(at 12% 10%, rgba(2, 151, 222, 0.16), transparent 50%),
+    radial-gradient(at 88% 90%, rgba(252, 115, 77, 0.1), transparent 50%),
+    linear-gradient(rgba(2, 151, 222, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(2, 151, 222, 0.045) 1px, transparent 1px),
+    linear-gradient(135deg, #02070a 0%, #011626 100%);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px, 100% 100%;
+  background-attachment: fixed;
+  color: #fff;
+}
+
+sidebar {
+  position: fixed;
+  z-index: 200;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 78px;
+  height: 100vh;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 22px 14px;
+  border-right: 1px solid var(--border-color);
+  background: linear-gradient(180deg, #02070a 0%, #010a10 100%);
+  box-shadow: 6px 0 30px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  transition: width 0.3s ease;
+  white-space: nowrap;
+}
+
+sidebar:hover,
+sidebar:focus-within {
+  width: 275px;
+}
+
+.sidebar-top {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px;
+}
+
+.brand-logo-box {
+  display: flex;
+  min-width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--electric-blue);
+  box-shadow: 0 0 16px rgba(2, 151, 222, 0.5);
+  color: var(--midnight-black);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.brand-text-wrap,
+.nav-section-title,
+.nav-label,
+.search-input,
+.user-info {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+sidebar:hover .brand-text-wrap,
+sidebar:focus-within .brand-text-wrap,
+sidebar:hover .nav-section-title,
+sidebar:focus-within .nav-section-title,
+sidebar:hover .nav-label,
+sidebar:focus-within .nav-label,
+sidebar:hover .search-input,
+sidebar:focus-within .search-input,
+sidebar:hover .user-info,
+sidebar:focus-within .user-info {
+  opacity: 1;
+}
+
+.brand-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.brand-subtitle {
+  color: var(--electric-blue);
+  font-size: 11px;
+}
+
+.sidebar-search {
+  display: flex;
+  height: 42px;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sidebar-search:focus-within {
+  border-color: var(--electric-blue);
+  background: rgba(2, 151, 222, 0.1);
+}
+
+.search-icon {
+  min-width: 20px;
+  text-align: center;
+}
+
+.search-mark {
+  position: relative;
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.search-mark::before {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  content: '';
+}
+
+.search-mark::after {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 5px;
+  height: 1.5px;
+  transform: rotate(45deg);
+  transform-origin: left center;
+  background: currentColor;
+  content: '';
+}
+
+.search-input {
+  width: 170px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+}
+
+.search-input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.nav-menu {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.nav-menu::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-section-title {
+  padding: 12px 10px 4px;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 10px;
+  border-left: 3px solid transparent;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.nav-item.role-hidden {
+  display: none !important;
+}
+
+.nav-section-title.role-hidden {
+  display: none !important;
+}
+
+.nav-item.nav-item-disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  background: rgba(2, 151, 222, 0.16);
+  color: #fff;
+}
+
+.nav-item.active {
+  border-left-color: var(--cantaloupe-orange);
+}
+
+.nav-item .icon {
+  display: grid;
+  min-width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--electric-blue);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.nav-item.active .icon {
+  background: rgba(2, 151, 222, 0.22);
+  color: #fff;
+}
+
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.user-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.user-avatar {
+  display: flex;
+  min-width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--electric-blue);
+  color: var(--midnight-black);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.user-name {
+  overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.user-role {
+  color: var(--electric-blue);
+  font-size: 11px;
+}
+
+.logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 13px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 92, 92, 0.08);
+  color: #ff8b8b;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.logout-btn:hover {
+  background: rgba(255, 92, 92, 0.2);
+}
+
+.main-container {
+  display: flex;
+  width: calc(100% - 78px);
+  max-width: none;
+  min-width: 0;
+  min-height: 100vh;
+  flex: 1;
+  flex-direction: column;
+  margin: 0 0 0 78px;
+  padding: 0;
+}
+
+.dashboard-header {
+  position: sticky;
+  z-index: 150;
+  top: 0;
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 40px;
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(2, 7, 10, 0.82);
+  backdrop-filter: blur(14px);
+}
+
+.breadcrumb {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+}
+
+.top-header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.header-user-name {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dashboard-body {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 34px 40px;
+}
+
+.hero-banner {
+  position: relative;
+  overflow: hidden;
+  padding: 30px 36px;
+  border: 1px solid rgba(2, 151, 222, 0.35);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #011a2c 0%, #05436e 55%, #0278b3 100%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35), 0 0 30px rgba(2, 151, 222, 0.12);
+  color: #fff;
+}
+
+.hero-banner::after {
+  position: absolute;
+  right: -80px;
+  bottom: -170px;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(252, 115, 77, 0.28), transparent 70%);
+  content: '';
+  pointer-events: none;
+}
+
+.hero-banner > * {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-banner h1 {
+  margin: 0 0 7px;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.hero-banner p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 14px;
+}
+
+.table-card {
+  overflow: hidden;
+  padding: 24px;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  background: var(--glass-bg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.card-top-row h3 {
+  margin: 0 0 5px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.card-top-row .subtitle {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 13px;
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.table-search-box {
+  display: flex;
+  width: min(280px, 100%);
+  min-height: 42px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.table-search-box:focus-within {
+  border-color: var(--electric-blue);
+  box-shadow: 0 0 0 3px rgba(2, 151, 222, 0.2);
+}
+
+.table-search-box input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+}
+
+.table-search-box input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+
+#usersTable {
+  width: 100%;
+  min-width: 720px;
+  margin: 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: #fff;
+  font-size: 13px;
+}
+
+#usersTable th:nth-child(1) { width: 18%; }
+#usersTable th:nth-child(2) { width: 25%; }
+#usersTable th:nth-child(3) { width: 14%; }
+#usersTable th:nth-child(4) { width: 14%; }
+#usersTable th:nth-child(5) { width: 29%; }
+
+#usersTable th {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(2, 151, 222, 0.35);
+  background: rgba(2, 151, 222, 0.12);
+  color: var(--electric-blue);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.65px;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+#usersTable td {
+  padding: 15px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  vertical-align: middle;
+}
+
+#usersTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+#usersTable tbody tr:hover td {
+  background: rgba(2, 151, 222, 0.07);
+}
+
+#usersTable .user-name-cell {
+  color: var(--cantaloupe-orange);
+  font-weight: 650;
+}
+
+#usersTable .user-name-layout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#usersTable .badge-you {
+  border: 1px solid rgba(2, 151, 222, 0.35);
+  background: rgba(2, 151, 222, 0.12);
+  color: var(--electric-blue);
+}
+
+#usersTable .email-cell {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.68);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table-empty {
+  padding: 28px !important;
+  color: rgba(255, 255, 255, 0.65) !important;
+  text-align: center;
+}
+
+.no-actions {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 12px;
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.action-buttons button {
+  padding-right: 10px;
+  padding-left: 10px;
+  white-space: nowrap;
+}
+
+.btn-add-user {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border: 1px solid rgba(2, 151, 222, 0.5);
+  border-radius: 10px;
+  background: rgba(2, 151, 222, 0.18);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.btn-add-user:hover {
+  border-color: var(--electric-blue);
+  background: rgba(2, 151, 222, 0.32);
+  color: #fff;
+}
+
+.modal-backdrop-custom {
+  overflow-y: auto;
+  padding: 20px;
+  background: rgba(1, 7, 12, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.modal-panel {
+  width: 100%;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  background: #071722;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+
+.modal-panel h4,
+.modal-panel h5 {
+  color: #fff;
+}
+
+.modal-panel .form-label {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.modal-panel .text-secondary {
+  color: rgba(255, 255, 255, 0.62) !important;
+}
+
+.modal-panel .text-danger {
+  color: #ff9a93 !important;
+}
+
+.modal-panel .alert-danger {
+  border-color: rgba(217, 45, 32, 0.35);
+  background: rgba(217, 45, 32, 0.14);
+  color: #ffb4ad;
+}
+
+.modal-panel .form-control,
+.modal-panel .form-select {
+  border-color: rgba(255, 255, 255, 0.16);
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.modal-panel .form-control:focus,
+.modal-panel .form-select:focus {
+  border-color: var(--electric-blue);
+  box-shadow: 0 0 0 3px rgba(2, 151, 222, 0.18);
+}
+
+.modal-panel .form-select option {
+  background: #071722;
+  color: #fff;
+}
+
+.modal-panel .btn-outline-secondary {
+  border-color: rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.modal-panel .btn-outline-secondary:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.modal-panel .btn-close {
+  filter: invert(1);
+}
+
+.modal-panel .border-top {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.rights-footer-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.perm-card {
+  border-color: rgba(2, 151, 222, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.perm-card-title,
+.perm-item {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.perm-item.disabled-label {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.perm-card .form-check-input,
+#rightsModal .form-check-input {
+  border-color: rgba(255, 255, 255, 0.4);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.perm-card .form-check-input:checked,
+#rightsModal .form-check-input:checked {
+  border-color: var(--electric-blue) !important;
+  background-color: var(--electric-blue) !important;
+}
+
+.btn-quick-toggle {
+  background: rgba(2, 151, 222, 0.12);
+  color: #b9e8ff;
+}
+
+.btn-quick-toggle:hover {
+  background: rgba(2, 151, 222, 0.24);
+  color: #fff;
+}
+
+button {
+  --button-glow: rgba(2, 151, 222, 0.45);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+button:hover:not(:disabled) {
+  box-shadow: 0 0 12px var(--button-glow);
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-add-user,
+.btn-quick-toggle {
+  --button-glow: rgba(2, 151, 222, 0.6);
+}
+
+.btn-action-edit {
+  --button-glow: rgba(255, 244, 229, 0.8);
+}
+
+.btn-action-approve,
+.btn-action-unblock {
+  --button-glow: rgba(19, 115, 51, 0.55);
+}
+
+.btn-action-block,
+.btn-action-delete,
+.logout-btn {
+  --button-glow: rgba(217, 45, 32, 0.55);
+}
+
+.btn-action-rights {
+  --button-glow: rgba(209, 213, 219, 0.75);
+}
+
+.modal-panel .btn-outline-secondary,
+.modal-panel .btn-close {
+  --button-glow: rgba(255, 255, 255, 0.35);
+}
+
+@media (max-width: 760px) {
+  sidebar {
+    width: 62px;
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+
+  sidebar:hover,
+  sidebar:focus-within {
+    width: 245px;
+  }
+
+  .main-container {
+    width: calc(100% - 62px);
+    margin-left: 62px;
+  }
+
+  .dashboard-header {
+    padding: 14px 20px;
+  }
+
+  .dashboard-body {
+    gap: 20px;
+    padding: 24px 20px;
+  }
+
+  .hero-banner {
+    padding: 26px 24px;
+  }
+
+  .card-top-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .table-toolbar {
+    justify-content: stretch;
+  }
+
+  .table-search-box {
+    flex: 1;
+  }
+
+  .table-card {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .top-header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .table-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .table-search-box {
+    width: 100%;
+  }
+
+  .btn-add-user {
+    width: 100%;
+  }
+
+  .modal-panel {
+    padding: 18px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<sidebar>
+  <div class="sidebar-top">
+    <div class="sidebar-brand">
+      <div class="brand-logo-box">H</div>
+      <div class="brand-text-wrap">
+        <div class="brand-title">Hope, Inc.</div>
+        <div class="brand-subtitle">Business Workspace</div>
+      </div>
+    </div>
+    <label class="sidebar-search" for="sidebarSearchInput">
+      <span class="search-icon search-mark" aria-hidden="true"></span>
+      <input id="sidebarSearchInput" class="search-input" type="search" placeholder="Search pages..." aria-label="Search navigation">
+    </label>
+    <nav class="nav-menu" aria-label="Main navigation">
+      <div class="nav-section-title role-admin-only role-hidden">General</div>
+      <a href="/dashboard" class="nav-item">
+        <span class="icon" aria-hidden="true">🏠</span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <div class="nav-section-title">Modules</div>
+      <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
+        <span class="icon" aria-hidden="true">📊</span>
+        <span class="nav-label">Sales & Orders</span>
+      </a>
+      <a href="/products" class="nav-item">
+        <span class="icon" aria-hidden="true">📦</span>
+        <span class="nav-label">Products</span>
+      </a>
+      <a href="customers.html" class="nav-item">
+        <span class="icon" aria-hidden="true">👥</span>
+        <span class="nav-label">Customers</span>
+      </a>
+      <div class="nav-section-title role-admin-only role-hidden">Organization</div>
+      <a href="#" class="nav-item nav-item-disabled role-admin-only role-hidden" aria-disabled="true" tabindex="-1">
+        <span class="icon" aria-hidden="true">👨‍💼</span>
+        <span class="nav-label">Employees</span>
+      </a>
+      <a href="#" class="nav-item nav-item-disabled role-admin-only role-hidden" aria-disabled="true" tabindex="-1">
+        <span class="icon" aria-hidden="true">🏢</span>
+        <span class="nav-label">Departments</span>
+      </a>
+      <a id="userManagementNavItem" href="/users" class="nav-item active role-admin-only role-hidden" aria-current="page">
+        <span class="icon" aria-hidden="true">🛡️</span>
+        <span class="nav-label">User Management</span>
+      </a>
+    </nav>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-profile-card">
+      <div class="user-avatar" id="currentUserAvatar">U</div>
+      <div class="user-info">
+        <div class="user-name" id="userNavDisplay">Signed in</div>
+        <div class="user-role" id="sidebarRoleDisplay">User</div>
+      </div>
+    </div>
+    <button id="logoutBtn" type="button" class="logout-btn">
+      <span class="icon" aria-hidden="true">🚪</span>
+      <span class="nav-label">Log out</span>
+    </button>
+  </div>
+</sidebar>
+
+<main class="main-container">
+  <header class="dashboard-header">
+    <div class="breadcrumb">Users / Rights</div>
+    <div class="top-header-right">
+      <div class="admin-pill" id="userRoleDisplay">User</div>
+      <span class="header-user-name" id="headerUserName">Signed in</span>
+    </div>
+  </header>
+
+  <div class="dashboard-body">
+    <section class="hero-banner">
+      <h1>User Management</h1>
+      <p>Manage accounts, approval status, roles, and access rights.</p>
+    </section>
+
+    <section class="table-card" aria-labelledby="usersCardTitle">
+      <div class="card-top-row">
+        <div>
+          <h3 id="usersCardTitle">System User Permissions</h3>
+          <p class="subtitle">Supabase-connected accounts grouped by role and alphabetized within each role.</p>
+        </div>
+        <div class="table-toolbar">
+          <label class="table-search-box" for="userSearchInput">
+            <span class="search-mark" aria-hidden="true"></span>
+            <input id="userSearchInput" type="search" placeholder="Search users or roles..." oninput="filterUsersTable()" aria-label="Search users">
+          </label>
+          <button id="openAddModalBtn" type="button" class="btn btn-add-user">+ Add User</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table id="usersTable">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Role</th>
+              <th scope="col">Status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="userTableBody">
+            <tr><td colspan="5" class="text-center py-4">Loading users...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- User Form Modal -->
+<div id="userModal" class="modal-backdrop-custom hidden">
+  <div class="modal-panel" style="max-width: 440px;">
+    <h4 id="modalTitle" class="fw-bold mb-3">Add New User</h4>
+    <div id="modalError" class="text-danger small mb-2"></div>
+
+    <form id="userForm">
+      <input type="hidden" id="userId">
+      
+      <div class="mb-3">
+        <label class="form-label text-secondary small fw-medium">First Name</label>
+        <input type="text" id="firstName" class="form-control" required>
+      </div>
+      
+      <div class="mb-3">
+        <label class="form-label text-secondary small fw-medium">Last Name</label>
+        <input type="text" id="lastName" class="form-control" required>
+      </div>
+      
+      <div class="mb-3">
+        <label class="form-label text-secondary small fw-medium">Email Address</label>
+        <input type="email" id="userEmail" class="form-control" required>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label text-secondary small fw-medium">Role</label>
+        <select id="userRoleSelect" class="form-select" required>
+          <option value="4">SUPERADMIN</option>
+          <option value="5">ADMIN</option>
+          <option value="6">STAFF</option>
+          <option value="14">USER</option>
+        </select>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" id="closeModalBtn" class="btn btn-outline-secondary">Cancel</button>
+        <button type="submit" class="btn btn-add-user">Save User</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Rights Management Modal -->
+<div id="rightsModal" class="modal-backdrop-custom hidden">
+  <div class="modal-panel" style="max-width: 680px; display: flex; flex-direction: column;">
+    
+    <!-- Modal Header -->
+    <div class="d-flex justify-content-between align-items-center mb-1">
+      <h5 class="fw-bold mb-0">Manage User Rights</h5>
+      <button type="button" id="closeRightsModalBtn" class="btn-close" aria-label="Close"></button>
+    </div>
+    <p class="text-secondary small mb-3" id="rightsTargetUserText" style="font-size: 13px;">Configuring permissions</p>
+    
+    <div id="rightsAlert" class="alert alert-danger py-2 small hidden"></div>
+
+    <form id="rightsForm" style="display: flex; flex-direction: column; overflow: hidden; flex: 1;">
+      <input type="hidden" id="rightsTargetUserId">
+      
+      <!-- Scrollable Module Cards Section -->
+      <div id="rightsCardsContainer" class="pe-2 mb-3" style="overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px;">
+        <!-- Dynamically Populated Cards via JS -->
+      </div>
+
+      <!-- Footer Buttons -->
+      <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-3" style="font-size: 12.5px;" onclick="toggleAllGlobalRights(true)">Select All</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-3" style="font-size: 12.5px;" onclick="toggleAllGlobalRights(false)">Deselect All</button>
+        </div>
+
+        <div class="rights-footer-actions d-flex gap-2">
+          <button type="button" id="cancelRightsBtn" class="btn btn-sm btn-outline-secondary py-1 px-3" style="font-size: 13px;">Cancel</button>
+          <button type="submit" id="saveRightsBtn" class="btn btn-sm btn-add-user py-1 px-4" style="font-size: 13px;">Save Rights</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+let usersData = [];
+const APP_MODULES = ['Customer', 'Product', 'Human Resources', 'Sales', 'Reports'];
+
+const RIGHTS_SCHEMA = [
+  {
+    moduleKey: 'Customer Management',
+    dbModuleName: 'Customer',
+    label: 'Customer Management',
+    permissions: [
+      { key: 'can_add_customer', label: 'Add Customer' },
+      { key: 'can_edit_customer', label: 'Edit Customer' },
+      { key: 'can_delete_customer', label: 'Delete Customer' }
+    ]
+  },
+  {
+    moduleKey: 'Product Management',
+    dbModuleName: 'Product',
+    label: 'Product Management',
+    permissions: [
+      { key: 'can_add_product', label: 'Add Product' },
+      { key: 'can_edit_product', label: 'Edit Product' },
+      { key: 'can_delete_product', label: 'Delete Product' },
+      { key: 'can_add_price', label: 'Add Price' },
+      { key: 'can_edit_price', label: 'Edit Price' },
+      { key: 'can_delete_price', label: 'Delete Price' }
+    ]
+  },
+  {
+    moduleKey: 'Human Resources',
+    label: 'Human Resources',
+    permissions: [
+      { key: 'can_add_job', label: 'Add Job' },
+      { key: 'can_edit_job', label: 'Edit Job' },
+      { key: 'can_delete_job', label: 'Delete Job' },
+      { key: 'can_add_department', label: 'Add Department' },
+      { key: 'can_edit_department', label: 'Edit Department' },
+      { key: 'can_delete_department', label: 'Delete Department' },
+      { key: 'can_add_employee', label: 'Add Employee' },
+      { key: 'can_edit_employee', label: 'Edit Employee' },
+      { key: 'can_delete_employee', label: 'Delete Employee' },
+      { key: 'can_add_job_history', label: 'Add Job History' },
+      { key: 'can_edit_job_history', label: 'Edit Job History' },
+      { key: 'can_delete_job_history', label: 'Delete Job History' }
+    ]
+  },
+  {
+    moduleKey: 'Sales',
+    label: 'Sales',
+    permissions: [
+      { key: 'can_add_sale', label: 'Add Sale' },
+      { key: 'can_edit_sale', label: 'Edit Sale' },
+      { key: 'can_delete_sale', label: 'Delete Sale' },
+      { key: 'can_add_sale_detail', label: 'Add Sale Detail' },
+      { key: 'can_edit_sale_detail', label: 'Edit Sale Detail' },
+      { key: 'can_delete_sale_detail', label: 'Delete Sale Detail' }
+    ]
+  },
+  {
+    moduleKey: 'Reports',
+    label: 'Reports',
+    permissions: []
+  }
+];
+
+const tableBody = document.getElementById('userTableBody');
+const userModal = document.getElementById('userModal');
+const userForm = document.getElementById('userForm');
+const modalTitle = document.getElementById('modalTitle');
+const modalError = document.getElementById('modalError');
+
+const rightsModal = document.getElementById('rightsModal');
+const rightsForm = document.getElementById('rightsForm');
+const rightsAlert = document.getElementById('rightsAlert');
+const closeRightsModalBtn = document.getElementById('closeRightsModalBtn');
+const cancelRightsBtn = document.getElementById('cancelRightsBtn');
+
+let currentUserProfile = null;
+
+function updateRoleSelectVisibility() {
+  const roleName = String(currentUserProfile?.roleName || '').toLowerCase().trim();
+  const isSuperadmin = roleName.includes('super');
+  const superadminOpt = document.querySelector('#userRoleSelect option[value="4"]');
+  if (superadminOpt) {
+    if (isSuperadmin) {
+      superadminOpt.hidden = false;
+      superadminOpt.disabled = false;
+      superadminOpt.style.display = '';
+    } else {
+      superadminOpt.hidden = true;
+      superadminOpt.disabled = true;
+      superadminOpt.style.display = 'none';
+    }
+  }
+}
+
+loadUsers();
+loadCurrentUserProfile();
+
+async function loadUsers() {
+  try {
+    const res = await fetch('/api/admin/users');
+    const data = await res.json().catch(() => ([]));
+    if (!res.ok) throw new Error(data.message || `Server Error (${res.status})`);
+    
+    usersData = data;
+    renderTable(usersData);
+  } catch (err) {
+    if (tableBody) {
+      tableBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">${escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+}
+
+// Fetch and display current logged-in user profile in navbar
+async function loadCurrentUserProfile() {
+  try {
+    const res = await fetch('/api/auth/me');
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || 'Failed to load the current user profile.');
+    if (!data.user) throw new Error('The current user profile was not returned.');
+
+    currentUserProfile = data.user;
+    updateRoleSelectVisibility();
+
+    const fullName = [data.user.firstName, data.user.lastName].filter(Boolean).join(' ').trim()
+      || data.user.email
+      || 'User';
+    const roleName = data.user.roleName || 'User';
+    const normalizedRoleName = String(roleName).trim().toLowerCase();
+    const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);
+    const isSuperadmin = normalizedRoleName.includes('super')
+      || normalizedRoleName.includes('system admin')
+      || normalizedRoleName.includes('sysadmin');
+    const isManager = normalizedRoleName.includes('manager')
+      || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
+    document.querySelectorAll('.role-admin-only').forEach(item => {
+      item.classList.toggle('role-hidden', !(isSuperadmin || isManager));
+    });
+    document.getElementById('userManagementNavItem')
+      .classList.toggle('role-hidden', !(isSuperadmin || isManager));
+    const initials = fullName.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
+
+    document.getElementById('userNavDisplay').textContent = fullName;
+    document.getElementById('headerUserName').textContent = fullName;
+    document.getElementById('userRoleDisplay').textContent = roleLabel;
+    document.getElementById('sidebarRoleDisplay').textContent = roleLabel;
+    document.getElementById('currentUserAvatar').textContent = initials || 'U';
+  } catch (err) {
+    console.error('Failed to load current user profile:', err);
+  }
+}
+
+function filterUsersTable() {
+  renderTable(usersData);
+}
+
+function renderTable(users) {
+  const tbody = document.getElementById('userTableBody');
+  if (!tbody) return;
+
+  const searchTerm = (document.getElementById('userSearchInput')?.value || '').trim().toLowerCase();
+  const sourceUsers = Array.isArray(users) ? users : [];
+  const roleOrder = roleName => {
+    switch (String(roleName || 'User').trim().toLowerCase()) {
+      case 'superadmin': return 0;
+      case 'admin':
+      case 'administrator': return 1;
+      case 'staff': return 2;
+      case 'standard user':
+      case 'user': return 3;
+      default: return 4;
+    }
+  };
+  const sortedUsers = [...sourceUsers].sort((a, b) => {
+    const roleDifference = roleOrder(a.roleName || a.role_name) - roleOrder(b.roleName || b.role_name);
+    if (roleDifference !== 0) return roleDifference;
+
+    const nameA = `${a.firstName || ''} ${a.lastName || ''}`.trim();
+    const nameB = `${b.firstName || ''} ${b.lastName || ''}`.trim();
+    return nameA.localeCompare(nameB, undefined, { sensitivity: 'base' });
+  });
+  const filteredUsers = sortedUsers.filter(user => [
+    user.firstName,
+    user.lastName,
+    user.email,
+    user.roleName || user.role_name,
+    user.status
+  ].some(value => String(value || '').toLowerCase().includes(searchTerm)));
+
+  if (filteredUsers.length === 0) {
+    const message = sourceUsers.length === 0 ? 'No users found.' : 'No matching users found.';
+    tbody.innerHTML = `<tr><td colspan="5" class="table-empty">${message}</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filteredUsers.map(user => {
+    const rawRole = user.roleName || user.role_name || 'User';
+    const normalizedRoleName = String(rawRole).trim().toLowerCase();
+    const displayRoleName = {
+      superadmin: 'SUPERADMIN',
+      administrator: 'ADMIN',
+      admin: 'ADMIN',
+      staff: 'STAFF',
+      'standard user': 'USER',
+      user: 'USER'
+    }[normalizedRoleName] || rawRole;
+    let badgeClass = 'role-badge-user';
+    if (normalizedRoleName === 'superadmin') badgeClass = 'role-badge-superadmin';
+    else if (normalizedRoleName === 'administrator' || normalizedRoleName === 'admin') badgeClass = 'role-badge-admin';
+    else if (normalizedRoleName === 'staff') badgeClass = 'role-badge-staff';
+
+    const roleContent = `<span class="role-badge-solid ${badgeClass}">${escapeHtml(displayRoleName)}</span>`;
+    const userStatus = String(user.status || '').toLowerCase();
+    const statusBadge = user.isBlocked || userStatus === 'rejected' || userStatus === 'blocked'
+      ? '<span class="status-pill status-blocked">Blocked</span>'
+      : userStatus === 'pending'
+        ? '<span class="status-pill status-pending">Pending</span>'
+        : '<span class="status-pill status-active">Active</span>';
+
+    // Show "Rights" button ONLY if the role is 'User' (or roleId is 14)
+    const isUserRole = displayRoleName === 'User' || String(user.roleId || user.role_id) === '14';
+    
+    const rightsBtn = (!user.isPending && user.canEdit && isUserRole)
+      ? `<button class="btn-action-rights" onclick="openRightsModal('${user.id}', '${escapeHtml(user.firstName)} ${escapeHtml(user.lastName)}')">Rights</button>`
+      : '';
+    const editBtn = (!user.isPending && user.canEdit)
+      ? `<button class="btn-action-edit" onclick="openEditModal('${user.id}')">Edit</button>`
+      : '';
+    const pendingActions = user.isPending && user.canBlock
+      ? `<button class="btn-action-approve" onclick="approveUser('${user.id}')">Approve</button>
+         <button class="btn-action-block" onclick="rejectUser('${user.id}')">Reject</button>`
+      : '';
+    const blockBtn = !user.isPending && user.canBlock
+      ? `<button class="${user.isBlocked ? 'btn-action-unblock' : 'btn-action-block'}" onclick="toggleBlock('${user.id}', ${!user.isBlocked})">${user.isBlocked ? 'Unblock' : 'Block'}</button>`
+      : '';
+    const deleteBtn = (!user.isPending && user.canDelete)
+      ? `<button class="btn-action-delete" onclick="deleteUser('${user.id}')">Delete</button>`
+      : '';
+
+    const actionsList = [rightsBtn, editBtn, pendingActions, blockBtn, deleteBtn].filter(Boolean).join('');
+    const actionsContent = actionsList
+      ? `<div class="action-buttons">${actionsList}</div>`
+      : '<span class="no-actions">No actions available</span>';
+    const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || 'Unknown user';
+
+    return `
+      <tr>
+        <td class="user-name-cell">
+          <div class="user-name-layout">
+            <span>${escapeHtml(fullName)}</span>
+            ${user.isSelf ? '<span class="badge badge-you">You</span>' : ''}
+          </div>
+        </td>
+        <td class="email-cell" title="${escapeHtml(user.email)}">
+          ${escapeHtml(user.email)}
+        </td>
+        <td>${roleContent}</td>
+        <td>${statusBadge}</td>
+        <td>${actionsContent}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// Edit Modal Handler
+window.openEditModal = function(id) {
+  const user = usersData.find(u => String(u.id) === String(id));
+  if (!user) return;
+
+  updateRoleSelectVisibility();
+
+  document.getElementById('userId').value = user.id;
+  document.getElementById('firstName').value = user.firstName || '';
+  document.getElementById('lastName').value = user.lastName || '';
+  document.getElementById('userEmail').value = user.email || '';
+
+  const roleSelect = document.getElementById('userRoleSelect');
+  if (roleSelect && (user.roleId || user.role_id)) {
+    roleSelect.value = String(user.roleId || user.role_id);
+  }
+
+  modalTitle.textContent = 'Edit User';
+  modalError.textContent = '';
+  userModal.classList.remove('hidden');
+};
+
+// Form Submit Handler (Fixed roleId payload)
+if (userForm) {
+  userForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    modalError.textContent = '';
+
+    const id = document.getElementById('userId').value;
+    const firstName = document.getElementById('firstName').value;
+    const lastName = document.getElementById('lastName').value;
+    const email = document.getElementById('userEmail').value;
+    const roleId = document.getElementById('userRoleSelect').value;
+
+    const isEdit = Boolean(id);
+    const url = isEdit ? `/api/admin/users/${id}` : '/api/admin/users';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, firstName, lastName, roleId })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Action failed.');
+
+      userModal.classList.add('hidden');
+      await loadUsers();
+    } catch (err) {
+      modalError.textContent = err.message;
+    }
+  });
+}
+
+// Add User Button
+const openAddModalBtn = document.getElementById('openAddModalBtn');
+if (openAddModalBtn) {
+  openAddModalBtn.addEventListener('click', () => {
+    userForm.reset();
+    document.getElementById('userId').value = '';
+    modalTitle.textContent = 'Add New User';
+    modalError.textContent = '';
+    updateRoleSelectVisibility();
+    userModal.classList.remove('hidden');
+  });
+}
+
+const closeModalBtn = document.getElementById('closeModalBtn');
+if (closeModalBtn) {
+  closeModalBtn.addEventListener('click', () => userModal.classList.add('hidden'));
+}
+
+// Rights Management Modal Logic
+window.openRightsModal = async function(userId, userName) {
+  document.getElementById('rightsTargetUserId').value = userId;
+  document.getElementById('rightsTargetUserText').textContent = `Configuring permissions for ${userName}`;
+  rightsAlert.classList.add('hidden');
+  
+  try {
+    const res = await fetch(`/api/admin/users/${userId}/rights`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch rights');
+    
+    // Pass normalized user rights payload
+    renderRightsCards(data.rights || data.updatedRights || data);
+    rightsModal.classList.remove('hidden');
+  } catch (err) {
+    alert(err.message || 'Error loading user rights');
+  }
+};window.openRightsModal = async function(userId, userName) {
+  document.getElementById('rightsTargetUserId').value = userId;
+  document.getElementById('rightsTargetUserText').textContent = `Configuring permissions for ${userName}`;
+  rightsAlert.classList.add('hidden');
+  
+  try {
+    const res = await fetch(`/api/admin/users/${userId}/rights`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch rights');
+    
+    // Pass normalized user rights payload
+    renderRightsCards(data.rights || data.updatedRights || data);
+    rightsModal.classList.remove('hidden');
+  } catch (err) {
+    alert(err.message || 'Error loading user rights');
+  }
+};
+
+// Render Cards Layout with Full Key Fallbacks
+function renderRightsCards(userRights = []) {
+  const container = document.getElementById('rightsCardsContainer');
+  const rightsMap = {};
+  const rightsList = Array.isArray(userRights)
+    ? userRights
+    : userRights && typeof userRights === 'object'
+      ? Object.values(userRights)
+      : [];
+  
+  rightsList.forEach(item => {
+    const rawKey = item.module_name || item.moduleKey || item.module || item.name || '';
+    const cleanKey = rawKey.replace(' Management', '').trim().toLowerCase();
+    if (cleanKey && !rightsMap[cleanKey]) rightsMap[cleanKey] = item;
+  });
+
+  container.innerHTML = RIGHTS_SCHEMA.map(mod => {
+    const lookupKey = mod.moduleKey.replace(' Management', '').trim().toLowerCase();
+    const modData = rightsList.find(item => item.module_name === mod.dbModuleName) || rightsMap[lookupKey];
+    const granularPermissions = modData?.granular_permission;
+    const hasGranularPermissions = granularPermissions !== null && typeof granularPermissions === 'object' && !Array.isArray(granularPermissions);
+
+    // Module master toggle is active ONLY if explicitly enabled in DB
+    const isModuleActive = modData ? (modData.enabled === true || modData.enabled === 1 || modData.enabled === '1') : false;
+
+    const subPermsHtml = mod.permissions.map(perm => {
+      // Sub-checkbox is checked ONLY if module is active AND exact permission property key is true
+      const pk = perm.key.toLowerCase();
+      const isChecked = isModuleActive && modData ? (
+        hasGranularPermissions ? granularPermissions[perm.key] === true :
+        typeof modData[perm.key] === 'boolean' ? modData[perm.key] :
+        pk.includes('add') || pk.includes('create') ? Boolean(modData.can_create) :
+        pk.includes('edit') || pk.includes('update') ? Boolean(modData.can_update) :
+        pk.includes('delete') ? Boolean(modData.can_delete) :
+        Boolean(modData.can_read)
+      ) : false;
+
+      return `
+        <label class="perm-item ${!isModuleActive ? 'disabled-label' : ''}">
+          <input type="checkbox" 
+                 class="form-check-input sub-perm-cb" 
+                 data-perm-key="${perm.key}"
+                 ${isChecked ? 'checked' : ''} 
+                 ${!isModuleActive ? 'disabled' : ''}>
+          <span>${escapeHtml(perm.label)}</span>
+        </label>
+      `;
+    }).join('');
+
+    return `
+      <div class="perm-card" data-module="${mod.moduleKey}">
+        <div class="perm-card-header">
+          <label class="perm-card-title mb-0">
+            <input type="checkbox" class="form-check-input master-module-cb" ${isModuleActive ? 'checked' : ''} onchange="handleMasterToggle(this)">
+            <span>${escapeHtml(mod.label)}</span>
+          </label>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-quick-toggle" onclick="toggleModuleGroup('${mod.moduleKey}', true)">All</button>
+            <button type="button" class="btn btn-quick-toggle" onclick="toggleModuleGroup('${mod.moduleKey}', false)">None</button>
+          </div>
+        </div>
+        <div class="perm-grid">
+          ${subPermsHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+window.handleMasterToggle = function(masterCb) {
+  const card = masterCb.closest('.perm-card');
+  const subCbs = card.querySelectorAll('.sub-perm-cb');
+  const labels = card.querySelectorAll('.perm-item');
+
+  subCbs.forEach(cb => {
+    cb.disabled = !masterCb.checked;
+    if (!masterCb.checked) cb.checked = false;
+  });
+
+  labels.forEach(lbl => {
+    if (masterCb.checked) {
+      lbl.classList.remove('disabled-label');
+    } else {
+      lbl.classList.add('disabled-label');
+    }
+  });
+};
+
+window.toggleModuleGroup = function(moduleKey, state) {
+  const card = document.querySelector(`.perm-card[data-module="${moduleKey}"]`);
+  if (!card) return;
+
+  const masterCb = card.querySelector('.master-module-cb');
+  masterCb.checked = state;
+  handleMasterToggle(masterCb);
+
+  card.querySelectorAll('.sub-perm-cb').forEach(cb => {
+    if (!cb.disabled) cb.checked = state;
+  });
+};
+
+window.toggleAllGlobalRights = function(state) {
+  RIGHTS_SCHEMA.forEach(mod => toggleModuleGroup(mod.moduleKey, state));
+};
+
+if (closeRightsModalBtn) closeRightsModalBtn.addEventListener('click', () => rightsModal.classList.add('hidden'));
+if (cancelRightsBtn) cancelRightsBtn.addEventListener('click', () => rightsModal.classList.add('hidden'));
+
+window.toggleModuleRow = function(moduleName, state) {
+  const row = document.querySelector(`tr[data-module="${moduleName}"]`);
+  if (row) {
+    row.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = state);
+  }
+};
+
+window.toggleGlobalRights = function(state) {
+  document.querySelectorAll('#rightsTableBody input[type="checkbox"]').forEach(cb => cb.checked = state);
+};
+
+if (closeRightsModalBtn) closeRightsModalBtn.addEventListener('click', () => rightsModal.classList.add('hidden'));
+if (cancelRightsBtn) cancelRightsBtn.addEventListener('click', () => rightsModal.classList.add('hidden'));
+
+// Form Submit Handler — Sends direct boolean states without artificial can_read triggers
+if (rightsForm) {
+  rightsForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const userId = document.getElementById('rightsTargetUserId').value;
+    const saveBtn = document.getElementById('saveRightsBtn');
+    rightsAlert.classList.add('hidden');
+
+    const updatedRights = RIGHTS_SCHEMA.map(mod => {
+      const card = document.querySelector(`.perm-card[data-module="${mod.moduleKey}"]`);
+      const isEnabled = card ? card.querySelector('.master-module-cb').checked : false;
+
+      const modPerms = {
+        module_name: mod.dbModuleName || mod.moduleKey,
+        moduleKey: mod.moduleKey,
+        enabled: isEnabled
+      };
+
+      // Save exact checkbox status for every permission
+      mod.permissions.forEach(p => {
+        const cb = card ? card.querySelector(`[data-perm-key="${p.key}"]`) : null;
+        modPerms[p.key] = isEnabled && cb ? cb.checked : false;
+      });
+
+      return modPerms;
+    });
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
+
+    try {
+      const res = await fetch(`/api/admin/users/${userId}/rights`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ updatedRights })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to update rights.');
+
+      rightsModal.classList.add('hidden');
+    } catch (err) {
+      rightsAlert.textContent = err.message;
+      rightsAlert.classList.remove('hidden');
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Rights';
+    }
+  });
+}
+
+window.approveUser = async function(id) {
+  if (!confirm('Approve this pending user account?')) return;
+  try {
+    const res = await fetch(`/api/admin/users/${id}/approve`, { method: 'PATCH' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Approval failed.');
+    await loadUsers();
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+window.rejectUser = async function(id) {
+  if (!confirm('Reject this pending user account?')) return;
+  try {
+    const res = await fetch(`/api/admin/users/${id}/reject`, { method: 'PATCH' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Rejection failed.');
+    await loadUsers();
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+window.toggleBlock = async function(id, shouldBlock) {
+  if (!confirm(`Are you sure you want to ${shouldBlock ? 'block' : 'unblock'} this user?`)) return;
+  try {
+    const res = await fetch(`/api/admin/users/${id}/block`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isBlocked: shouldBlock })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Block update failed.');
+    await loadUsers();
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+window.deleteUser = async function(id) {
+  if (!confirm('Are you sure you want to delete this user account?')) return;
+  try {
+    const res = await fetch(`/api/admin/users/${id}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Delete failed.');
+    await loadUsers();
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+const sidebarSearchInput = document.getElementById('sidebarSearchInput');
+if (sidebarSearchInput) {
+  sidebarSearchInput.addEventListener('input', () => {
+    const query = sidebarSearchInput.value.trim().toLowerCase();
+    const navMenu = document.querySelector('.nav-menu');
+    const navItems = navMenu.querySelectorAll('.nav-item');
+
+    navItems.forEach(item => {
+      item.hidden = Boolean(query) && !item.textContent.toLowerCase().includes(query);
+    });
+
+    navMenu.querySelectorAll('.nav-section-title').forEach(title => {
+      let sibling = title.nextElementSibling;
+      let hasVisibleItem = false;
+      while (sibling && !sibling.classList.contains('nav-section-title')) {
+        if (sibling.classList.contains('nav-item') && !sibling.hidden) hasVisibleItem = true;
+        sibling = sibling.nextElementSibling;
+      }
+      title.hidden = !hasVisibleItem;
+    });
+  });
+}
+
+const logoutBtn = document.getElementById('logoutBtn');
+if (logoutBtn) {
+  logoutBtn.addEventListener('click', async () => {
+    logoutBtn.disabled = true;
+    try {
+      const response = await fetch('/api/auth/logout', { method: 'POST' });
+      if (!response.ok) throw new Error('Could not log out.');
+      window.location.href = '/?logout=1';
+    } catch (error) {
+      console.error('Logout failed:', error);
+      alert(error.message || 'Could not log out.');
+      logoutBtn.disabled = false;
+    }
+  });
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[m]));
+}
+</script>
+</body>
+</html>
