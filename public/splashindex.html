@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hope, Inc. — Enterprise Database Portal</title>
+    <link rel="icon" type="image/png" href="/hope-logo.png">
     <style>
         :root {
             --midnight-black: #02070A;
@@ -1157,7 +1158,9 @@
                     if (data.code === 'EMAIL_NOT_VERIFIED') {
                         pendingVerificationEmail = email.toLowerCase();
                         document.getElementById('verifyEmailDisplay').textContent = pendingVerificationEmail;
-                        otpInputs.forEach(input => { input.value = ''; });
+                        otpInputs.forEach(input => {
+                            input.value = '';
+                        });
                         switchView('verify');
                         showAlert(data.message || 'Verify your email to continue.', 'error');
                         return;
@@ -1212,7 +1215,9 @@
                     if (data.code === 'VERIFICATION_EMAIL_FAILED') {
                         pendingVerificationEmail = email.toLowerCase();
                         document.getElementById('verifyEmailDisplay').textContent = pendingVerificationEmail;
-                        otpInputs.forEach(input => { input.value = ''; });
+                        otpInputs.forEach(input => {
+                            input.value = '';
+                        });
                         form.reset();
                         switchView('verify');
                         startOtpTimer(0);
@@ -1224,7 +1229,9 @@
 
                 pendingVerificationEmail = email.toLowerCase();
                 document.getElementById('verifyEmailDisplay').textContent = pendingVerificationEmail;
-                otpInputs.forEach(input => { input.value = ''; });
+                otpInputs.forEach(input => {
+                    input.value = '';
+                });
                 form.reset();
                 document.getElementById('regPassword').dispatchEvent(new Event('input', { bubbles: true }));
                 document.getElementById('regConfirmPassword').dispatchEvent(new Event('input', { bubbles: true }));
@@ -1266,7 +1273,9 @@
                 if (!response.ok) throw new Error(data.message || 'Unable to verify your email.');
 
                 clearInterval(countdownInterval);
-                otpInputs.forEach(input => { input.value = ''; });
+                otpInputs.forEach(input => {
+                    input.value = '';
+                });
                 document.getElementById('loginEmail').value = pendingVerificationEmail;
                 switchView('login');
                 showAlert(data.message || 'Email verified. You can now continue.');
@@ -1380,7 +1389,9 @@
                     if (/[^A-Za-z0-9]/.test(v)) score++;
                     if (v.length > 0 && v.length < 6) score = Math.min(score, 1);
                     if (v.length === 0) score = 0;
-                    bars.forEach(function (b, i) { b.className = i < score ? 'on s' + score : ''; });
+                    bars.forEach(function (b, i) {
+                        b.className = i < score ? 'on s' + score : '';
+                    });
                     label.textContent = score ? 'Password strength: ' + labels[score] : '';
                 });
             });
@@ -1394,7 +1405,9 @@
                     card.classList.remove('shake');
                     void card.offsetWidth;
                     card.classList.add('shake');
-                    setTimeout(function () { card.classList.remove('shake'); }, 500);
+                    setTimeout(function () {
+                        card.classList.remove('shake');
+                    }, 500);
                 }
             };
 
@@ -1434,16 +1447,24 @@
                         }, 1200);
                     });
                 }, { threshold: 0.15 });
-                cards.forEach(function (card) { cardObserver.observe(card); });
+                cards.forEach(function (card) {
+                    cardObserver.observe(card);
+                });
             }
 
             /* 5. Hero stats count up when they come into view */
             const heroCard = document.querySelector('.hero-card');
             const numbers = Array.from(document.querySelectorAll('.stat-box .number'))
-                .filter(function (number) { return number.id !== 'customerCount'; });
+                .filter(function (number) {
+                    return number.id !== 'customerCount';
+                });
             if (heroCard && numbers.length && 'IntersectionObserver' in window && !reduceMotion) {
-                const targets = Array.from(numbers).map(function (n) { return parseInt(n.textContent, 10) || 0; });
-                numbers.forEach(function (n) { n.textContent = '0'; });
+                const targets = Array.from(numbers).map(function (n) {
+                    return parseInt(n.textContent, 10) || 0;
+                });
+                numbers.forEach(function (n) {
+                    n.textContent = '0';
+                });
                 const statObserver = new IntersectionObserver(function (entries) {
                     if (!entries[0].isIntersecting) return;
                     statObserver.disconnect();
@@ -1452,7 +1473,9 @@
                     function tick(now) {
                         const t = Math.min((now - start) / duration, 1);
                         const eased = 1 - Math.pow(1 - t, 3);
-                        numbers.forEach(function (n, i) { n.textContent = Math.round(targets[i] * eased); });
+                        numbers.forEach(function (n, i) {
+                            n.textContent = Math.round(targets[i] * eased);
+                        });
                         if (t < 1) requestAnimationFrame(tick);
                     }
                     requestAnimationFrame(tick);
