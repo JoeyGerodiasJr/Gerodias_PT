@@ -15,6 +15,7 @@
 <p align="center">
   <img src="docs/images/hope-inc-tour.gif" alt="Hope, Inc. ERP — Module Walkthrough" width="100%" />
 </p>
+
 ## 📑 Table of Contents
 - [Executive Overview & Architecture](#executive-overview-architecture)
 - [System Features & Security Highlights](#system-features-security-highlights)
