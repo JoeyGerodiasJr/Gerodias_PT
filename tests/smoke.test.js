@@ -463,38 +463,6 @@ assertTest(
   'Product navigation links are missing or the Products sidebar entry is still disabled'
 );
 
-assertTest(
-  'SMK-028',
-  'Product Create/Edit Form and Validation',
-  productsContent.includes('id="addProductBtn"')
-    && productsContent.includes('id="productModal"')
-    && productsContent.includes('id="prodcodeInput" name="prodcode" maxlength="6" required')
-    && productsContent.includes('id="productDescriptionInput" name="description" maxlength="30" required')
-    && productsContent.includes("method:state.editingProdcode?'PUT':'POST'")
-    && indexContent.includes("app.post('/api/products', requireAuth, checkPermission('Product', 'can_add_product')")
-    && indexContent.includes("app.put('/api/products/:prodcode', requireAuth, checkPermission('Product', 'can_edit_product')")
-    && indexContent.includes('function validateProductPayload(payload)')
-    && indexContent.includes("if (prodcode.length > 6)")
-    && indexContent.includes("if (description.length > 30)")
-    && indexContent.includes("['pc', 'ea', 'mtr', 'pkg', 'ltr'].includes(unit)")
-    && indexContent.includes("if (error?.code === '23505')")
-    && indexContent.includes("canCreate: hasProductActionPermission(req, 'can_add_product')")
-    && indexContent.includes("canEdit: hasProductActionPermission(req, 'can_edit_product')"),
-  'Product create/edit form, permission guards, field validation, or duplicate-code handling is missing'
-);
-
-assertTest(
-  'SMK-029',
-  'Product Sidebar Matches Workspace Navigation',
-  productsContent.includes('Business Workspace')
-    && productsContent.includes('placeholder="Search database..."')
-    && productsContent.includes('class="nav-item active" aria-current="page"')
-    && productsContent.includes('.nav-section-title.role-hidden { display:none !important; }')
-    && productsContent.includes('.user-name { overflow:hidden; color:#fff; font-size:13px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }')
-    && productsContent.includes('.user-role { color:var(--blue); font-size:11px; }'),
-  'Product sidebar branding, search, active destination, or compact user profile differs from the reference'
-);
-
 console.log('\n------------------------------------------------------');
 console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
 console.log('------------------------------------------------------\n');

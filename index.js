@@ -399,18 +399,6 @@ function checkPermission(moduleName, permissionKey) {
   };
 }
 
-function hasProductActionPermission(req, permissionKey) {
-  const roleName = req.authContext?.roleName;
-  if (isSuperadminRole(roleName) || isManagerRole(roleName)) return true;
-
-  const productRights = req.authContext?.rightsMap?.Product;
-  const moduleEnabled = productRights?.enabled === true || productRights?.can_read === true;
-  return moduleEnabled && (
-    productRights?.granular_permission?.[permissionKey] === true
-    || productRights?.[permissionKey] === true
-  );
-}
-
 app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_product'), async (req, res) => {
   try {
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
@@ -458,87 +446,11 @@ app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_produ
         pageSize,
         total: count || 0,
         totalPages: Math.max(1, Math.ceil((count || 0) / pageSize))
-      },
-      canCreate: hasProductActionPermission(req, 'can_add_product'),
-      canEdit: hasProductActionPermission(req, 'can_edit_product')
+      }
     });
   } catch (err) {
     console.error('Product list error:', err);
     res.status(500).json({ message: 'Failed to load products.' });
-  }
-});
-
-function validateProductPayload(payload) {
-  const prodcode = typeof payload?.prodcode === 'string' ? payload.prodcode.trim().toUpperCase() : '';
-  const description = typeof payload?.description === 'string' ? payload.description.trim() : '';
-  const unit = typeof payload?.unit === 'string' ? payload.unit.trim().toLowerCase() : '';
-
-  if (!prodcode) return { error: 'Product code is required.' };
-  if (prodcode.length > 6) return { error: 'Product code must not exceed 6 characters.' };
-  if (!description) return { error: 'Product description is required.' };
-  if (description.length > 30) return { error: 'Product description must not exceed 30 characters.' };
-  if (!['pc', 'ea', 'mtr', 'pkg', 'ltr'].includes(unit)) {
-    return { error: 'Unit must be pc, ea, mtr, pkg, or ltr.' };
-  }
-
-  return { value: { prodcode, description, unit } };
-}
-
-app.post('/api/products', requireAuth, checkPermission('Product', 'can_add_product'), async (req, res) => {
-  try {
-    const validated = validateProductPayload(req.body);
-    if (validated.error) return res.status(400).json({ message: validated.error });
-
-    const { data, error } = await supabase
-      .from('product')
-      .insert({ ...validated.value, is_deleted: false })
-      .select('prodcode, description, unit, is_deleted, stamp')
-      .single();
-
-    if (error?.code === '23505') {
-      return res.status(409).json({ message: 'A product with this code already exists.' });
-    }
-    if (error) throw error;
-
-    return res.status(201).json({ product: data, message: 'Product created successfully.' });
-  } catch (err) {
-    console.error('Product create error:', err);
-    return res.status(500).json({ message: 'Failed to create product.' });
-  }
-});
-
-app.put('/api/products/:prodcode', requireAuth, checkPermission('Product', 'can_edit_product'), async (req, res) => {
-  try {
-    const prodcode = String(req.params.prodcode || '').trim().toUpperCase();
-    if (!prodcode || prodcode.length > 6) {
-      return res.status(400).json({ message: 'Product code must be between 1 and 6 characters.' });
-    }
-
-    const validated = validateProductPayload({ ...req.body, prodcode });
-    if (validated.error) return res.status(400).json({ message: validated.error });
-
-    const { data: existing, error: existingError } = await supabase
-      .from('product')
-      .select('prodcode')
-      .eq('prodcode', prodcode)
-      .eq('is_deleted', false)
-      .maybeSingle();
-    if (existingError) throw existingError;
-    if (!existing) return res.status(404).json({ message: 'Product not found.' });
-
-    const { data, error } = await supabase
-      .from('product')
-      .update({ description: validated.value.description, unit: validated.value.unit })
-      .eq('prodcode', prodcode)
-      .eq('is_deleted', false)
-      .select('prodcode, description, unit, is_deleted, stamp')
-      .single();
-    if (error) throw error;
-
-    return res.json({ product: data, message: 'Product updated successfully.' });
-  } catch (err) {
-    console.error('Product update error:', err);
-    return res.status(500).json({ message: 'Failed to update product.' });
   }
 });
 
