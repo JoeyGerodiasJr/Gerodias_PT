@@ -243,12 +243,21 @@
     .row-actions { display:flex; gap:8px; }
     .modal-backdrop { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72); }
     .product-modal { width:min(520px,100%); max-height:calc(100vh - 40px); overflow-y:auto; background:#061823; border:1px solid var(--border); border-radius:16px; box-shadow:0 24px 70px rgba(0,0,0,.55); }
+    .product-modal.price-modal { width:min(760px,100%); }
     .modal-header,.modal-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px; border-bottom:1px solid var(--border); }
     .modal-header h2 { margin:0; font-size:20px; }
     .modal-footer { justify-content:flex-end; border-top:1px solid var(--border); border-bottom:0; }
     .product-form { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:18px; }
     .product-form label:first-child { grid-column:1 / -1; }
+    .product-code-note { grid-column:1 / -1; margin:0; color:var(--muted); font-size:13px; }
     .form-error { grid-column:1 / -1; min-height:18px; color:#ffad98; font-size:13px; }
+    .price-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px; }
+    .price-table-wrap { overflow-x:auto; padding:0 18px; }
+    .price-table { min-width:520px; }
+    .price-table th,.price-table td { padding:12px; }
+    .currency-input { position:relative; }
+    .currency-input span { position:absolute; top:50%; left:12px; color:var(--muted); transform:translateY(-50%); }
+    .currency-input input { padding-left:28px; }
     .close-btn { width:38px; height:38px; padding:0; }
     .hidden { display:none!important; }
     @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}.product-form{grid-template-columns:1fr}.product-form label:first-child{grid-column:auto}}
@@ -347,10 +356,11 @@
       </div>
       <form id="productForm">
         <div class="product-form">
-          <label>
+          <label id="productCodeField">
             Product code
-            <input id="prodcodeInput" name="prodcode" maxlength="6" required autocomplete="off" placeholder="Up to 6 characters">
+            <input id="prodcodeInput" name="prodcode" maxlength="6" readonly autocomplete="off">
           </label>
+          <p id="autoProductCodeNote" class="product-code-note">Product code will be generated automatically when saved.</p>
           <label>
             Description
             <input id="productDescriptionInput" name="description" maxlength="30" required autocomplete="off" placeholder="Product description">
@@ -373,6 +383,53 @@
           <button id="saveProductBtn" class="btn btn-primary" type="submit">Save Product</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div id="priceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="priceModalTitle">
+    <div class="product-modal price-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="priceModalTitle">Price history</h2>
+          <div id="priceProductDescription" class="user-role"></div>
+        </div>
+        <button id="closePriceModal" class="btn close-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="price-toolbar">
+        <strong>Effective-date prices</strong>
+        <button id="addPriceBtn" class="btn btn-primary" type="button">Add Price</button>
+      </div>
+      <div id="priceError" class="error hidden" role="alert"></div>
+      <div class="price-table-wrap">
+        <table class="price-table">
+          <thead><tr><th>Effective date</th><th>Unit price</th><th>Actions</th></tr></thead>
+          <tbody id="priceRows"></tbody>
+        </table>
+      </div>
+      <form id="priceForm" class="hidden">
+        <div class="product-form">
+          <h3 id="priceFormTitle">Add price</h3>
+          <label>
+            Effective date
+            <input id="priceEffdateInput" name="effdate" type="date" required>
+          </label>
+          <label>
+            Unit price ($)
+            <div class="currency-input">
+              <span aria-hidden="true">$</span>
+              <input id="priceUnitInput" name="unitprice" type="number" min="0.01" max="99999999.99" step="0.01" required>
+            </div>
+          </label>
+          <div id="priceFormError" class="form-error" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelPriceForm" class="btn" type="button">Cancel</button>
+          <button id="savePriceBtn" class="btn btn-primary" type="submit">Add Price</button>
+        </div>
+      </form>
+      <div class="modal-footer">
+        <button id="cancelPriceModal" class="btn" type="button">Close</button>
+      </div>
     </div>
   </div>
 
@@ -478,6 +535,10 @@
           state.canCreate = false;
           state.canEdit = false;
           state.canDelete = false;
+          state.canViewPrices = false;
+          state.canAddPrice = false;
+          state.canEditPrice = false;
+          state.canDeletePrice = false;
           statusFilterWrap.classList.add('hidden');
           document.getElementById('addProductBtn').classList.add('hidden');
           errorBox.textContent = data.message || 'You do not have permission to view products.';
@@ -491,6 +552,10 @@
         state.canCreate=data.canCreate===true;
         state.canEdit=data.canEdit===true;
         state.canDelete=data.canDelete===true;
+        state.canViewPrices=data.canViewPrices===true;
+        state.canAddPrice=data.canAddPrice===true;
+        state.canEditPrice=data.canEditPrice===true;
+        state.canDeletePrice=data.canDeletePrice===true;
         statusFilterWrap.classList.toggle('hidden',!state.canDelete);
         document.getElementById('addProductBtn').classList.toggle('hidden',!state.canCreate);
         productsByCode.clear();
@@ -500,6 +565,9 @@
           rows.innerHTML = data.products.map(product => {
             productsByCode.set(product.prodcode, product);
             const actions = [
+              state.canViewPrices && !product.is_deleted
+                ? `<button class="btn btn-small" type="button" data-view-prices="${escapeHtml(product.prodcode)}" aria-label="View price history for ${escapeHtml(product.prodcode)}">Prices</button>`
+                : '',
               state.canEdit && !product.is_deleted
                 ? `<button class="btn btn-small" type="button" data-edit-product="${escapeHtml(product.prodcode)}" aria-label="Edit ${escapeHtml(product.prodcode)}">Edit</button>`
                 : '',
@@ -534,12 +602,13 @@
       state.editingProdcode=product?product.prodcode:null;
       document.getElementById('productModalTitle').textContent=product?'Edit Product':'Add Product';
       prodcodeInput.value=product?.prodcode||'';
-      prodcodeInput.readOnly=Boolean(product);
+      document.getElementById('productCodeField').classList.toggle('hidden',!product);
+      document.getElementById('autoProductCodeNote').classList.toggle('hidden',Boolean(product));
       productDescriptionInput.value=product?.description||'';
       productUnitInput.value=product?.unit||'';
       document.getElementById('saveProductBtn').textContent=product?'Save Changes':'Save Product';
       productModal.classList.remove('hidden');
-      (product?productDescriptionInput:prodcodeInput).focus();
+      productDescriptionInput.focus();
     }
     function closeProductModal(){
       productModal.classList.add('hidden');
@@ -556,6 +625,12 @@
         if(product)openProductModal(product);
         return;
       }
+      const pricesButton=event.target.closest('[data-view-prices]');
+      if(pricesButton){
+        const product=productsByCode.get(pricesButton.dataset.viewPrices);
+        if(product)openPriceModal(product);
+        return;
+      }
       const deleteButton=event.target.closest('[data-delete-product]');
       if(deleteButton){
         changeProductStatus(deleteButton.dataset.deleteProduct,false,deleteButton);
@@ -564,6 +639,161 @@
       const restoreButton=event.target.closest('[data-restore-product]');
       if(restoreButton)changeProductStatus(restoreButton.dataset.restoreProduct,true,restoreButton);
     });
+
+    const priceModal=document.getElementById('priceModal');
+    const priceForm=document.getElementById('priceForm');
+    const priceEffdateInput=document.getElementById('priceEffdateInput');
+    const priceUnitInput=document.getElementById('priceUnitInput');
+    const priceFormError=document.getElementById('priceFormError');
+    const priceRows=document.getElementById('priceRows');
+    const priceError=document.getElementById('priceError');
+    const pricesByDate=new Map();
+    state.priceProdcode=null;
+    state.editingPriceEffdate=null;
+    function openPriceModal(product){
+      state.priceProdcode=product.prodcode;
+      document.getElementById('priceModalTitle').textContent=`Price history — ${product.prodcode}`;
+      document.getElementById('priceProductDescription').textContent=product.description;
+      document.getElementById('addPriceBtn').classList.toggle('hidden',!state.canAddPrice);
+      priceForm.classList.add('hidden');
+      priceModal.classList.remove('hidden');
+      loadPrices();
+    }
+    function closePriceModal(){
+      priceModal.classList.add('hidden');
+      priceForm.classList.add('hidden');
+      state.priceProdcode=null;
+      state.editingPriceEffdate=null;
+    }
+    function openPriceForm(price=null){
+      priceForm.reset();
+      priceFormError.textContent='';
+      state.editingPriceEffdate=price?String(price.effdate).slice(0,10):null;
+      const today=new Date();
+      priceEffdateInput.value=price
+        ? state.editingPriceEffdate
+        : `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+      priceUnitInput.value=price?String(price.unitprice):'';
+      document.getElementById('priceFormTitle').textContent=price?'Edit price':'Add price';
+      document.getElementById('savePriceBtn').textContent=price?'Save Changes':'Add Price';
+      priceForm.classList.remove('hidden');
+      priceEffdateInput.focus();
+    }
+    async function loadPrices(){
+      priceError.classList.add('hidden');
+      priceError.classList.remove('success');
+      priceRows.innerHTML='<tr><td colspan="3" class="empty">Loading price history...</td></tr>';
+      try{
+        const response=await fetch(`/api/products/${encodeURIComponent(state.priceProdcode)}/prices`);
+        const data=await response.json().catch(()=>({}));
+        if(response.status===401){
+          window.location.href='/';
+          return;
+        }
+        if(!response.ok)throw new Error(data.message||'Failed to load price history.');
+        pricesByDate.clear();
+        data.prices.forEach(price=>pricesByDate.set(String(price.effdate).slice(0,10),price));
+        if(!data.prices.length){
+          priceRows.innerHTML='<tr><td colspan="3" class="empty">No price history found.</td></tr>';
+          return;
+        }
+        priceRows.innerHTML=data.prices.map(price=>{
+          const effdate=String(price.effdate).slice(0,10);
+          const unitprice=Number(price.unitprice).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+          const actions=[
+            state.canEditPrice
+              ? `<button class="btn btn-small" type="button" data-edit-price="${escapeHtml(effdate)}">Edit</button>`
+              : '',
+            state.canDeletePrice
+              ? `<button class="btn btn-small btn-danger" type="button" data-delete-price="${escapeHtml(effdate)}">Delete</button>`
+              : ''
+          ].join('');
+          return `<tr><td>${escapeHtml(effdate)}</td><td>$${escapeHtml(unitprice)}</td><td><div class="row-actions">${actions}</div></td></tr>`;
+        }).join('');
+      }catch(error){
+        priceRows.innerHTML='';
+        priceError.textContent=error.message;
+        priceError.classList.remove('success');
+        priceError.classList.remove('hidden');
+      }
+    }
+    document.getElementById('closePriceModal').addEventListener('click',closePriceModal);
+    document.getElementById('cancelPriceModal').addEventListener('click',closePriceModal);
+    document.getElementById('addPriceBtn').addEventListener('click',()=>openPriceForm());
+    document.getElementById('cancelPriceForm').addEventListener('click',()=>{
+      priceForm.classList.add('hidden');
+      state.editingPriceEffdate=null;
+      priceFormError.textContent='';
+    });
+    priceRows.addEventListener('click',async event=>{
+      const editButton=event.target.closest('[data-edit-price]');
+      if(editButton){
+        const price=pricesByDate.get(editButton.dataset.editPrice);
+        if(price)openPriceForm(price);
+        return;
+      }
+      const deleteButton=event.target.closest('[data-delete-price]');
+      if(!deleteButton)return;
+      const effdate=deleteButton.dataset.deletePrice;
+      if(!window.confirm(`Delete the price effective ${effdate}?`))return;
+      deleteButton.disabled=true;
+      try{
+        const response=await fetch(
+          `/api/products/${encodeURIComponent(state.priceProdcode)}/prices/${encodeURIComponent(effdate)}`,
+          {method:'DELETE'}
+        );
+        const data=await response.json().catch(()=>({}));
+        if(response.status===401){
+          window.location.href='/';
+          return;
+        }
+        if(!response.ok)throw new Error(data.message||'Failed to delete price.');
+        await loadPrices();
+        priceError.textContent=data.message||'Price deleted successfully.';
+        priceError.classList.add('success');
+        priceError.classList.remove('hidden');
+      }catch(error){
+        priceError.textContent=error.message;
+        priceError.classList.remove('success');
+        priceError.classList.remove('hidden');
+      }finally{
+        deleteButton.disabled=false;
+      }
+    });
+    priceForm.addEventListener('submit',async event=>{
+      event.preventDefault();
+      priceFormError.textContent='';
+      const saveButton=document.getElementById('savePriceBtn');
+      saveButton.disabled=true;
+      const editing=Boolean(state.editingPriceEffdate);
+      const url=editing
+        ? `/api/products/${encodeURIComponent(state.priceProdcode)}/prices/${encodeURIComponent(state.editingPriceEffdate)}`
+        : `/api/products/${encodeURIComponent(state.priceProdcode)}/prices`;
+      try{
+        const response=await fetch(url,{
+          method:editing?'PUT':'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({effdate:priceEffdateInput.value,unitprice:priceUnitInput.value})
+        });
+        const data=await response.json().catch(()=>({}));
+        if(response.status===401){
+          window.location.href='/';
+          return;
+        }
+        if(!response.ok)throw new Error(data.message||'Failed to save price.');
+        priceForm.classList.add('hidden');
+        state.editingPriceEffdate=null;
+        await loadPrices();
+        priceError.textContent=data.message||`Price ${editing?'updated':'added'} successfully.`;
+        priceError.classList.add('success');
+        priceError.classList.remove('hidden');
+      }catch(error){
+        priceFormError.textContent=error.message;
+      }finally{
+        saveButton.disabled=false;
+      }
+    });
+
     async function changeProductStatus(prodcode,restore,button){
       if(!restore&&!window.confirm(`Delete product ${prodcode}?`))return;
       button.disabled=true;
@@ -600,7 +830,6 @@
       saveButton.disabled=true;
       const creating=!state.editingProdcode;
       const payload={
-        prodcode:prodcodeInput.value.trim().toUpperCase(),
         description:productDescriptionInput.value.trim(),
         unit:productUnitInput.value
       };
@@ -620,7 +849,7 @@
         closeProductModal();
         state.page=1;
         await loadProducts();
-        errorBox.textContent=creating?'Product created successfully.':'Product updated successfully.';
+        errorBox.textContent=data.message||(creating?'Product created successfully.':'Product updated successfully.');
         errorBox.classList.add('success');
         errorBox.classList.remove('hidden');
       }catch(error){

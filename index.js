@@ -89,9 +89,10 @@ const ACTION_CODE_MAP = {
   can_add_product: ['CREATE_PRODUCT', 'can_add_product'],
   can_edit_product: ['EDIT_PRODUCT', 'can_edit_product'],
   can_delete_product: ['DELETE_PRODUCT', 'can_delete_product'],
+  can_read_price_history: ['VIEW_PRICING', 'MANAGE_PRICING', 'can_read_price_history'],
   can_add_price: ['MANAGE_PRICING', 'can_add_price'],
-  can_edit_price: ['VIEW_PRICING', 'can_edit_price'],
-  can_delete_price: ['can_delete_price'],
+  can_edit_price: ['MANAGE_PRICING', 'can_edit_price'],
+  can_delete_price: ['MANAGE_PRICING', 'can_delete_price'],
   can_add_job: ['can_add_job'],
   can_edit_job: ['can_edit_job'],
   can_delete_job: ['can_delete_job'],
@@ -411,6 +412,23 @@ function hasProductActionPermission(req, permissionKey) {
   );
 }
 
+function requireProductAction(permissionKey) {
+  return (req, res, next) => {
+    if (hasProductActionPermission(req, permissionKey)) return next();
+    return res.status(403).json({
+      message: `Access denied: You do not have '${permissionKey}' rights for the Product module.`
+    });
+  };
+}
+
+function requirePriceHistoryAccess(req, res, next) {
+  const permissions = ['can_read_price_history', 'can_add_price', 'can_edit_price', 'can_delete_price'];
+  if (permissions.some(permissionKey => hasProductActionPermission(req, permissionKey))) return next();
+  return res.status(403).json({
+    message: 'Access denied: You do not have price history rights for the Product module.'
+  });
+}
+
 app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_product'), async (req, res) => {
   try {
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
@@ -470,7 +488,14 @@ app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_produ
       },
       canCreate: hasProductActionPermission(req, 'can_add_product'),
       canEdit: hasProductActionPermission(req, 'can_edit_product'),
-      canDelete
+      canDelete,
+      canViewPrices: hasProductActionPermission(req, 'can_read_price_history')
+        || hasProductActionPermission(req, 'can_add_price')
+        || hasProductActionPermission(req, 'can_edit_price')
+        || hasProductActionPermission(req, 'can_delete_price'),
+      canAddPrice: hasProductActionPermission(req, 'can_add_price'),
+      canEditPrice: hasProductActionPermission(req, 'can_edit_price'),
+      canDeletePrice: hasProductActionPermission(req, 'can_delete_price')
     });
   } catch (err) {
     console.error('Product list error:', err);
@@ -478,39 +503,113 @@ app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_produ
   }
 });
 
-function validateProductPayload(payload) {
-  const prodcode = typeof payload?.prodcode === 'string' ? payload.prodcode.trim().toUpperCase() : '';
+function validateProductDetails(payload) {
   const description = typeof payload?.description === 'string' ? payload.description.trim() : '';
   const unit = typeof payload?.unit === 'string' ? payload.unit.trim().toLowerCase() : '';
 
-  if (!prodcode) return { error: 'Product code is required.' };
-  if (prodcode.length > 6) return { error: 'Product code must not exceed 6 characters.' };
   if (!description) return { error: 'Product description is required.' };
   if (description.length > 30) return { error: 'Product description must not exceed 30 characters.' };
   if (!['pc', 'ea', 'mtr', 'pkg', 'ltr'].includes(unit)) {
     return { error: 'Unit must be pc, ea, mtr, pkg, or ltr.' };
   }
 
-  return { value: { prodcode, description, unit } };
+  return { value: { description, unit } };
+}
+
+function validateProductPayload(payload) {
+  const prodcode = typeof payload?.prodcode === 'string' ? payload.prodcode.trim().toUpperCase() : '';
+  if (!prodcode) return { error: 'Product code is required.' };
+  if (prodcode.length > 6) return { error: 'Product code must not exceed 6 characters.' };
+
+  const details = validateProductDetails(payload);
+  if (details.error) return details;
+  return { value: { prodcode, ...details.value } };
+}
+
+async function generateProductCode() {
+  const { data, error } = await supabase
+    .from('product')
+    .select('prodcode')
+    .like('prodcode', 'PRD___');
+  if (error) throw error;
+
+  const usedCodes = new Set((data || []).map(product => String(product.prodcode).toUpperCase()));
+  let highestSequence = 0;
+  usedCodes.forEach(prodcode => {
+    const match = /^PRD(\d{3})$/.exec(prodcode);
+    if (match) highestSequence = Math.max(highestSequence, Number(match[1]));
+  });
+
+  for (let offset = 1; offset <= 999; offset++) {
+    const sequence = ((highestSequence + offset - 1) % 999) + 1;
+    const prodcode = `PRD${String(sequence).padStart(3, '0')}`;
+    if (!usedCodes.has(prodcode)) return prodcode;
+  }
+  return null;
+}
+
+function validatePricePayload(payload) {
+  const effdate = typeof payload?.effdate === 'string' ? payload.effdate.trim() : '';
+  const unitprice = typeof payload?.unitprice === 'string' || typeof payload?.unitprice === 'number'
+    ? String(payload.unitprice).trim()
+    : '';
+  const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(effdate);
+
+  if (!dateParts) return { error: 'Effective date must be a valid date in YYYY-MM-DD format.' };
+  const year = Number(dateParts[1]);
+  const date = new Date(`${effdate}T00:00:00.000Z`);
+  if (year < 1 || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== effdate) {
+    return { error: 'Effective date must be a valid date in YYYY-MM-DD format.' };
+  }
+  if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(unitprice) || Number(unitprice) <= 0) {
+    return { error: 'Unit price must be greater than zero and have no more than 2 decimal places.' };
+  }
+
+  return { value: { effdate, unitprice: Number(unitprice).toFixed(2) } };
+}
+
+function normalizeProductCode(value) {
+  const prodcode = String(value || '').trim().toUpperCase();
+  return prodcode && prodcode.length <= 6 ? prodcode : '';
+}
+
+async function findActiveProduct(prodcode) {
+  const { data, error } = await supabase
+    .from('product')
+    .select('prodcode')
+    .eq('prodcode', prodcode)
+    .eq('is_deleted', false)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
 }
 
 app.post('/api/products', requireAuth, checkPermission('Product', 'can_add_product'), async (req, res) => {
   try {
-    const validated = validateProductPayload(req.body);
+    const validated = validateProductDetails(req.body);
     if (validated.error) return res.status(400).json({ message: validated.error });
 
-    const { data, error } = await supabase
-      .from('product')
-      .insert({ ...validated.value, is_deleted: false })
-      .select('prodcode, description, unit, is_deleted, stamp')
-      .single();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const prodcode = await generateProductCode();
+      if (!prodcode) {
+        return res.status(409).json({ message: 'No automatic product codes are available.' });
+      }
+      const { data, error } = await supabase
+        .from('product')
+        .insert({ prodcode, ...validated.value, is_deleted: false })
+        .select('prodcode, description, unit, is_deleted, stamp')
+        .single();
 
-    if (error?.code === '23505') {
-      return res.status(409).json({ message: 'A product with this code already exists.' });
+      if (error?.code === '23505') continue;
+      if (error) throw error;
+
+      return res.status(201).json({
+        product: data,
+        message: `Product ${prodcode} created successfully.`
+      });
     }
-    if (error) throw error;
 
-    return res.status(201).json({ product: data, message: 'Product created successfully.' });
+    return res.status(409).json({ message: 'Could not generate a unique product code. Please try again.' });
   } catch (err) {
     console.error('Product create error:', err);
     return res.status(500).json({ message: 'Failed to create product.' });
@@ -649,6 +748,135 @@ app.patch('/api/products/:prodcode/restore', requireAuth, checkPermission('Produ
     return res.status(500).json({ message: 'Failed to restore product.' });
   }
 });
+
+app.get(
+  '/api/products/:prodcode/prices',
+  requireAuth,
+  checkPermission('Product', 'can_view_product'),
+  requirePriceHistoryAccess,
+  async (req, res) => {
+    try {
+      const prodcode = normalizeProductCode(req.params.prodcode);
+      if (!prodcode) return res.status(400).json({ message: 'Product code must be between 1 and 6 characters.' });
+      if (!await findActiveProduct(prodcode)) return res.status(404).json({ message: 'Product not found.' });
+
+      const { data, error } = await supabase
+        .from('pricehist')
+        .select('effdate, prodcode, unitprice')
+        .eq('prodcode', prodcode)
+        .eq('is_deleted', false)
+        .order('effdate', { ascending: false });
+      if (error) throw error;
+
+      return res.json({ prices: data || [] });
+    } catch (err) {
+      console.error('Price history list error:', err);
+      return res.status(500).json({ message: 'Failed to load price history.' });
+    }
+  }
+);
+
+app.post(
+  '/api/products/:prodcode/prices',
+  requireAuth,
+  checkPermission('Product', 'can_view_product'),
+  requireProductAction('can_add_price'),
+  async (req, res) => {
+    try {
+      const prodcode = normalizeProductCode(req.params.prodcode);
+      if (!prodcode) return res.status(400).json({ message: 'Product code must be between 1 and 6 characters.' });
+      if (!await findActiveProduct(prodcode)) return res.status(404).json({ message: 'Product not found.' });
+
+      const validated = validatePricePayload(req.body);
+      if (validated.error) return res.status(400).json({ message: validated.error });
+
+      const { data, error } = await supabase
+        .from('pricehist')
+        .insert({ prodcode, ...validated.value, is_deleted: false })
+        .select('effdate, prodcode, unitprice')
+        .single();
+      if (error?.code === '23505') {
+        return res.status(409).json({ message: 'A price already exists for this effective date.' });
+      }
+      if (error) throw error;
+
+      return res.status(201).json({ price: data, message: 'Price added successfully.' });
+    } catch (err) {
+      console.error('Price create error:', err);
+      return res.status(500).json({ message: 'Failed to add price.' });
+    }
+  }
+);
+
+app.put(
+  '/api/products/:prodcode/prices/:effdate',
+  requireAuth,
+  checkPermission('Product', 'can_view_product'),
+  requireProductAction('can_edit_price'),
+  async (req, res) => {
+    try {
+      const prodcode = normalizeProductCode(req.params.prodcode);
+      if (!prodcode) return res.status(400).json({ message: 'Product code must be between 1 and 6 characters.' });
+      const originalDate = validatePricePayload({ effdate: req.params.effdate, unitprice: '1' });
+      if (originalDate.error) return res.status(400).json({ message: originalDate.error });
+      if (!await findActiveProduct(prodcode)) return res.status(404).json({ message: 'Product not found.' });
+
+      const validated = validatePricePayload(req.body);
+      if (validated.error) return res.status(400).json({ message: validated.error });
+
+      const { data, error } = await supabase
+        .from('pricehist')
+        .update(validated.value)
+        .eq('prodcode', prodcode)
+        .eq('effdate', originalDate.value.effdate)
+        .eq('is_deleted', false)
+        .select('effdate, prodcode, unitprice')
+        .maybeSingle();
+      if (error?.code === '23505') {
+        return res.status(409).json({ message: 'A price already exists for this effective date.' });
+      }
+      if (error) throw error;
+      if (!data) return res.status(404).json({ message: 'Price history entry not found.' });
+
+      return res.json({ price: data, message: 'Price updated successfully.' });
+    } catch (err) {
+      console.error('Price update error:', err);
+      return res.status(500).json({ message: 'Failed to update price.' });
+    }
+  }
+);
+
+app.delete(
+  '/api/products/:prodcode/prices/:effdate',
+  requireAuth,
+  checkPermission('Product', 'can_view_product'),
+  requireProductAction('can_delete_price'),
+  async (req, res) => {
+    try {
+      const prodcode = normalizeProductCode(req.params.prodcode);
+      if (!prodcode) return res.status(400).json({ message: 'Product code must be between 1 and 6 characters.' });
+      const validatedDate = validatePricePayload({ effdate: req.params.effdate, unitprice: '1' });
+      if (validatedDate.error) return res.status(400).json({ message: validatedDate.error });
+      if (!await findActiveProduct(prodcode)) return res.status(404).json({ message: 'Product not found.' });
+
+      const { data, error } = await supabase
+        .from('pricehist')
+        .update({ is_deleted: true })
+        .eq('prodcode', prodcode)
+        .eq('effdate', validatedDate.value.effdate)
+        .eq('is_deleted', false)
+        .select('effdate, prodcode, unitprice')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ message: 'Price history entry not found.' });
+
+      return res.json({ price: data, message: 'Price deleted successfully.' });
+    } catch (err) {
+      console.error('Price soft delete error:', err);
+      return res.status(500).json({ message: 'Failed to delete price.' });
+    }
+  }
+);
 
 app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_customer'), async (req, res) => {
   try {
