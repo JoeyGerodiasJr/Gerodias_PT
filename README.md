@@ -13,7 +13,7 @@
 
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/611f8d39-050f-446b-bf32-fdaf191d3ea2" alt="Hope, Inc. ERP — Module Walkthrough" width="100%" />
+ <img width="1919" height="945" alt="hope-inc-tour" src="https://github.com/user-attachments/assets/367b0e6e-7dee-4b11-9e5f-bed5e7daad3c" width="100%" />
 </p>
 
 ## 📑 Table of Contents
