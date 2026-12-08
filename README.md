@@ -13,7 +13,7 @@
 
 
 <p align="center">
- <img width="1919" height="945" alt="hope-inc-tour" src="https://github.com/user-attachments/assets/367b0e6e-7dee-4b11-9e5f-bed5e7daad3c" width="100%" />
+ <img width="280px" height="945" alt="hope-inc-tour" src="https://github.com/user-attachments/assets/367b0e6e-7dee-4b11-9e5f-bed5e7daad3c" width="100%" />
 </p>
 
 ## 📑 Table of Contents
