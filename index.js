@@ -54,8 +54,8 @@ app.use(cookieSession({
   }
 }));
 
-app.get('/customers.html', requireAuth, (req, res) =>
-  res.sendFile(path.join(__dirname, 'public', 'customers.html'))
+app.get('/customers.html', requireAuth, checkPermission('Customer', 'can_view_customer'), (req, res) =>
+  res.redirect(308, '/customers')
 );
 app.get('/products.html', requireAuth, (req, res) =>
   res.redirect(308, '/products')
@@ -415,6 +415,9 @@ app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_produ
   try {
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
     const unit = typeof req.query.unit === 'string' ? req.query.unit.trim().toLowerCase() : '';
+    const requestedStatus = typeof req.query.status === 'string' ? req.query.status.trim().toLowerCase() : 'active';
+    const status = ['active', 'inactive', 'all'].includes(requestedStatus) ? requestedStatus : 'active';
+    const canDelete = hasProductActionPermission(req, 'can_delete_product');
     const sort = typeof req.query.sort === 'string' ? req.query.sort : 'description';
     const direction = String(req.query.direction || 'asc').toLowerCase() === 'desc' ? 'desc' : 'asc';
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
@@ -424,8 +427,10 @@ app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_produ
 
     let query = supabase
       .from('product')
-      .select('prodcode, description, unit, is_deleted, stamp', { count: 'exact' })
-      .eq('is_deleted', false);
+      .select('prodcode, description, unit, is_deleted, stamp', { count: 'exact' });
+
+    if (!canDelete || status === 'active') query = query.eq('is_deleted', false);
+    if (canDelete && status === 'inactive') query = query.eq('is_deleted', true);
 
     if (['pc', 'ea', 'mtr', 'pkg', 'ltr'].includes(unit)) {
       query = query.eq('unit', unit);
@@ -450,6 +455,10 @@ app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_produ
 
     res.json({
       products: (data || []).map(product => {
+        if (canDelete) {
+          const { stamp, ...productWithStatus } = product;
+          return productWithStatus;
+        }
         const { is_deleted, stamp, ...activeProduct } = product;
         return activeProduct;
       }),
@@ -460,7 +469,8 @@ app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_produ
         totalPages: Math.max(1, Math.ceil((count || 0) / pageSize))
       },
       canCreate: hasProductActionPermission(req, 'can_add_product'),
-      canEdit: hasProductActionPermission(req, 'can_edit_product')
+      canEdit: hasProductActionPermission(req, 'can_edit_product'),
+      canDelete
     });
   } catch (err) {
     console.error('Product list error:', err);
@@ -542,7 +552,105 @@ app.put('/api/products/:prodcode', requireAuth, checkPermission('Product', 'can_
   }
 });
 
-app.get('/api/customers', requireAuth, async (req, res) => {
+app.delete('/api/products/:prodcode', requireAuth, checkPermission('Product', 'can_delete_product'), async (req, res) => {
+  try {
+    const prodcode = String(req.params.prodcode || '').trim().toUpperCase();
+    if (!prodcode || prodcode.length > 6) {
+      return res.status(400).json({ message: 'Product code must be between 1 and 6 characters.' });
+    }
+
+    const { data: existing, error: existingError } = await supabase
+      .from('product')
+      .select('prodcode, is_deleted')
+      .eq('prodcode', prodcode)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Product not found.' });
+    if (existing.is_deleted) {
+      return res.status(409).json({ message: 'Product is already inactive.' });
+    }
+
+    const relatedRecords = [
+      { table: 'salesdetail', label: 'active sales detail record' },
+      { table: 'pricehist', label: 'active price history record' }
+    ];
+    const blockers = [];
+    for (const relatedRecord of relatedRecords) {
+      const { count, error } = await supabase
+        .from(relatedRecord.table)
+        .select('prodcode', { count: 'exact', head: true })
+        .eq('prodcode', prodcode)
+        .eq('is_deleted', false);
+      if (error) throw error;
+      if ((count || 0) > 0) {
+        blockers.push(`${count} ${relatedRecord.label}${count === 1 ? '' : 's'}`);
+      }
+    }
+
+    if (blockers.length) {
+      return res.status(409).json({
+        message: `Cannot delete this product because ${blockers.join(' and ')} still exist.`
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('product')
+      .update({ is_deleted: true })
+      .eq('prodcode', prodcode)
+      .eq('is_deleted', false)
+      .select('prodcode, description, unit, is_deleted')
+      .single();
+    if (error) {
+      if (error.message && error.message.toLowerCase().includes('active related record')) {
+        return res.status(409).json({
+          message: 'Cannot delete this product because active sales details or price history records still exist.'
+        });
+      }
+      throw error;
+    }
+
+    return res.json({ product: data, message: 'Product deleted successfully.' });
+  } catch (err) {
+    console.error('Product soft delete error:', err);
+    return res.status(500).json({ message: 'Failed to delete product.' });
+  }
+});
+
+app.patch('/api/products/:prodcode/restore', requireAuth, checkPermission('Product', 'can_delete_product'), async (req, res) => {
+  try {
+    const prodcode = String(req.params.prodcode || '').trim().toUpperCase();
+    if (!prodcode || prodcode.length > 6) {
+      return res.status(400).json({ message: 'Product code must be between 1 and 6 characters.' });
+    }
+
+    const { data: existing, error: existingError } = await supabase
+      .from('product')
+      .select('prodcode, is_deleted')
+      .eq('prodcode', prodcode)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Product not found.' });
+    if (!existing.is_deleted) {
+      return res.status(409).json({ message: 'Product is already active.' });
+    }
+
+    const { data, error } = await supabase
+      .from('product')
+      .update({ is_deleted: false })
+      .eq('prodcode', prodcode)
+      .eq('is_deleted', true)
+      .select('prodcode, description, unit, is_deleted')
+      .single();
+    if (error) throw error;
+
+    return res.json({ product: data, message: 'Product restored successfully.' });
+  } catch (err) {
+    console.error('Product restore error:', err);
+    return res.status(500).json({ message: 'Failed to restore product.' });
+  }
+});
+
+app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_customer'), async (req, res) => {
   try {
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
     const payterm = typeof req.query.payterm === 'string' ? req.query.payterm.trim().toUpperCase() : '';
@@ -694,7 +802,7 @@ async function getNextCustomerId() {
   return null;
 }
 
-app.get('/api/customers/:custno', requireAuth, async (req, res) => {
+app.get('/api/customers/:custno', requireAuth, checkPermission('Customer', 'can_view_customer'), async (req, res) => {
   try {
     const custno = String(req.params.custno || '').trim().toUpperCase();
     const { data, error } = await supabase
@@ -985,7 +1093,7 @@ app.get('/', (req, res) => res.sendFile(path.join(__dirname, "public", "splashin
 app.get('/splashindex', (req, res) => res.sendFile(path.join(__dirname, "public", "splashindex.html")));
 app.get('/dashboard', requireAuth, (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));
 app.get('/users', requireAuth, requireUserManagementAccess, (req, res) => res.sendFile(path.join(__dirname, 'public', 'users.html')));
-app.get('/customers', requireAuth, (req, res) =>
+app.get('/customers', requireAuth, checkPermission('Customer', 'can_view_customer'), (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'customers.html'))
 );
 

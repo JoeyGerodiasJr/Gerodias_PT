@@ -181,12 +181,11 @@ assertTest(
   'SMK-010',
   'Customer List Page and Authenticated Routes',
   fs.existsSync(customersHtmlPath)
-    && indexContent.includes("app.get('/customers', requireAuth,")
-    && indexContent.includes("app.get('/api/customers', requireAuth,")
-    && indexContent.includes("app.get('/api/customers/:custno', requireAuth,")
-    && !indexContent.includes("app.get('/customers', requireAuth, checkPermission('Customer', 'can_view_customer')")
+    && indexContent.includes("app.get('/customers', requireAuth, checkPermission('Customer', 'can_view_customer')")
+    && indexContent.includes("app.get('/api/customers', requireAuth, checkPermission('Customer', 'can_view_customer')")
+    && indexContent.includes("app.get('/api/customers/:custno', requireAuth, checkPermission('Customer', 'can_view_customer')")
     && customersContent.includes("fetch('/api/customers?'"),
-  'Customer list and detail routes should require authentication but not a Customer View right'
+  'Customer page, list, and detail routes should require the Customer View right'
 );
 
 // 12. Customer list search, payterm filter, sorting, pagination, and active-only response.
@@ -228,16 +227,18 @@ assertTest(
 
 assertTest(
   'SMK-014',
-  'Customer Viewing Is Default; Module Toggle Controls Actions',
+  'Customer Viewing Matches Product Access',
   Boolean(rightsSchemaMatch)
     && !/key:\s*'can_view_[^']+'/.test(rightsSchemaContent)
     && usersContent.includes("enabled: isEnabled")
     && indexContent.includes('can_read: isEnabled')
     && !indexContent.includes('enabled: isEnabled')
-    && indexContent.includes('const customerModuleEnabled = customerRights?.enabled === true || customerRights?.can_read === true')
+    && indexContent.includes("checkPermission('Customer', 'can_view_customer')")
+    && indexContent.includes("app.get('/products', requireAuth, checkPermission('Product', 'can_view_product')")
     && indexContent.includes("checkPermission('Customer', 'can_delete_customer')")
-    && dashboardContent.includes('<a id="customerNavItem" href="/customers" class="nav-item">'),
-  'Customer visibility should be default while Customer Management gates its selected actions'
+    && dashboardContent.includes('<a id="customerNavItem" href="/customers" class="nav-item">')
+    && !dashboardContent.includes('data-customer-access'),
+  'Customer links should remain visible while page and data access are guarded like Products'
 );
 
 assertTest(
@@ -484,15 +485,43 @@ assertTest(
 );
 
 assertTest(
+  'SMK-030',
+  'Product Soft Delete and Restore',
+  indexContent.includes("app.delete('/api/products/:prodcode', requireAuth, checkPermission('Product', 'can_delete_product')")
+    && indexContent.includes("app.patch('/api/products/:prodcode/restore', requireAuth, checkPermission('Product', 'can_delete_product')")
+    && indexContent.includes("table: 'salesdetail'")
+    && indexContent.includes("table: 'pricehist'")
+    && indexContent.includes(".update({ is_deleted: true })")
+    && indexContent.includes(".update({ is_deleted: false })")
+    && indexContent.includes("canDelete")
+    && productsContent.includes('data-delete-product')
+    && productsContent.includes('data-restore-product')
+    && productsContent.includes('statusFilterWrap')
+    && indexContent.includes('Cannot delete this product'),
+  'Product delete/restore permission checks, active-child blockers, or status controls are missing'
+);
+
+assertTest(
   'SMK-029',
   'Product Sidebar Matches Workspace Navigation',
   productsContent.includes('Business Workspace')
     && productsContent.includes('placeholder="Search database..."')
     && productsContent.includes('class="nav-item active" aria-current="page"')
-    && productsContent.includes('.nav-section-title.role-hidden { display:none !important; }')
+    && /\.nav-section-title\.role-hidden\s*\{\s*display:none !important;\s*\}/.test(productsContent)
     && productsContent.includes('.user-name { overflow:hidden; color:#fff; font-size:13px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }')
     && productsContent.includes('.user-role { color:var(--blue); font-size:11px; }'),
   'Product sidebar branding, search, active destination, or compact user profile differs from the reference'
+);
+
+assertTest(
+  'SMK-032',
+  'Hope Logo Used for Sidebar Branding and Favicon',
+  fs.existsSync(path.join(ROOT_DIR, 'public', 'hope-logo.png'))
+    && [customersContent, productsContent, dashboardContent, usersContent]
+      .every(content => content.includes('<img class="brand-logo-box" src="/hope-logo.png" width="42" height="42" alt="" aria-hidden="true">'))
+    && [customersContent, productsContent, dashboardContent, usersContent, splashContent]
+      .every(content => content.includes('<link rel="icon" type="image/png" href="/hope-logo.png">')),
+  'The Hope logo should be used by every sidebar and as the favicon on all pages'
 );
 
 console.log('\n------------------------------------------------------');

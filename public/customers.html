@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hope, Inc. - Customers</title>
+  <link rel="icon" type="image/png" href="/hope-logo.png">
   <style>
     :root {
       --midnight: #02070a;
@@ -263,7 +264,7 @@
   <sidebar>
     <div class="sidebar-top">
       <div class="sidebar-brand">
-        <div class="brand-logo-box">H</div>
+        <img class="brand-logo-box" src="/hope-logo.png" width="42" height="42" alt="" aria-hidden="true">
         <div class="brand-text-wrap">
           <div class="brand-title">Hope, Inc.</div>
           <div class="brand-subtitle">Business Workspace</div>
@@ -697,13 +698,22 @@
         loadCustomers();
       }, 250);
     });
-    paytermFilter.addEventListener('change', () => { state.page = 1; loadCustomers(); });
-    statusFilter.addEventListener('change', () => { state.page = 1; loadCustomers(); });
+    paytermFilter.addEventListener('change', () => {
+      state.page = 1;
+      loadCustomers();
+    });
+    statusFilter.addEventListener('change', () => {
+      state.page = 1;
+      loadCustomers();
+    });
     document.querySelectorAll('[data-sort]').forEach(button => {
       button.addEventListener('click', () => {
         const column = button.dataset.sort;
         if (state.sort === column) state.direction = state.direction === 'asc' ? 'desc' : 'asc';
-        else { state.sort = column; state.direction = 'asc'; }
+        else {
+          state.sort = column;
+          state.direction = 'asc';
+        }
         state.page = 1;
         document.querySelectorAll('[data-sort-icon]').forEach(icon => icon.textContent = '');
         document.querySelector(`[data-sort-icon="${column}"]`).textContent =

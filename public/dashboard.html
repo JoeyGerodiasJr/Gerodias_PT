@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hope, Inc. — Business Dashboard</title>
+    <link rel="icon" type="image/png" href="/hope-logo.png">
     <style>
         :root {
             /* Palette from the splash page */
@@ -814,7 +815,7 @@
     <sidebar>
         <div class="sidebar-top">
             <div class="sidebar-brand">
-                <div class="brand-logo-box">H</div>
+                <img class="brand-logo-box" src="/hope-logo.png" width="42" height="42" alt="" aria-hidden="true">
                 <div class="brand-text-wrap">
                     <div class="brand-title">Hope, Inc.</div>
                     <div class="brand-subtitle">Business Workspace</div>
@@ -946,7 +947,7 @@
                     <p class="subtitle">Quick access to manage records, inventory, and company personnel.</p>
                     
                     <div class="modules-grid-cards">
-                        <a href="customers.html" class="module-tile">
+                        <a href="/customers" class="module-tile">
                             <div class="module-tile-header">
                                 <div class="module-tile-icon">👥</div>
                                 <span style="color: var(--primary-green); font-weight: bold;">→</span>
@@ -1213,7 +1214,10 @@
           current = { title: el, items: [] };
           groups.push(current);
         } else if (el.classList.contains('nav-item')) {
-          if (!current) { current = { title: null, items: [] }; groups.push(current); }
+          if (!current) {
+            current = { title: null, items: [] };
+            groups.push(current);
+          }
           const file = (el.getAttribute('href') || '').split('/').pop().replace('.html', '').toLowerCase();
           const labelEl = el.querySelector('.nav-label');
           const label = (labelEl ? labelEl.textContent : '').toLowerCase();

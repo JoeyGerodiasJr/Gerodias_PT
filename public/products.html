@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hope, Inc. - Products</title>
+  <link rel="icon" type="image/png" href="/hope-logo.png">
   <style>
     :root { --midnight:#02070a; --navy:#011626; --blue:#0297de; --orange:#fc734d; --text:#f5f8fb; --muted:rgba(255,255,255,.68); --border:rgba(2,151,222,.24); }
     * { box-sizing:border-box; }
@@ -128,20 +129,57 @@
       transition:opacity .25s ease; 
     }
 
-    .sidebar-search input::placeholder { 
-      color:rgba(255,255,255,.45); 
+    .sidebar-search input::placeholder {
+      color:rgba(255,255,255,.45);
     }
 
-    sidebar:hover .sidebar-search input,sidebar:focus-within .sidebar-search input { 
-      opacity:1; 
+    sidebar:hover .sidebar-search input,sidebar:focus-within .sidebar-search input {
+      opacity:1;
     }
-    .nav-menu { display:flex; min-height:0; overflow:hidden auto; flex-direction:column; gap:6px; scrollbar-width:none; }
-    .nav-section-title { padding:12px 10px 4px; color:rgba(255,255,255,.4); font-size:11px; letter-spacing:1px; text-transform:uppercase; opacity:0; }
-    sidebar:hover .nav-section-title,sidebar:focus-within .nav-section-title { opacity:1; }
-    .nav-item { display:flex; align-items:center; gap:14px; padding:11px 10px; border-radius:10px; border-left:3px solid transparent; color:rgba(255,255,255,.75); font-size:14px; font-weight:500; text-decoration:none; }
-    .nav-item.role-hidden { display:none !important; }
-    .nav-section-title.role-hidden { display:none !important; }
-    .search-hidden { display:none !important; }
+    .nav-menu {
+      display:flex;
+      min-height:0; overflow:hidden auto;
+      flex-direction:column; gap:6px;
+      scrollbar-width:none;
+    }
+    .nav-section-title {
+      padding:12px 10px 4px;
+      color:rgba(255,255,255,.4);
+      font-size:11px;
+      letter-spacing:1px;
+      text-transform:uppercase;
+      opacity:0;
+    }
+
+    sidebar:hover .nav-section-title,sidebar:focus-within .nav-section-title {
+      opacity:1;
+    }
+
+    .nav-item {
+      display:flex;
+      align-items:center;
+      gap:14px;
+      padding:11px 10px;
+      border-radius:10px;
+      border-left:3px solid transparent;
+      color:rgba(255,255,255,.75);
+      font-size:14px;
+      font-weight:500;
+      text-decoration:none;
+    }
+
+    .nav-item.role-hidden {
+      display:none !important;
+    }
+
+    .nav-section-title.role-hidden {
+      display:none !important;
+    }
+
+    .search-hidden {
+      display:none !important;
+    }
+
     .nav-item.nav-item-disabled { cursor:not-allowed; opacity:.48; pointer-events:none; }
     .nav-item:hover,.nav-item.active { background:rgba(2,151,222,.16); color:#fff; }
     .nav-item.active { border-left-color:var(--orange); }
@@ -183,6 +221,7 @@
     tbody tr:hover { background:rgba(2,151,222,.055); }
     .unit { display:inline-flex; border-radius:999px; padding:4px 9px; font-size:12px; font-weight:700; background:rgba(2,151,222,.15); color:#8bd0f7; }
     .status { display:inline-flex; border-radius:999px; padding:4px 9px; font-size:12px; font-weight:700; background:rgba(46,204,113,.13); color:#82dfa7; }
+    .status.inactive { background:rgba(252,115,77,.13); color:#ffad98; }
     .empty { padding:48px 18px; text-align:center; color:var(--muted); }
     .error { margin:18px; padding:14px; border:1px solid rgba(252,115,77,.45); border-radius:9px; background:rgba(252,115,77,.1); }
     .error.success { border-color:rgba(46,204,113,.38); background:rgba(46,204,113,.1); color:#82dfa7; }
@@ -194,10 +233,12 @@
     .page-controls { display:flex; gap:6px; }
     .page-controls button { min-width:38px; height:38px; border:1px solid var(--border); border-radius:9px; background:rgba(2,151,222,.12); color:var(--text); cursor:pointer; }
     .page-controls button.active { background:rgba(2,151,222,.28); }
-    .btn { border:1px solid var(--border); border-radius:9px; color:var(--text); background:rgba(2,151,222,.12); padding:10px 14px; cursor:pointer; }
+    .btn { border:1px solid var(--border); border-radius:9px; color:var(--text); background:rgba(46,204,113,.16); padding:10px 14px; cursor:pointer; }
     .btn:hover { background:rgba(2,151,222,.22); }
     .btn:disabled { cursor:wait; opacity:.6; }
     .btn-primary { background:rgba(46,204,113,.16); border-color:rgba(46,204,113,.35); }
+    .btn-danger { background:rgba(252,115,77,.12); border-color:rgba(252,115,77,.35); color:#ffad98; }
+    .btn-restored { background:rgba(46,204,113,.16); border-color:rgba(46,204,113,.35); color:#82dfa7; }
     .btn-small { padding:7px 10px; font-size:12px; }
     .row-actions { display:flex; gap:8px; }
     .modal-backdrop { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72); }
@@ -217,7 +258,7 @@
     <sidebar>
     <div class="sidebar-top">
       <div class="sidebar-brand">
-        <div class="brand-logo-box">H</div>
+        <img class="brand-logo-box" src="/hope-logo.png" width="42" height="42" alt="" aria-hidden="true">
         <div class="brand-text-wrap">
           <div class="brand-title">Hope, Inc.</div>
           <div class="brand-subtitle">Business Workspace</div>
@@ -283,6 +324,7 @@
         <div class="toolbar">
           <label>Search<input id="searchInput" type="search" placeholder="Search by code or description" autocomplete="off"></label>
           <label>Unit<select id="unitFilter"><option value="">All units</option><option value="pc">pc</option><option value="ea">ea</option><option value="mtr">mtr</option><option value="pkg">pkg</option><option value="ltr">ltr</option></select></label>
+          <label id="statusFilterWrap" class="hidden">Status<select id="statusFilter"><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All</option></select></label>
           <div aria-hidden="true"></div>
         </div>
         <div id="errorBox" class="error hidden" role="alert"></div>
@@ -335,9 +377,11 @@
   </div>
 
   <script>
-    const state={page:1,pageSize:10,sort:'description',direction:'asc',canCreate:false,canEdit:false,editingProdcode:null};
+    const state={page:1,pageSize:10,sort:'description',direction:'asc',canCreate:false,canEdit:false,canDelete:false,editingProdcode:null};
     const searchInput=document.getElementById('searchInput');
     const unitFilter=document.getElementById('unitFilter');
+    const statusFilter=document.getElementById('statusFilter');
+    const statusFilterWrap=document.getElementById('statusFilterWrap');
     const rows=document.getElementById('productRows');
     const errorBox=document.getElementById('errorBox');
     const productModal=document.getElementById('productModal');
@@ -348,13 +392,26 @@
     const productUnitInput=document.getElementById('productUnitInput');
     const productsByCode=new Map();
     let searchTimer;
-    function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));}
-    function renderPageNumbers(totalPages){
-      const controls=document.getElementById('pageControls');
-      if(totalPages<=1){controls.innerHTML='';return;}
-      let html='';
-      for(let page=1;page<=totalPages;page++) html+=`<button type="button" data-page="${page}" class="${page===state.page?'active':''}" ${page===state.page?'aria-current="page"':''}>${page}</button>`;
-      controls.innerHTML=html;
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[character]));
+    }
+    function renderPageNumbers(totalPages) {
+      const controls = document.getElementById('pageControls');
+      if (totalPages <= 1) {
+        controls.innerHTML = '';
+        return;
+      }
+      let html = '';
+      for (let page = 1; page <= totalPages; page++) {
+        html += `<button type="button" data-page="${page}" class="${page === state.page ? 'active' : ''}" ${page === state.page ? 'aria-current="page"' : ''}>${page}</button>`;
+      }
+      controls.innerHTML = html;
     }
     async function loadCurrentUserProfile() {
       try {
@@ -399,23 +456,63 @@
     }
     async function loadProducts(){
       errorBox.classList.add('hidden');
+      errorBox.classList.remove('success');
       rows.innerHTML='<tr><td colspan="5" class="empty">Loading products...</td></tr>';
-      const params=new URLSearchParams({search:searchInput.value.trim(),unit:unitFilter.value,sort:state.sort,direction:state.direction,page:String(state.page),pageSize:String(state.pageSize)});
+      const params = new URLSearchParams({
+        search: searchInput.value.trim(),
+        unit: unitFilter.value,
+        status: statusFilter.value,
+        sort: state.sort,
+        direction: state.direction,
+        page: String(state.page),
+        pageSize: String(state.pageSize)
+      });
       try{
         const response=await fetch('/api/products?'+params.toString());
         const data=await response.json().catch(()=>({}));
-        if(response.status===401){window.location.href='/';return;}
-        if(response.status===403){state.canCreate=false;state.canEdit=false;document.getElementById('addProductBtn').classList.add('hidden');errorBox.textContent=data.message||'You do not have permission to view products.';errorBox.classList.remove('hidden');rows.innerHTML='';document.getElementById('pageSummary').textContent='Product access denied.';document.getElementById('pageControls').innerHTML='';return;}
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (response.status === 403) {
+          state.canCreate = false;
+          state.canEdit = false;
+          state.canDelete = false;
+          statusFilterWrap.classList.add('hidden');
+          document.getElementById('addProductBtn').classList.add('hidden');
+          errorBox.textContent = data.message || 'You do not have permission to view products.';
+          errorBox.classList.remove('hidden');
+          rows.innerHTML = '';
+          document.getElementById('pageSummary').textContent = 'Product access denied.';
+          document.getElementById('pageControls').innerHTML = '';
+          return;
+        }
         if(!response.ok)throw new Error(data.message||'Failed to load products.');
         state.canCreate=data.canCreate===true;
         state.canEdit=data.canEdit===true;
+        state.canDelete=data.canDelete===true;
+        statusFilterWrap.classList.toggle('hidden',!state.canDelete);
         document.getElementById('addProductBtn').classList.toggle('hidden',!state.canCreate);
         productsByCode.clear();
-        if(!data.products.length){rows.innerHTML='<tr><td colspan="5" class="empty">No products found.</td></tr>';}else{
-          rows.innerHTML=data.products.map(product=>{
-            productsByCode.set(product.prodcode,product);
-            const actions=state.canEdit?`<button class="btn btn-small" type="button" data-edit-product="${escapeHtml(product.prodcode)}" aria-label="Edit ${escapeHtml(product.prodcode)}">Edit</button>`:'';
-            return `<tr><td><strong>${escapeHtml(product.prodcode)}</strong></td><td>${escapeHtml(product.description)}</td><td><span class="unit">${escapeHtml(product.unit)}</span></td><td><span class="status">Active</span></td><td><div class="row-actions">${actions}</div></td></tr>`;
+        if (!data.products.length) {
+          rows.innerHTML = '<tr><td colspan="5" class="empty">No products found.</td></tr>';
+        } else {
+          rows.innerHTML = data.products.map(product => {
+            productsByCode.set(product.prodcode, product);
+            const actions = [
+              state.canEdit && !product.is_deleted
+                ? `<button class="btn btn-small" type="button" data-edit-product="${escapeHtml(product.prodcode)}" aria-label="Edit ${escapeHtml(product.prodcode)}">Edit</button>`
+                : '',
+              state.canDelete
+                ? (product.is_deleted
+                  ? `<button class="btn btn-small btn-restored" type="button" data-restore-product="${escapeHtml(product.prodcode)}">Restore</button>`
+                  : `<button class="btn btn-small btn-danger" type="button" data-delete-product="${escapeHtml(product.prodcode)}">Delete</button>`)
+                : ''
+            ].join('');
+            const status = product.is_deleted
+              ? '<span class="status inactive">Inactive</span>'
+              : '<span class="status">Active</span>';
+            return `<tr><td><strong>${escapeHtml(product.prodcode)}</strong></td><td>${escapeHtml(product.description)}</td><td><span class="unit">${escapeHtml(product.unit)}</span></td><td>${status}</td><td><div class="row-actions">${actions}</div></td></tr>`;
           }).join('');
         }
         const pagination=data.pagination;
@@ -423,7 +520,13 @@
         const last=Math.min(pagination.page*pagination.pageSize,pagination.total);
         document.getElementById('pageSummary').textContent=`Showing ${first}-${last} of ${pagination.total} products`;
         renderPageNumbers(pagination.totalPages);
-      }catch(error){errorBox.textContent=error.message;errorBox.classList.remove('hidden');rows.innerHTML='';document.getElementById('pageSummary').textContent='Products could not be loaded.';document.getElementById('pageControls').innerHTML='';}
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove('hidden');
+        rows.innerHTML = '';
+        document.getElementById('pageSummary').textContent = 'Products could not be loaded.';
+        document.getElementById('pageControls').innerHTML = '';
+      }
     }
     function openProductModal(product=null){
       productForm.reset();
@@ -448,10 +551,48 @@
     document.getElementById('cancelProductModal').addEventListener('click',closeProductModal);
     rows.addEventListener('click',event=>{
       const editButton=event.target.closest('[data-edit-product]');
-      if(!editButton)return;
-      const product=productsByCode.get(editButton.dataset.editProduct);
-      if(product)openProductModal(product);
+      if(editButton){
+        const product=productsByCode.get(editButton.dataset.editProduct);
+        if(product)openProductModal(product);
+        return;
+      }
+      const deleteButton=event.target.closest('[data-delete-product]');
+      if(deleteButton){
+        changeProductStatus(deleteButton.dataset.deleteProduct,false,deleteButton);
+        return;
+      }
+      const restoreButton=event.target.closest('[data-restore-product]');
+      if(restoreButton)changeProductStatus(restoreButton.dataset.restoreProduct,true,restoreButton);
     });
+    async function changeProductStatus(prodcode,restore,button){
+      if(!restore&&!window.confirm(`Delete product ${prodcode}?`))return;
+      button.disabled=true;
+      try{
+        const response=await fetch(
+          `/api/products/${encodeURIComponent(prodcode)}${restore?'/restore':''}`,
+          {method:restore?'PATCH':'DELETE'}
+        );
+        const data=await response.json().catch(()=>({}));
+        if(response.status===401){
+          window.location.href='/';
+          return;
+        }
+        if(!response.ok)throw new Error(data.message||`Failed to ${restore?'restore':'delete'} product.`);
+        state.page=1;
+        await loadProducts();
+        if(errorBox.classList.contains('hidden')){
+          errorBox.textContent=data.message||`Product ${restore?'restored':'deleted'} successfully.`;
+          errorBox.classList.add('success');
+          errorBox.classList.remove('hidden');
+        }
+      }catch(error){
+        errorBox.textContent=error.message;
+        errorBox.classList.remove('success');
+        errorBox.classList.remove('hidden');
+      }finally{
+        button.disabled=false;
+      }
+    }
     productForm.addEventListener('submit',async event=>{
       event.preventDefault();
       productFormError.textContent='';
@@ -471,7 +612,10 @@
           body:JSON.stringify(payload)
         });
         const data=await response.json().catch(()=>({}));
-        if(response.status===401){window.location.href='/';return;}
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
         if(!response.ok)throw new Error(data.message||'Failed to save product.');
         closeProductModal();
         state.page=1;
@@ -486,12 +630,62 @@
         saveButton.disabled=false;
       }
     });
-    searchInput.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.page=1;loadProducts();},250);});
-    unitFilter.addEventListener('change',()=>{state.page=1;loadProducts();});
-    document.querySelectorAll('[data-sort]').forEach(button=>button.addEventListener('click',()=>{const column=button.dataset.sort;if(state.sort===column)state.direction=state.direction==='asc'? 'desc':'asc';else{state.sort=column;state.direction='asc';}state.page=1;document.querySelectorAll('[data-sort-icon]').forEach(icon=>icon.textContent='');document.querySelector(`[data-sort-icon="${column}"]`).textContent=state.direction==='asc'?'\u25B2':'\u25BC';loadProducts();}));
-    document.getElementById('pageControls').addEventListener('click',event=>{const button=event.target.closest('[data-page]');if(!button)return;state.page=Number(button.dataset.page);loadProducts();});
-    document.getElementById('pageSizeSelect').addEventListener('change',event=>{state.pageSize=Math.min(20,Math.max(5,Number(event.target.value)||10));state.page=1;loadProducts();});
-    document.getElementById('logoutBtn').addEventListener('click',async()=>{const button=document.getElementById('logoutBtn');button.disabled=true;try{const response=await fetch('/api/auth/logout',{method:'POST'});if(!response.ok)throw new Error('Could not log out.');window.location.href='/?logout=1';}catch(error){alert(error.message||'Could not log out.');button.disabled=false;}});
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        state.page = 1;
+        loadProducts();
+      }, 250);
+    });
+    unitFilter.addEventListener('change', () => {
+      state.page = 1;
+      loadProducts();
+    });
+    statusFilter.addEventListener('change', () => {
+      state.page = 1;
+      loadProducts();
+    });
+    document.querySelectorAll('[data-sort]').forEach(button => {
+      button.addEventListener('click', () => {
+        const column = button.dataset.sort;
+        if (state.sort === column) {
+          state.direction = state.direction === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sort = column;
+          state.direction = 'asc';
+        }
+        state.page = 1;
+        document.querySelectorAll('[data-sort-icon]').forEach(icon => {
+          icon.textContent = '';
+        });
+        document.querySelector(`[data-sort-icon="${column}"]`).textContent =
+          state.direction === 'asc' ? '\u25B2' : '\u25BC';
+        loadProducts();
+      });
+    });
+    document.getElementById('pageControls').addEventListener('click', event => {
+      const button = event.target.closest('[data-page]');
+      if (!button) return;
+      state.page = Number(button.dataset.page);
+      loadProducts();
+    });
+    document.getElementById('pageSizeSelect').addEventListener('change', event => {
+      state.pageSize = Math.min(20, Math.max(5, Number(event.target.value) || 10));
+      state.page = 1;
+      loadProducts();
+    });
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      const button = document.getElementById('logoutBtn');
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/auth/logout', { method: 'POST' });
+        if (!response.ok) throw new Error('Could not log out.');
+        window.location.href = '/?logout=1';
+      } catch (error) {
+        alert(error.message || 'Could not log out.');
+        button.disabled = false;
+      }
+    });
     const sidebarSearch = document.querySelector('.sidebar-search .search-input');
     const navMenu = document.querySelector('.nav-menu');
     const navKeywords = {
