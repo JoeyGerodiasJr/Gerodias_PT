@@ -57,6 +57,9 @@ app.use(cookieSession({
 app.get('/customers.html', requireAuth, (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'customers.html'))
 );
+app.get('/products.html', requireAuth, (req, res) =>
+  res.redirect(308, '/products')
+);
 
 // Serve static frontend files from 'public'
 app.use(express.static(path.join(__dirname, "public"), { maxAge: '5m', etag: true }));
@@ -82,6 +85,7 @@ const ACTION_CODE_MAP = {
   can_add_customer: ['CREATE_CUSTOMER', 'can_add_customer'],
   can_edit_customer: ['EDIT_CUSTOMER', 'can_edit_customer'],
   can_delete_customer: ['DELETE_CUSTOMER', 'can_delete_customer'],
+  can_view_product: ['VIEW_PRODUCTS', 'can_view_product'],
   can_add_product: ['CREATE_PRODUCT', 'can_add_product'],
   can_edit_product: ['EDIT_PRODUCT', 'can_edit_product'],
   can_delete_product: ['DELETE_PRODUCT', 'can_delete_product'],
@@ -394,6 +398,61 @@ function checkPermission(moduleName, permissionKey) {
     }
   };
 }
+
+app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_product'), async (req, res) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const unit = typeof req.query.unit === 'string' ? req.query.unit.trim().toLowerCase() : '';
+    const sort = typeof req.query.sort === 'string' ? req.query.sort : 'description';
+    const direction = String(req.query.direction || 'asc').toLowerCase() === 'desc' ? 'desc' : 'asc';
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const pageSize = Math.min(20, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 10));
+    const allowedSortColumns = new Set(['prodcode', 'description', 'unit']);
+    const sortColumn = allowedSortColumns.has(sort) ? sort : 'description';
+
+    let query = supabase
+      .from('product')
+      .select('prodcode, description, unit, is_deleted, stamp', { count: 'exact' })
+      .eq('is_deleted', false);
+
+    if (['pc', 'ea', 'mtr', 'pkg', 'ltr'].includes(unit)) {
+      query = query.eq('unit', unit);
+    }
+
+    if (search) {
+      const escapedSearch = search
+        .replace(/\\/g, '\\\\')
+        .replace(/,/g, '\\,')
+        .replace(/%/g, '\\%')
+        .replace(/_/g, '\\_');
+      query = query.or(`description.ilike.%${escapedSearch}%,prodcode.ilike.%${escapedSearch}%`);
+    }
+
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+    const { data, count, error } = await query
+      .order(sortColumn, { ascending: direction === 'asc', nullsFirst: false })
+      .range(from, to);
+
+    if (error) throw error;
+
+    res.json({
+      products: (data || []).map(product => {
+        const { is_deleted, stamp, ...activeProduct } = product;
+        return activeProduct;
+      }),
+      pagination: {
+        page,
+        pageSize,
+        total: count || 0,
+        totalPages: Math.max(1, Math.ceil((count || 0) / pageSize))
+      }
+    });
+  } catch (err) {
+    console.error('Product list error:', err);
+    res.status(500).json({ message: 'Failed to load products.' });
+  }
+});
 
 app.get('/api/customers', requireAuth, async (req, res) => {
   try {
@@ -840,6 +899,10 @@ app.get('/dashboard', requireAuth, (req, res) => res.sendFile(path.join(__dirnam
 app.get('/users', requireAuth, requireUserManagementAccess, (req, res) => res.sendFile(path.join(__dirname, 'public', 'users.html')));
 app.get('/customers', requireAuth, (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'customers.html'))
+);
+
+app.get('/products', requireAuth, checkPermission('Product', 'can_view_product'), (req, res) =>
+  res.sendFile(path.join(__dirname, 'public', 'products.html'))
 );
 
 // Auth API Endpoints
