@@ -1,4 +1,4 @@
-# Gerodias PT — Enterprise Resource Planning (ERP) System
+﻿# Gerodias PT â€” Enterprise Resource Planning (ERP) System
 
 [![Sprint 1 Status](https://img.shields.io/badge/Sprint_1-100%25_Merged_(30%2F30)-brightgreen)](docs/s1-review-and-retro.md)
 [![Sprint 2 Status](https://img.shields.io/badge/Sprint_2-In_Progress_(DBA_Track_Complete)-blue)](docs/s2-planning-and-board.md)
@@ -11,7 +11,11 @@
 
 ---
 
-## 📑 Table of Contents
+
+<p align="center">
+  <img src="docs/images/hope-inc-tour.gif" alt="Hope, Inc. ERP — Module Walkthrough" width="100%" />
+</p>
+## ðŸ“‘ Table of Contents
 - [Executive Overview & Architecture](#executive-overview-architecture)
 - [System Features & Security Highlights](#system-features-security-highlights)
   - [Authentication & User Lifecycle Governance](#authentication-user-governance)
@@ -39,41 +43,41 @@
 
 ---
 
-## <a id="executive-overview-architecture"></a>🏛️ Executive Overview & Architecture
+## <a id="executive-overview-architecture"></a>ðŸ›ï¸ Executive Overview & Architecture
 
 Gerodias PT modernizes the operational workflows of **Hope, Inc.** by centralizing master catalogs, human resources, sales orders, accounts receivable, and analytical reporting into an integrated, secure web system.
 
 ```
-                          ┌────────────────────────┐
-                          │   Client Web Browser   │
-                          │ (HTML5 / JS / Tailwind)│
-                          └───────────┬────────────┘
-                                      │ HTTP / REST / Sessions
-                                      ▼
-                          ┌────────────────────────┐
-                          │   Express API Server   │
-                          │      (Node.js)         │
-                          │ ────────────────────── │
-                          │ • Session & Auth Guard │
-                          │ • 36-Right Middleware  │
-                          │ • Business Validations │
-                          └───────────┬────────────┘
-                                      │ PostgreSQL Connection Pool
-                                      ▼
-                          ┌────────────────────────┐
-                          │  Supabase Cloud DB     │
-                          │      (PostgreSQL)      │
-                          │ ────────────────────── │
-                          │ • Trigram Search (GIN) │
-                          │ • Point-in-Time Views  │
-                          │ • Soft-Delete Triggers │
-                          │ • Immutable Audit Logs │
-                          └────────────────────────┘
+                          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+                          â”‚   Client Web Browser   â”‚
+                          â”‚ (HTML5 / JS / Tailwind)â”‚
+                          â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                                      â”‚ HTTP / REST / Sessions
+                                      â–¼
+                          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+                          â”‚   Express API Server   â”‚
+                          â”‚      (Node.js)         â”‚
+                          â”‚ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ â”‚
+                          â”‚ â€¢ Session & Auth Guard â”‚
+                          â”‚ â€¢ 36-Right Middleware  â”‚
+                          â”‚ â€¢ Business Validations â”‚
+                          â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                                      â”‚ PostgreSQL Connection Pool
+                                      â–¼
+                          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+                          â”‚  Supabase Cloud DB     â”‚
+                          â”‚      (PostgreSQL)      â”‚
+                          â”‚ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ â”‚
+                          â”‚ â€¢ Trigram Search (GIN) â”‚
+                          â”‚ â€¢ Point-in-Time Views  â”‚
+                          â”‚ â€¢ Soft-Delete Triggers â”‚
+                          â”‚ â€¢ Immutable Audit Logs â”‚
+                          â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
 ---
 
-## <a id="system-features-security-highlights"></a>🛡️ System Features & Security Highlights
+## <a id="system-features-security-highlights"></a>ðŸ›¡ï¸ System Features & Security Highlights
 
 ### <a id="authentication-user-governance"></a>1. Authentication & User Lifecycle Governance
 - **Role Hierarchy:** Supports `Superadmin`, `Admin`, and `User` roles.
@@ -111,7 +115,7 @@ Permissions are evaluated across five distinct business modules:
 
 ---
 
-## <a id="technology-stack"></a>💻 Technology Stack
+## <a id="technology-stack"></a>ðŸ’» Technology Stack
 
 | Domain | Technology | Purpose |
 | :--- | :--- | :--- |
@@ -126,32 +130,32 @@ Permissions are evaluated across five distinct business modules:
 
 ---
 
-## <a id="team-roster-roles"></a>👥 Team Roster & Roles
+## <a id="team-roster-roles"></a>ðŸ‘¥ Team Roster & Roles
 
 | Member Name | Role | GitHub Handle | Core Responsibilities |
 | :--- | :--- | :--- | :--- |
 | **Joey Gerodias Jr.** | Scrum Master | [@JoeyGerodiasJr](https://github.com/JoeyGerodiasJr) | Sprint governance, backlog refinement, review/retrospectives, PR audits, and release tracking |
 | **Steven Aborde** | Developer | [@StevenAborde17](https://github.com/StevenAborde17) | Express API routes, session middleware, RBAC enforcement, CRUD controllers, and UI wiring |
-| **Kenji Ray Traqueña** | DB Admin | [@KenjiRayTraquena](https://github.com/KenjiRayTraquena) | Supabase migrations, SQL views, validation constraints, composite indexes, and audit triggers |
+| **Kenji Ray TraqueÃ±a** | DB Admin | [@KenjiRayTraquena](https://github.com/KenjiRayTraquena) | Supabase migrations, SQL views, validation constraints, composite indexes, and audit triggers |
 | **Matthew Henry Young** | UI/UX Designer | [@MatthewYoung23](https://github.com/MatthewYoung23) | Design tokens, wireframes, high-fidelity mockups, responsive layouts, and usability reviews |
 | **Hazel Ann Espiso** | QA / Tester | [@hazelespiso](https://github.com/hazelespiso) | Test plans, auth/RBAC test suites, smoke testing, regression verification, and defect tracking |
 
 ---
 
-## <a id="agile-roadmap-milestone-tracking"></a>🚀 Agile Roadmap & Milestone Tracking
+## <a id="agile-roadmap-milestone-tracking"></a>ðŸš€ Agile Roadmap & Milestone Tracking
 
 The project follows a strict 8-week agile schedule divided into four 2-week sprints. Each sprint delivers exactly 30 peer-reviewed Pull Requests (6 PRs per role) mapped 1:1 with GitHub Issues:
 
 | Sprint | Timeline | Scope & Core Modules | Target PRs | Status | Documentation |
 | :--- | :--- | :--- | :---: | :---: | :---: |
-| **Sprint 1** | Weeks 1–2 | Authentication, Registration, Password Reset, User Management, 36-Right Dialog, Dashboard | 30 | **100% Merged (30/30)** | [Sprint 1 Review & Retro](docs/s1-review-and-retro.md) |
-| **Sprint 2** | Weeks 3–4 | Customer CRUD, Product CRUD, Price History as of Date, Child Delete Checks, Search Tuning | 30 | **In Progress (DBA Complete)** | [Sprint 2 Planning Board](docs/s2-planning-and-board.md) |
-| **Sprint 3** | Weeks 5–6 | Human Resources: Department & Job CRUD, Employees, Job History Timeline, Salary Visibility Rights | 30 | Planned | Backlog Initialized |
-| **Sprint 4** | Weeks 7–8 | Sales Orders, Line Items, Payments & Balances, 7 Printable PDF Reports, Superadmin Audit Viewer | 30 | Planned | Backlog Initialized |
+| **Sprint 1** | Weeks 1â€“2 | Authentication, Registration, Password Reset, User Management, 36-Right Dialog, Dashboard | 30 | **100% Merged (30/30)** | [Sprint 1 Review & Retro](docs/s1-review-and-retro.md) |
+| **Sprint 2** | Weeks 3â€“4 | Customer CRUD, Product CRUD, Price History as of Date, Child Delete Checks, Search Tuning | 30 | **In Progress (DBA Complete)** | [Sprint 2 Planning Board](docs/s2-planning-and-board.md) |
+| **Sprint 3** | Weeks 5â€“6 | Human Resources: Department & Job CRUD, Employees, Job History Timeline, Salary Visibility Rights | 30 | Planned | Backlog Initialized |
+| **Sprint 4** | Weeks 7â€“8 | Sales Orders, Line Items, Payments & Balances, 7 Printable PDF Reports, Superadmin Audit Viewer | 30 | Planned | Backlog Initialized |
 
 ---
 
-## <a id="local-development-quickstart"></a>⚡ Local Development Quickstart
+## <a id="local-development-quickstart"></a>âš¡ Local Development Quickstart
 
 ### <a id="prerequisites"></a>1. Prerequisites
 - [Node.js](https://nodejs.org/) v20.x or higher
@@ -196,7 +200,7 @@ Open your browser and navigate to **`http://localhost:3000`**.
 
 ---
 
-## <a id="automated-testing-qa-verification"></a>🧪 Automated Testing & QA Verification
+## <a id="automated-testing-qa-verification"></a>ðŸ§ª Automated Testing & QA Verification
 
 The repository includes lightweight automated smoke tests and extensive QA documentation to verify server integrity, authentication guards, and the 36-right permission matrix.
 
@@ -220,12 +224,12 @@ Detailed test plans and test case execution logs are maintained in `docs/testing
 
 ---
 
-## <a id="database-management"></a>🗄️ Database Management (Supabase, No-Docker)
+## <a id="database-management"></a>ðŸ—„ï¸ Database Management (Supabase, No-Docker)
 
 The project connects to a hosted cloud PostgreSQL instance on Supabase. **No local Docker daemon is required.** All schema changes are tracked as immutable, sequential migration files in `supabase/migrations/`.
 
 > [!IMPORTANT]
-> The **DB Admin (Kenji Ray Traqueña)** is the designated team member responsible for applying migrations to the cloud database (`supabase db push --linked`). Team members should not push migrations directly.
+> The **DB Admin (Kenji Ray TraqueÃ±a)** is the designated team member responsible for applying migrations to the cloud database (`supabase db push --linked`). Team members should not push migrations directly.
 
 ### <a id="day-to-day-supabase-workflow"></a>Day-to-Day Supabase Workflow
 | Task | Command | Permitted Role |
@@ -242,41 +246,41 @@ The project connects to a hosted cloud PostgreSQL instance on Supabase. **No loc
 
 ---
 
-## <a id="repository-directory-structure"></a>📂 Repository Directory Structure
+## <a id="repository-directory-structure"></a>ðŸ“‚ Repository Directory Structure
 
 ```text
 Gerodias_PT/
-├── .github/                       # Issue templates, PR templates, and workflow configs
-├── docs/                          # Agile governance, sprint planning, and retrospectives
-│   ├── testing/                   # QA test plans, permission matrices, and bug reports
-│   ├── s1-review-and-retro.md     # Sprint 1 evaluation and retro actions
-│   ├── s2-planning-and-board.md   # Sprint 2 planning notes, capacity, and backlog table
-│   └── s2-retro-actions-followup.md # Audit follow-up report
-├── public/                        # Client-side web application views and assets
-│   ├── css/                       # Stylesheets and UI tokens
-│   ├── js/                        # Client-side controllers and rights handlers
-│   ├── dashboard.html             # Role-filtered main application portal
-│   ├── login.html                 # User authentication interface
-│   ├── register.html              # New user registration form
-│   ├── reset-password.html        # Secure password reset interface
-│   └── users.html                 # Superadmin/Admin user management and rights dialog
-├── src/                           # Backend application modules
-│   ├── controllers/               # Business logic controllers
-│   ├── middleware/                # Auth guards, role checks, and 36-right validators
-│   └── routes/                    # Express API route declarations
-├── supabase/                      # Database configuration and migration management
-│   ├── config.toml                # Supabase CLI project configuration
-│   └── migrations/                # Timestamped, sequential PostgreSQL migrations
-├── tests/                         # Automated test scripts
-│   └── smoke.test.js              # Server route and syntax smoke test runner
-├── index.js                       # Express application entrypoint and server bootstrap
-├── package.json                   # Project manifest, scripts, and dependencies
-└── README.md                      # Primary project documentation
+â”œâ”€â”€ .github/                       # Issue templates, PR templates, and workflow configs
+â”œâ”€â”€ docs/                          # Agile governance, sprint planning, and retrospectives
+â”‚   â”œâ”€â”€ testing/                   # QA test plans, permission matrices, and bug reports
+â”‚   â”œâ”€â”€ s1-review-and-retro.md     # Sprint 1 evaluation and retro actions
+â”‚   â”œâ”€â”€ s2-planning-and-board.md   # Sprint 2 planning notes, capacity, and backlog table
+â”‚   â””â”€â”€ s2-retro-actions-followup.md # Audit follow-up report
+â”œâ”€â”€ public/                        # Client-side web application views and assets
+â”‚   â”œâ”€â”€ css/                       # Stylesheets and UI tokens
+â”‚   â”œâ”€â”€ js/                        # Client-side controllers and rights handlers
+â”‚   â”œâ”€â”€ dashboard.html             # Role-filtered main application portal
+â”‚   â”œâ”€â”€ login.html                 # User authentication interface
+â”‚   â”œâ”€â”€ register.html              # New user registration form
+â”‚   â”œâ”€â”€ reset-password.html        # Secure password reset interface
+â”‚   â””â”€â”€ users.html                 # Superadmin/Admin user management and rights dialog
+â”œâ”€â”€ src/                           # Backend application modules
+â”‚   â”œâ”€â”€ controllers/               # Business logic controllers
+â”‚   â”œâ”€â”€ middleware/                # Auth guards, role checks, and 36-right validators
+â”‚   â””â”€â”€ routes/                    # Express API route declarations
+â”œâ”€â”€ supabase/                      # Database configuration and migration management
+â”‚   â”œâ”€â”€ config.toml                # Supabase CLI project configuration
+â”‚   â””â”€â”€ migrations/                # Timestamped, sequential PostgreSQL migrations
+â”œâ”€â”€ tests/                         # Automated test scripts
+â”‚   â””â”€â”€ smoke.test.js              # Server route and syntax smoke test runner
+â”œâ”€â”€ index.js                       # Express application entrypoint and server bootstrap
+â”œâ”€â”€ package.json                   # Project manifest, scripts, and dependencies
+â””â”€â”€ README.md                      # Primary project documentation
 ```
 
 ---
 
-## <a id="git-workflow-definition-of-done"></a>🔄 Git Workflow & Definition of Done
+## <a id="git-workflow-definition-of-done"></a>ðŸ”„ Git Workflow & Definition of Done
 
 To maintain high code quality and zero regressions across all 120 project tasks, team members adhere to strict branching and Pull Request standards:
 
@@ -305,7 +309,7 @@ The PR description must explicitly include:
 
 ---
 
-## <a id="license-attribution"></a>📄 License & Attribution
+## <a id="license-attribution"></a>ðŸ“„ License & Attribution
 
 Developed as an academic enterprise software engineering project for **Hope, Inc.**.  
-All rights reserved © 2026 **Gerodias PT Team**.
+All rights reserved Â© 2026 **Gerodias PT Team**.
