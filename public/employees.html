@@ -265,6 +265,8 @@
     .btn:hover { background:rgba(2,151,222,.22); }
     .btn:disabled { cursor:wait; opacity:.6; }
     .btn-primary { background:rgba(46,204,113,.16); border-color:rgba(46,204,113,.35); }
+    .btn-danger { background:rgba(252,115,77,.12); border-color:rgba(252,115,77,.35); color:#ffad98; }
+    .btn-restored { background:rgba(46,204,113,.16); border-color:rgba(46,204,113,.35); color:#82dfa7; }
     .btn-small { padding:7px 10px; font-size:12px; }
     .row-actions { display:flex; gap:8px; }
     .modal-backdrop { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72); }
@@ -373,6 +375,7 @@
             <select id="statusFilter">
               <option value="active">Active</option>
               <option value="separated">Separated</option>
+              <option value="inactive" class="hidden">Inactive (Deleted)</option>
               <option value="all">All</option>
             </select>
           </label>
@@ -649,6 +652,8 @@
 
         document.getElementById('addEmployeeBtn').classList.toggle('hidden', !state.canCreate);
         document.getElementById('actionsHeader').classList.toggle('hidden', !state.canShowActions);
+        const inactiveOpt = statusFilter.querySelector('option[value="inactive"]');
+        if (inactiveOpt) inactiveOpt.classList.toggle('hidden', !state.canDelete);
         renderLookups(data.departments, data.jobs);
 
         employeesByNo.clear();
@@ -663,12 +668,21 @@
               ? `<span class="dept-pill">${escapeHtml(emp.deptname)}</span>`
               : (emp.deptcode ? `<span class="dept-pill">${escapeHtml(emp.deptcode)}</span>` : '—');
             const jobLabel = emp.jobdesc || emp.jobcode || '—';
-            const status = emp.is_active
-              ? '<span class="status">Active</span>'
-              : `<span class="status inactive" title="Separated: ${escapeHtml(formatDate(emp.sepdate))}">Separated</span>`;
-            const actions = state.canEdit
-              ? `<button class="btn btn-small" type="button" data-edit-employee="${escapeHtml(emp.empno)}" aria-label="Edit ${escapeHtml(emp.empno)}">Edit</button>`
-              : '';
+            const status = emp.is_deleted
+              ? `<span class="status inactive" title="Separated: ${escapeHtml(formatDate(emp.sepdate))}">Inactive</span>`
+              : (emp.is_active
+                ? '<span class="status">Active</span>'
+                : `<span class="status inactive" title="Separated: ${escapeHtml(formatDate(emp.sepdate))}">Separated</span>`);
+            const actions = [
+              state.canEdit && !emp.is_deleted
+                ? `<button class="btn btn-small" type="button" data-edit-employee="${escapeHtml(emp.empno)}" aria-label="Edit ${escapeHtml(emp.empno)}">Edit</button>`
+                : '',
+              state.canDelete
+                ? (emp.is_deleted
+                  ? `<button class="btn btn-small btn-restored" type="button" data-restore-employee="${escapeHtml(emp.empno)}">Restore</button>`
+                  : `<button class="btn btn-small btn-danger" type="button" data-delete-employee="${escapeHtml(emp.empno)}">Delete</button>`)
+                : ''
+            ].join('');
             return `<tr><td><span class="emp-no">${escapeHtml(emp.empno)}</span></td><td><strong>${escapeHtml(fullName)}</strong></td><td>${escapeHtml(emp.gender || '—')}</td><td>${deptLabel}</td><td>${escapeHtml(jobLabel)}</td><td>${escapeHtml(formatDate(emp.hiredate))}</td><td>${status}</td>${state.canShowActions ? `<td><div class="row-actions">${actions}</div></td>` : ''}</tr>`;
           }).join('');
         }
@@ -725,8 +739,61 @@
       if (editButton) {
         const employee = employeesByNo.get(editButton.dataset.editEmployee);
         if (employee) openEmployeeModal(employee);
+        return;
+      }
+      const deleteButton = event.target.closest('[data-delete-employee]');
+      if (deleteButton) {
+        changeEmployeeStatus(deleteButton.dataset.deleteEmployee, false, deleteButton);
+        return;
+      }
+      const restoreButton = event.target.closest('[data-restore-employee]');
+      if (restoreButton) {
+        changeEmployeeStatus(restoreButton.dataset.restoreEmployee, true, restoreButton);
       }
     });
+
+    async function changeEmployeeStatus(empno, restore, button) {
+      let sepdate;
+      if (!restore) {
+        const today = new Date().toLocaleDateString('en-CA');
+        const input = window.prompt(`Enter separation date (YYYY-MM-DD) to soft-delete employee ${empno}:`, today);
+        if (input === null) return;
+        sepdate = input.trim() || today;
+      } else if (!window.confirm(`Restore employee ${empno} and clear separation date?`)) {
+        return;
+      }
+
+      button.disabled = true;
+      try {
+        const response = await fetch(
+          `/api/employees/${encodeURIComponent(empno)}${restore ? '/restore' : ''}`,
+          {
+            method: restore ? 'PATCH' : 'DELETE',
+            headers: restore ? undefined : { 'Content-Type': 'application/json' },
+            body: restore ? undefined : JSON.stringify({ sepdate })
+          }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || `Failed to ${restore ? 'restore' : 'delete'} employee.`);
+        state.page = 1;
+        await loadEmployees();
+        if (errorBox.classList.contains('hidden')) {
+          errorBox.textContent = data.message || `Employee ${restore ? 'restored' : 'deleted'} successfully.`;
+          errorBox.classList.add('success');
+          errorBox.classList.remove('hidden');
+        }
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove('success');
+        errorBox.classList.remove('hidden');
+      } finally {
+        button.disabled = false;
+      }
+    }
 
     employeeForm.addEventListener('submit', async event => {
       event.preventDefault();
