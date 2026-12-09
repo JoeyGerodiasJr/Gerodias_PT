@@ -586,6 +586,10 @@ assertTest(
   fs.existsSync(departmentsHtmlPath)
     && indexContent.includes("app.get('/departments', requireAuth, checkPermission('Human Resources', 'can_view_department')")
     && indexContent.includes("app.get('/api/departments', requireAuth, checkPermission('Human Resources', 'can_view_department')")
+    && !/\bcan(?:View|Add|Edit|Delete)JobHistory\b/.test(indexContent.slice(
+      indexContent.indexOf("app.get('/api/departments'"),
+      indexContent.indexOf("app.post('/api/departments'")
+    ))
     && indexContent.includes("can_view_department: ['VIEW_DEPARTMENTS', 'can_view_department']")
     && departmentsContent.includes("fetch('/api/departments?'")
     && dashboardContent.includes('href="/departments" class="nav-item"')
@@ -622,6 +626,10 @@ assertTest(
   fs.existsSync(jobsHtmlPath)
     && indexContent.includes("app.get('/jobs', requireAuth, checkPermission('Human Resources', 'can_view_job')")
     && indexContent.includes("app.get('/api/jobs', requireAuth, checkPermission('Human Resources', 'can_view_job')")
+    && !/\bcan(?:View|Add|Edit|Delete)JobHistory\b/.test(indexContent.slice(
+      indexContent.indexOf("app.get('/api/jobs'"),
+      indexContent.indexOf("app.post('/api/jobs'")
+    ))
     && indexContent.includes("can_view_job: ['VIEW_JOBS', 'can_view_job']")
     && jobsContent.includes("fetch('/api/jobs?'")
     && dashboardContent.includes('href="/jobs" class="nav-item"')
@@ -715,6 +723,24 @@ assertTest(
     && employeesContent.includes('data-delete-employee')
     && employeesContent.includes('data-restore-employee'),
   'Employee soft delete/restore endpoints, separation date handling, or UI buttons are missing'
+);
+
+assertTest(
+  'SMK-043',
+  'Job History CRUD, Validation, and Per-Action RBAC',
+  indexContent.includes("'/api/employees/:empno/job-history'")
+    && indexContent.includes("'/api/employees/:empno/job-history/:effdate'")
+    && indexContent.includes("requireHrAction('can_add_job_history')")
+    && indexContent.includes("requireHrAction('can_edit_job_history')")
+    && indexContent.includes("requireHrAction('can_delete_job_history')")
+    && indexContent.includes('function requireJobHistoryAccess')
+    && indexContent.includes('function validateJobHistoryPayload(payload, employee)')
+    && employeesContent.includes('id="jobHistoryModal"')
+    && employeesContent.includes('id="jobHistoryForm"')
+    && employeesContent.includes('data-view-job-history')
+    && employeesContent.includes('data-edit-job-history')
+    && employeesContent.includes('data-delete-job-history'),
+  'Job history CRUD endpoints, per-action RBAC, validation, or modal controls are missing'
 );
 
 console.log('\n------------------------------------------------------');

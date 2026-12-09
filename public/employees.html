@@ -233,21 +233,44 @@
     }
 
     .main-container { display:flex; justify-content:center; min-height:100vh; margin-left:78px; }
-    .shell { width:100%; max-width:1180px; padding:28px 22px 48px; }
-    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+    .shell { width:100%; max-width:1380px; padding:28px 22px 48px; }
+    .hero-banner {
+      position:relative; display:flex; min-height:160px; align-items:center; justify-content:space-between;
+      gap:24px; overflow:hidden; margin-bottom:24px; padding:30px 36px;
+      border:1px solid rgba(2,151,222,.35); border-radius:20px;
+      background:linear-gradient(135deg,#011a2c 0%,#05436e 55%,#0278b3 100%);
+      box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 30px rgba(2,151,222,.12); color:#fff;
+    }
+    .hero-banner::after {
+      position:absolute; right:-80px; bottom:-170px; width:340px; height:340px; border-radius:50%;
+      background:radial-gradient(circle,rgba(252,115,77,.28),transparent 70%); content:''; pointer-events:none;
+    }
+    .hero-banner > * { position:relative; z-index:1; }
+    .hero-banner h1 { margin:0 0 7px; font-size:clamp(24px,3vw,32px); font-weight:800; letter-spacing:-.5px; }
+    .hero-banner p { margin:0; color:rgba(255,255,255,.82); font-size:14px; }
+    .hero-banner .btn {
+      flex-shrink:0; padding:10px 16px; border:1px solid rgba(2,151,222,.5); border-radius:10px;
+      background:linear-gradient(135deg,rgba(2,54,123,1) 0%,rgba(2,97,163,1) 100%);
+      color:#fff; font-size:13px; font-weight:650;
+    }
+    .hero-banner .btn:hover {
+      border-color:#0297de;
+      background:linear-gradient(135deg,rgba(2,69,145,1) 0%,rgba(2,120,190,1) 100%);
+      color:#fff;
+    }
     h1 { margin:0; font-size:28px; }
     .card { background:rgba(4,15,24,.84); border:1px solid var(--border); border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.28); overflow:hidden; }
     .toolbar { display:grid; grid-template-columns:minmax(220px,1fr) 220px 180px; gap:12px; padding:18px; border-bottom:1px solid var(--border); }
     label { display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:12px; font-weight:700; }
     input,select { width:100%; height:42px; border:1px solid var(--border); border-radius:9px; background:#061823; color:var(--text); padding:0 12px; }
     .table-wrap { overflow-x:auto; }
-    table { width:100%; border-collapse:collapse; min-width:760px; }
-    th,td { padding:14px 18px; text-align:left; border-bottom:1px solid rgba(255,255,255,.07); }
+    table { width:100%; border-collapse:collapse; min-width:1100px; }
+    th,td { padding:12px; text-align:left; white-space:nowrap; border-bottom:1px solid rgba(255,255,255,.07); }
     th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.5px; background:rgba(255,255,255,.025); }
     th button { border:0; padding:0; background:none; color:inherit; font-weight:700; cursor:pointer; text-transform:inherit; letter-spacing:inherit; }
     tbody tr:hover { background:rgba(2,151,222,.055); }
     .emp-no { display:inline-flex; border-radius:999px; padding:4px 10px; font-size:12px; font-weight:700; background:rgba(2,151,222,.15); color:#8bd0f7; letter-spacing:.5px; }
-    .dept-pill { display:inline-flex; border-radius:999px; padding:4px 10px; font-size:12px; font-weight:600; background:rgba(255,255,255,.07); color:var(--text); }
+    .dept-pill { display:inline-flex; border-radius:999px; padding:4px 10px; font-size:12px; font-weight:600; white-space:nowrap; background:rgba(255,255,255,.07); color:var(--text); }
     .status { display:inline-flex; border-radius:999px; padding:4px 9px; font-size:12px; font-weight:700; background:rgba(46,204,113,.13); color:#82dfa7; }
     .status.inactive { background:rgba(252,115,77,.13); color:#ffad98; }
     .empty { padding:48px 18px; text-align:center; color:var(--muted); }
@@ -267,10 +290,15 @@
     .btn-primary { background:rgba(46,204,113,.16); border-color:rgba(46,204,113,.35); }
     .btn-danger { background:rgba(252,115,77,.12); border-color:rgba(252,115,77,.35); color:#ffad98; }
     .btn-restored { background:rgba(46,204,113,.16); border-color:rgba(46,204,113,.35); color:#82dfa7; }
-    .btn-small { padding:7px 10px; font-size:12px; }
-    .row-actions { display:flex; gap:8px; }
+    .btn-small { padding:7px 10px; font-size:12px; white-space:nowrap; }
+    .row-actions { display:flex; gap:8px; white-space:nowrap; }
     .modal-backdrop { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72); }
     .employee-modal { width:min(580px,100%); max-height:calc(100vh - 40px); overflow-y:auto; background:#061823; border:1px solid var(--border); border-radius:16px; box-shadow:0 24px 70px rgba(0,0,0,.55); }
+    .employee-modal.history-modal { width:min(780px,100%); }
+    .history-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px; }
+    .history-table-wrap { overflow-x:auto; padding:0 18px; }
+    .history-table { min-width:560px; }
+    .history-table th,.history-table td { padding:12px; }
     .modal-header,.modal-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px; border-bottom:1px solid var(--border); }
     .modal-header h2 { margin:0; font-size:20px; }
     .modal-footer { justify-content:flex-end; border-top:1px solid var(--border); border-bottom:0; }
@@ -280,9 +308,9 @@
     .assignment-title { grid-column:1 / -1; margin:0; font-size:13px; color:var(--blue); text-transform:uppercase; letter-spacing:.5px; }
     .field-hint { margin:-6px 0 0; color:var(--muted); font-size:12px; }
     .form-error { grid-column:1 / -1; min-height:18px; color:#ffad98; font-size:13px; }
-    .close-btn { width:38px; height:38px; padding:0; }
+    .close-btn { display:inline-flex; width:38px; height:38px; align-items:center; justify-content:center; padding:0 0 4px; font-size:24px; line-height:1; }
     input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(1); cursor:pointer; opacity:.9; }
-    @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}.employee-form,.assignment-section{grid-template-columns:1fr}}
+    @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.hero-banner{min-height:0;align-items:flex-start;flex-direction:column;padding:26px 24px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}.employee-form,.assignment-section{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -354,9 +382,12 @@
 
   <div class="main-container">
     <main class="shell">
-      <header class="topbar">
-        <h1>Employees</h1>
-        <button id="addEmployeeBtn" class="btn btn-primary hidden" type="button">Add Employee</button>
+      <header class="hero-banner">
+        <div>
+          <h1>Employees</h1>
+          <p>Manage employee records, assignments, job history, and employment status.</p>
+        </div>
+        <button id="addEmployeeBtn" class="btn btn-primary hidden" type="button">+ Add Employee</button>
       </header>
       <section class="card" aria-label="Employee directory">
         <div class="toolbar">
@@ -390,7 +421,7 @@
                 <th>Gender</th>
                 <th><button type="button" data-sort="deptname">Department <span data-sort-icon="deptname"></span></button></th>
                 <th><button type="button" data-sort="jobdesc">Current Job <span data-sort-icon="jobdesc"></span></button></th>
-                <th><button type="button" data-sort="hiredate">Hire Date <span data-sort-icon="hiredate"></span></button></th>
+                <th><button type="button" data-sort="hiredate"><span id="dateColumnLabel">Hire Date</span> <span data-sort-icon="hiredate"></span></button></th>
                 <th>Status</th>
                 <th id="actionsHeader" class="hidden">Actions</th>
               </tr>
@@ -483,6 +514,62 @@
     </div>
   </div>
 
+  <div id="jobHistoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="jobHistoryModalTitle">
+    <div class="employee-modal history-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="jobHistoryModalTitle">Job History</h2>
+          <div id="jobHistoryEmployeeName" class="user-role"></div>
+        </div>
+        <button id="closeJobHistoryModal" class="btn close-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="history-toolbar">
+        <strong>Promotions, Transfers &amp; Salary Adjustments</strong>
+        <button id="addJobHistoryBtn" class="btn btn-primary" type="button">Add Entry</button>
+      </div>
+      <div id="jobHistoryError" class="error hidden" role="alert"></div>
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead><tr><th>Effective Date</th><th>Department</th><th>Job Title</th><th>Salary</th><th>Actions</th></tr></thead>
+          <tbody id="jobHistoryRows"></tbody>
+        </table>
+      </div>
+      <form id="jobHistoryForm" class="hidden">
+        <div class="employee-form">
+          <h3 id="jobHistoryFormTitle" class="assignment-title">Add job history entry</h3>
+          <label>
+            Effective date
+            <input id="jhEffdateInput" name="effdate" type="date" required>
+          </label>
+          <label>
+            Salary
+            <input id="jhSalaryInput" name="salary" type="number" min="0.01" max="10000000" step="0.01" required>
+          </label>
+          <label>
+            Department
+            <select id="jhDeptInput" name="deptcode" required>
+              <option value="">Select department</option>
+            </select>
+          </label>
+          <label>
+            Job title
+            <select id="jhJobInput" name="jobcode" required>
+              <option value="">Select job</option>
+            </select>
+          </label>
+          <div id="jobHistoryFormError" class="form-error" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelJobHistoryForm" class="btn" type="button">Cancel</button>
+          <button id="saveJobHistoryBtn" class="btn btn-primary" type="submit">Save Entry</button>
+        </div>
+      </form>
+      <div class="modal-footer">
+        <button id="cancelJobHistoryModal" class="btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const state = {
       page: 1,
@@ -492,8 +579,14 @@
       canCreate: false,
       canEdit: false,
       canDelete: false,
+      canViewJobHistory: false,
+      canAddJobHistory: false,
+      canEditJobHistory: false,
+      canDeleteJobHistory: false,
       canShowActions: false,
       editingEmpno: null,
+      historyEmpno: null,
+      editingJobHistoryEffdate: null,
       lookupsLoaded: false
     };
     const searchInput = document.getElementById('searchInput');
@@ -514,7 +607,17 @@
     const empJobInput = document.getElementById('empJobInput');
     const empSalaryInput = document.getElementById('empSalaryInput');
     const initialAssignmentSection = document.getElementById('initialAssignmentSection');
+    const jobHistoryModal = document.getElementById('jobHistoryModal');
+    const jobHistoryForm = document.getElementById('jobHistoryForm');
+    const jobHistoryRows = document.getElementById('jobHistoryRows');
+    const jobHistoryError = document.getElementById('jobHistoryError');
+    const jobHistoryFormError = document.getElementById('jobHistoryFormError');
+    const jhEffdateInput = document.getElementById('jhEffdateInput');
+    const jhSalaryInput = document.getElementById('jhSalaryInput');
+    const jhDeptInput = document.getElementById('jhDeptInput');
+    const jhJobInput = document.getElementById('jhJobInput');
     const employeesByNo = new Map();
+    const jobHistoryByDate = new Map();
     let searchTimer;
 
     function escapeHtml(value) {
@@ -544,11 +647,13 @@
         empDeptInput.innerHTML = '<option value="">Select department</option>' + departments.map(dept =>
           `<option value="${escapeHtml(dept.deptcode)}">${escapeHtml(dept.deptname)} (${escapeHtml(dept.deptcode)})</option>`
         ).join('');
+        jhDeptInput.innerHTML = empDeptInput.innerHTML;
       }
       if (Array.isArray(jobs)) {
         empJobInput.innerHTML = '<option value="">Select job</option>' + jobs.map(job =>
           `<option value="${escapeHtml(job.jobcode)}">${escapeHtml(job.jobdesc)} (${escapeHtml(job.jobcode)})</option>`
         ).join('');
+        jhJobInput.innerHTML = empJobInput.innerHTML;
       }
       state.lookupsLoaded = true;
     }
@@ -648,10 +753,16 @@
         state.canCreate = data.canCreate === true;
         state.canEdit = data.canEdit === true;
         state.canDelete = data.canDelete === true;
+        state.canViewJobHistory = data.canViewJobHistory === true;
+        state.canAddJobHistory = data.canAddJobHistory === true;
+        state.canEditJobHistory = data.canEditJobHistory === true;
+        state.canDeleteJobHistory = data.canDeleteJobHistory === true;
         state.canShowActions = data.canShowActions === true;
 
         document.getElementById('addEmployeeBtn').classList.toggle('hidden', !state.canCreate);
         document.getElementById('actionsHeader').classList.toggle('hidden', !state.canShowActions);
+        const isSeparatedView = statusFilter.value === 'separated';
+        document.getElementById('dateColumnLabel').textContent = isSeparatedView ? 'Separation Date' : 'Hire Date';
         const inactiveOpt = statusFilter.querySelector('option[value="inactive"]');
         if (inactiveOpt) inactiveOpt.classList.toggle('hidden', !state.canDelete);
         renderLookups(data.departments, data.jobs);
@@ -674,6 +785,9 @@
                 ? '<span class="status">Active</span>'
                 : `<span class="status inactive" title="Separated: ${escapeHtml(formatDate(emp.sepdate))}">Separated</span>`);
             const actions = [
+              state.canViewJobHistory && !emp.is_deleted
+                ? `<button class="btn btn-small" type="button" data-view-job-history="${escapeHtml(emp.empno)}" aria-label="View job history for ${escapeHtml(emp.empno)}">Job History</button>`
+                : '',
               state.canEdit && !emp.is_deleted
                 ? `<button class="btn btn-small" type="button" data-edit-employee="${escapeHtml(emp.empno)}" aria-label="Edit ${escapeHtml(emp.empno)}">Edit</button>`
                 : '',
@@ -683,7 +797,8 @@
                   : `<button class="btn btn-small btn-danger" type="button" data-delete-employee="${escapeHtml(emp.empno)}">Delete</button>`)
                 : ''
             ].join('');
-            return `<tr><td><span class="emp-no">${escapeHtml(emp.empno)}</span></td><td><strong>${escapeHtml(fullName)}</strong></td><td>${escapeHtml(emp.gender || '—')}</td><td>${deptLabel}</td><td>${escapeHtml(jobLabel)}</td><td>${escapeHtml(formatDate(emp.hiredate))}</td><td>${status}</td>${state.canShowActions ? `<td><div class="row-actions">${actions}</div></td>` : ''}</tr>`;
+            const displayDate = isSeparatedView ? formatDate(emp.sepdate) : formatDate(emp.hiredate);
+            return `<tr><td><span class="emp-no">${escapeHtml(emp.empno)}</span></td><td><strong>${escapeHtml(fullName)}</strong></td><td>${escapeHtml(emp.gender || '—')}</td><td>${deptLabel}</td><td>${escapeHtml(jobLabel)}</td><td>${escapeHtml(displayDate)}</td><td>${status}</td>${state.canShowActions ? `<td><div class="row-actions">${actions}</div></td>` : ''}</tr>`;
           }).join('');
         }
 
@@ -735,6 +850,12 @@
     document.getElementById('cancelEmployeeModal').addEventListener('click', closeEmployeeModal);
 
     rows.addEventListener('click', event => {
+      const historyButton = event.target.closest('[data-view-job-history]');
+      if (historyButton) {
+        const employee = employeesByNo.get(historyButton.dataset.viewJobHistory);
+        if (employee) openJobHistoryModal(employee);
+        return;
+      }
       const editButton = event.target.closest('[data-edit-employee]');
       if (editButton) {
         const employee = employeesByNo.get(editButton.dataset.editEmployee);
@@ -749,6 +870,164 @@
       const restoreButton = event.target.closest('[data-restore-employee]');
       if (restoreButton) {
         changeEmployeeStatus(restoreButton.dataset.restoreEmployee, true, restoreButton);
+      }
+    });
+
+    function openJobHistoryModal(employee) {
+      state.historyEmpno = employee.empno;
+      const fullName = employee.full_name || [employee.firstname, employee.lastname].filter(Boolean).join(' ').trim();
+      document.getElementById('jobHistoryModalTitle').textContent = `Job History — ${employee.empno}`;
+      document.getElementById('jobHistoryEmployeeName').textContent = fullName;
+      document.getElementById('addJobHistoryBtn').classList.toggle('hidden', !state.canAddJobHistory);
+      jobHistoryForm.classList.add('hidden');
+      jobHistoryModal.classList.remove('hidden');
+      loadJobHistory();
+    }
+
+    function closeJobHistoryModal() {
+      jobHistoryModal.classList.add('hidden');
+      jobHistoryForm.classList.add('hidden');
+      state.historyEmpno = null;
+      state.editingJobHistoryEffdate = null;
+    }
+
+    function openJobHistoryForm(entry = null) {
+      jobHistoryForm.reset();
+      jobHistoryFormError.textContent = '';
+      state.editingJobHistoryEffdate = entry ? String(entry.effdate).slice(0, 10) : null;
+      const today = new Date().toLocaleDateString('en-CA');
+      jhEffdateInput.value = entry ? state.editingJobHistoryEffdate : today;
+      jhDeptInput.value = entry?.deptcode || '';
+      jhJobInput.value = entry?.jobcode || '';
+      jhSalaryInput.value = entry ? String(entry.salary) : '';
+      document.getElementById('jobHistoryFormTitle').textContent = entry ? 'Edit job history entry' : 'Add job history entry';
+      document.getElementById('saveJobHistoryBtn').textContent = entry ? 'Save Changes' : 'Add Entry';
+      jobHistoryForm.classList.remove('hidden');
+      jhEffdateInput.focus();
+    }
+
+    async function loadJobHistory() {
+      jobHistoryError.classList.add('hidden');
+      jobHistoryError.classList.remove('success');
+      jobHistoryRows.innerHTML = '<tr><td colspan="5" class="empty">Loading job history...</td></tr>';
+      try {
+        const response = await fetch(`/api/employees/${encodeURIComponent(state.historyEmpno)}/job-history`);
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || 'Failed to load job history.');
+        jobHistoryByDate.clear();
+        data.history.forEach(entry => jobHistoryByDate.set(String(entry.effdate).slice(0, 10), entry));
+        if (!data.history.length) {
+          jobHistoryRows.innerHTML = '<tr><td colspan="5" class="empty">No job history records found.</td></tr>';
+          return;
+        }
+        jobHistoryRows.innerHTML = data.history.map(entry => {
+          const effdate = String(entry.effdate).slice(0, 10);
+          const salaryText = Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const actions = [
+            state.canEditJobHistory
+              ? `<button class="btn btn-small" type="button" data-edit-job-history="${escapeHtml(effdate)}">Edit</button>`
+              : '',
+            state.canDeleteJobHistory
+              ? `<button class="btn btn-small btn-danger" type="button" data-delete-job-history="${escapeHtml(effdate)}">Delete</button>`
+              : ''
+          ].join('');
+          return `<tr><td>${escapeHtml(effdate)}</td><td>${escapeHtml(entry.deptname || entry.deptcode)}</td><td>${escapeHtml(entry.jobdesc || entry.jobcode)}</td><td>$${escapeHtml(salaryText)}</td><td><div class="row-actions">${actions}</div></td></tr>`;
+        }).join('');
+      } catch (error) {
+        jobHistoryRows.innerHTML = '';
+        jobHistoryError.textContent = error.message;
+        jobHistoryError.classList.remove('success');
+        jobHistoryError.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('closeJobHistoryModal').addEventListener('click', closeJobHistoryModal);
+    document.getElementById('cancelJobHistoryModal').addEventListener('click', closeJobHistoryModal);
+    document.getElementById('addJobHistoryBtn').addEventListener('click', () => openJobHistoryForm());
+    document.getElementById('cancelJobHistoryForm').addEventListener('click', () => {
+      jobHistoryForm.classList.add('hidden');
+      state.editingJobHistoryEffdate = null;
+      jobHistoryFormError.textContent = '';
+    });
+
+    jobHistoryRows.addEventListener('click', async event => {
+      const editButton = event.target.closest('[data-edit-job-history]');
+      if (editButton) {
+        const entry = jobHistoryByDate.get(editButton.dataset.editJobHistory);
+        if (entry) openJobHistoryForm(entry);
+        return;
+      }
+      const deleteButton = event.target.closest('[data-delete-job-history]');
+      if (!deleteButton) return;
+      const effdate = deleteButton.dataset.deleteJobHistory;
+      if (!window.confirm(`Delete job history entry effective ${effdate}?`)) return;
+      deleteButton.disabled = true;
+      try {
+        const response = await fetch(
+          `/api/employees/${encodeURIComponent(state.historyEmpno)}/job-history/${encodeURIComponent(effdate)}`,
+          { method: 'DELETE' }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || 'Failed to delete job history entry.');
+        await loadJobHistory();
+        await loadEmployees();
+        jobHistoryError.textContent = data.message || 'Job history entry deleted successfully.';
+        jobHistoryError.classList.add('success');
+        jobHistoryError.classList.remove('hidden');
+      } catch (error) {
+        jobHistoryError.textContent = error.message;
+        jobHistoryError.classList.remove('success');
+        jobHistoryError.classList.remove('hidden');
+      } finally {
+        deleteButton.disabled = false;
+      }
+    });
+
+    jobHistoryForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      jobHistoryFormError.textContent = '';
+      const saveButton = document.getElementById('saveJobHistoryBtn');
+      saveButton.disabled = true;
+      const editing = Boolean(state.editingJobHistoryEffdate);
+      const url = editing
+        ? `/api/employees/${encodeURIComponent(state.historyEmpno)}/job-history/${encodeURIComponent(state.editingJobHistoryEffdate)}`
+        : `/api/employees/${encodeURIComponent(state.historyEmpno)}/job-history`;
+      try {
+        const response = await fetch(url, {
+          method: editing ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            effdate: jhEffdateInput.value,
+            deptcode: jhDeptInput.value,
+            jobcode: jhJobInput.value,
+            salary: jhSalaryInput.value
+          })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || 'Failed to save job history entry.');
+        jobHistoryForm.classList.add('hidden');
+        state.editingJobHistoryEffdate = null;
+        await loadJobHistory();
+        await loadEmployees();
+        jobHistoryError.textContent = data.message || `Job history entry ${editing ? 'updated' : 'added'} successfully.`;
+        jobHistoryError.classList.add('success');
+        jobHistoryError.classList.remove('hidden');
+      } catch (error) {
+        jobHistoryFormError.textContent = error.message;
+      } finally {
+        saveButton.disabled = false;
       }
     });
 

@@ -207,7 +207,30 @@
     .logout-btn:hover { background:rgba(252,115,77,.18); }
     .main-container { display:flex; justify-content:center; min-height:100vh; margin-left:78px; }
     .shell { width:100%; max-width:1180px; padding:28px 22px 48px; }
-    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+    .hero-banner {
+      position:relative; display:flex; min-height:160px; align-items:center; justify-content:space-between;
+      gap:24px; overflow:hidden; margin-bottom:24px; padding:30px 36px;
+      border:1px solid rgba(2,151,222,.35); border-radius:20px;
+      background:linear-gradient(135deg,#011a2c 0%,#05436e 55%,#0278b3 100%);
+      box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 30px rgba(2,151,222,.12); color:#fff;
+    }
+    .hero-banner::after {
+      position:absolute; right:-80px; bottom:-170px; width:340px; height:340px; border-radius:50%;
+      background:radial-gradient(circle,rgba(252,115,77,.28),transparent 70%); content:''; pointer-events:none;
+    }
+    .hero-banner > * { position:relative; z-index:1; }
+    .hero-banner h1 { margin:0 0 7px; font-size:clamp(24px,3vw,32px); font-weight:800; letter-spacing:-.5px; }
+    .hero-banner p { margin:0; color:rgba(255,255,255,.82); font-size:14px; }
+    .hero-banner .btn {
+      flex-shrink:0; padding:10px 16px; border:1px solid rgba(2,151,222,.5); border-radius:10px;
+      background:linear-gradient(135deg,rgba(2,54,123,1) 0%,rgba(2,97,163,1) 100%);
+      color:#fff; font-size:13px; font-weight:650;
+    }
+    .hero-banner .btn:hover {
+      border-color:#0297de;
+      background:linear-gradient(135deg,rgba(2,69,145,1) 0%,rgba(2,120,190,1) 100%);
+      color:#fff;
+    }
     h1 { margin:0; font-size:28px; }
     .card { background:rgba(4,15,24,.84); border:1px solid var(--border); border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.28); overflow:hidden; }
     .toolbar { display:grid; grid-template-columns:minmax(220px,1fr) 180px auto; gap:12px; padding:18px; border-bottom:1px solid var(--border); }
@@ -259,9 +282,9 @@
     .currency-input { position:relative; }
     .currency-input span { position:absolute; top:50%; left:12px; color:var(--muted); transform:translateY(-50%); }
     .currency-input input { padding-left:28px; }
-    .close-btn { width:38px; height:38px; padding:0; }
+    .close-btn { display:inline-flex; width:38px; height:38px; align-items:center; justify-content:center; padding:0 0 4px; font-size:24px; line-height:1; }
     .hidden { display:none!important; }
-    @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}.product-form{grid-template-columns:1fr}.product-form label:first-child{grid-column:auto}}
+    @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.hero-banner{min-height:0;align-items:flex-start;flex-direction:column;padding:26px 24px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}.product-form{grid-template-columns:1fr}.product-form label:first-child{grid-column:auto}}
   </style>
 </head>
 <body>
@@ -333,7 +356,13 @@
 
   <div class="main-container">
     <main class="shell">
-      <header class="topbar"><h1>Products</h1><button id="addProductBtn" class="btn hidden" type="button">Add Product</button></header>
+      <header class="hero-banner">
+        <div>
+          <h1>Products</h1>
+          <p>Manage the product catalog, pricing history, and availability.</p>
+        </div>
+        <button id="addProductBtn" class="btn hidden" type="button">+ Add Product</button>
+      </header>
       <section class="card" aria-label="Product catalog">
         <div class="toolbar">
           <label>Search<input id="searchInput" type="search" placeholder="Search by code or description" autocomplete="off"></label>
