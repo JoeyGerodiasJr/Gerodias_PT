@@ -471,12 +471,18 @@ app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_produ
 
     if (error) throw error;
 
-    const canViewPrices = [
+    const canViewPrices = true;
+    const canViewPriceHistory = [
       'can_read_price_history',
       'can_add_price',
       'can_edit_price',
       'can_delete_price'
     ].some(permissionKey => hasProductActionPermission(req, permissionKey));
+    const canShowActions = hasProductActionPermission(req, 'can_edit_product')
+      || canDelete
+      || hasProductActionPermission(req, 'can_add_price')
+      || hasProductActionPermission(req, 'can_edit_price')
+      || hasProductActionPermission(req, 'can_delete_price');
     const currentPricesByProduct = new Map();
     if (canViewPrices && data?.length) {
       const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
@@ -520,9 +526,11 @@ app.get('/api/products', requireAuth, checkPermission('Product', 'can_view_produ
       canEdit: hasProductActionPermission(req, 'can_edit_product'),
       canDelete,
       canViewPrices,
+      canViewPriceHistory,
       canAddPrice: hasProductActionPermission(req, 'can_add_price'),
       canEditPrice: hasProductActionPermission(req, 'can_edit_price'),
-      canDeletePrice: hasProductActionPermission(req, 'can_delete_price')
+      canDeletePrice: hasProductActionPermission(req, 'can_delete_price'),
+      canShowActions
     });
   } catch (err) {
     console.error('Product list error:', err);
