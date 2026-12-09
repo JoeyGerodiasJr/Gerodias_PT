@@ -309,7 +309,7 @@
       font-size: 14px;
     }
 
-    .pagination-bar {
+    .pagination {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -318,7 +318,31 @@
       color: var(--muted);
       font-size: 13px;
     }
-    .pagination-controls { display: flex; align-items: center; gap: 10px; }
+    .pagination-options {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 38px;
+      flex-wrap: nowrap;
+    }
+    .page-size-control {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .page-size-control select { width: auto; min-width: 72px; height: 38px; }
+    .page-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .page-controls button { min-width: 38px; height: 38px; padding: 8px 10px; }
+    .page-controls button.active {
+      background: rgba(2, 151, 222, 0.28);
+      border-color: rgba(2, 151, 222, 0.55);
+      color: #fff;
+    }
 
     .modal-backdrop {
       position: fixed;
@@ -525,12 +549,19 @@
           </table>
         </div>
 
-        <div class="pagination-bar">
+        <div class="pagination">
           <span id="paginationSummary">Showing 0 transactions</span>
-          <div class="pagination-controls">
-            <button type="button" class="btn" id="prevPageBtn" disabled>Previous</button>
-            <span id="pageIndicator">Page 1 of 1</span>
-            <button type="button" class="btn" id="nextPageBtn" disabled>Next</button>
+          <div class="pagination-options">
+            <label class="page-size-control">
+              Rows per page
+              <select id="pageSizeSelect" aria-label="Sales per page">
+                <option value="5">5</option>
+                <option value="10" selected>10</option>
+                <option value="15">15</option>
+                <option value="20">20</option>
+              </select>
+            </label>
+            <div id="pageControls" class="page-controls" aria-label="Pagination"></div>
           </div>
         </div>
       </section>
@@ -592,9 +623,7 @@
     const directionSelect = document.getElementById('directionSelect');
     const salesTableBody = document.getElementById('salesTableBody');
     const paginationSummary = document.getElementById('paginationSummary');
-    const pageIndicator = document.getElementById('pageIndicator');
-    const prevPageBtn = document.getElementById('prevPageBtn');
-    const nextPageBtn = document.getElementById('nextPageBtn');
+    const pageControls = document.getElementById('pageControls');
     const newSaleBtn = document.getElementById('newSaleBtn');
     const newSaleModal = document.getElementById('newSaleModal');
     const newSaleForm = document.getElementById('newSaleForm');
@@ -677,13 +706,34 @@
         state.page = pg.page || 1;
         state.totalPages = pg.totalPages || 1;
         paginationSummary.textContent = `Showing ${rows.length} of ${pg.total || 0} transactions`;
-        pageIndicator.textContent = `Page ${state.page} of ${state.totalPages}`;
-        prevPageBtn.disabled = state.page <= 1;
-        nextPageBtn.disabled = state.page >= state.totalPages;
+        renderPageNumbers(state.totalPages);
       } catch (err) {
         salesTableBody.innerHTML = `<tr><td colspan="6" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+        pageControls.innerHTML = '';
         showToast(err.message, 'error');
       }
+    }
+
+    function renderPageNumbers(totalPages) {
+      if (totalPages <= 1) {
+        pageControls.innerHTML = '';
+        return;
+      }
+
+      const pages = [];
+      const start = Math.max(1, state.page - 2);
+      const end = Math.min(totalPages, start + 4);
+      for (let page = start; page <= end; page++) pages.push(page);
+
+      pageControls.innerHTML = pages.map((page) => `
+        <button
+          class="btn${page === state.page ? ' active' : ''}"
+          type="button"
+          data-page="${page}"
+          aria-label="Page ${page}"
+          ${page === state.page ? 'aria-current="page"' : ''}
+        >${page}</button>
+      `).join('');
     }
 
     async function openNewSaleModal() {
@@ -726,228 +776,26 @@
       searchTimer = setTimeout(() => {
         state.search = searchInput.value.trim();
         state.page = 1;
-        async function loadSessionUser() {
-      try {
-        const res = await fetch('/api/auth/me');
-        if (!res.ok) return;
-        const data = await res.json();
-        const user = data?.user || {};
-        const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
-          || user.email
-          || 'User';
-        const initials = fullName.split(/\s+/).slice(0, 2).map((p) => p.charAt(0)).join('').toUpperCase() || 'U';
-        const roleName = user.roleName || 'User';
-        const normalizedRoleName = String(roleName).trim().toLowerCase();
-        const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);
-        const isSuperadmin = normalizedRoleName.includes('super')
-          || normalizedRoleName.includes('system admin')
-          || normalizedRoleName.includes('sysadmin');
-        const isManager = normalizedRoleName.includes('manager')
-          || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
-        document.getElementById('userAvatar').textContent = initials;
-        document.getElementById('sidebarUserName').textContent = fullName;
-        document.getElementById('sidebarUserRole').textContent = roleLabel;
-        document.querySelectorAll('.role-admin-only').forEach((el) => {
-          el.classList.toggle('role-hidden', !(isSuperadmin || isManager));
-        });
-      } catch {
-        // Ignore non-critical sidebar profile errors
-      }
-    }
-
-    loadSessionUser();
-    loadSales();
+        loadSales();
       }, 250);
     });
-
-    sortSelect.addEventListener('change', () => {
-      state.sort = sortSelect.value;
-      state.page = 1;
-      async function loadSessionUser() {
-      try {
-        const res = await fetch('/api/auth/me');
-        if (!res.ok) return;
-        const data = await res.json();
-        const user = data?.user || {};
-        const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
-          || user.email
-          || 'User';
-        const initials = fullName.split(/\s+/).slice(0, 2).map((p) => p.charAt(0)).join('').toUpperCase() || 'U';
-        const roleName = user.roleName || 'User';
-        const normalizedRoleName = String(roleName).trim().toLowerCase();
-        const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);
-        const isSuperadmin = normalizedRoleName.includes('super')
-          || normalizedRoleName.includes('system admin')
-          || normalizedRoleName.includes('sysadmin');
-        const isManager = normalizedRoleName.includes('manager')
-          || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
-        document.getElementById('userAvatar').textContent = initials;
-        document.getElementById('sidebarUserName').textContent = fullName;
-        document.getElementById('sidebarUserRole').textContent = roleLabel;
-        document.querySelectorAll('.role-admin-only').forEach((el) => {
-          el.classList.toggle('role-hidden', !(isSuperadmin || isManager));
-        });
-      } catch {
-        // Ignore non-critical sidebar profile errors
-      }
-    }
-
-    loadSessionUser();
-    loadSales();
-    });
-
-    directionSelect.addEventListener('change', () => {
-      state.direction = directionSelect.value;
-      state.page = 1;
-      async function loadSessionUser() {
-      try {
-        const res = await fetch('/api/auth/me');
-        if (!res.ok) return;
-        const data = await res.json();
-        const user = data?.user || {};
-        const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
-          || user.email
-          || 'User';
-        const initials = fullName.split(/\s+/).slice(0, 2).map((p) => p.charAt(0)).join('').toUpperCase() || 'U';
-        const roleName = user.roleName || 'User';
-        const normalizedRoleName = String(roleName).trim().toLowerCase();
-        const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);
-        const isSuperadmin = normalizedRoleName.includes('super')
-          || normalizedRoleName.includes('system admin')
-          || normalizedRoleName.includes('sysadmin');
-        const isManager = normalizedRoleName.includes('manager')
-          || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
-        document.getElementById('userAvatar').textContent = initials;
-        document.getElementById('sidebarUserName').textContent = fullName;
-        document.getElementById('sidebarUserRole').textContent = roleLabel;
-        document.querySelectorAll('.role-admin-only').forEach((el) => {
-          el.classList.toggle('role-hidden', !(isSuperadmin || isManager));
-        });
-      } catch {
-        // Ignore non-critical sidebar profile errors
-      }
-    }
-
-    loadSessionUser();
-    loadSales();
-    });
-
-    prevPageBtn.addEventListener('click', () => {
-      if (state.page > 1) {
-        state.page -= 1;
-        async function loadSessionUser() {
-      try {
-        const res = await fetch('/api/auth/me');
-        if (!res.ok) return;
-        const data = await res.json();
-        const user = data?.user || {};
-        const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
-          || user.email
-          || 'User';
-        const initials = fullName.split(/\s+/).slice(0, 2).map((p) => p.charAt(0)).join('').toUpperCase() || 'U';
-        const roleName = user.roleName || 'User';
-        const normalizedRoleName = String(roleName).trim().toLowerCase();
-        const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);
-        const isSuperadmin = normalizedRoleName.includes('super')
-          || normalizedRoleName.includes('system admin')
-          || normalizedRoleName.includes('sysadmin');
-        const isManager = normalizedRoleName.includes('manager')
-          || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
-        document.getElementById('userAvatar').textContent = initials;
-        document.getElementById('sidebarUserName').textContent = fullName;
-        document.getElementById('sidebarUserRole').textContent = roleLabel;
-        document.querySelectorAll('.role-admin-only').forEach((el) => {
-          el.classList.toggle('role-hidden', !(isSuperadmin || isManager));
-        });
-      } catch {
-        // Ignore non-critical sidebar profile errors
-      }
-    }
-
-    loadSessionUser();
-    loadSales();
-      }
-    });
-
-    nextPageBtn.addEventListener('click', () => {
-      if (state.page < state.totalPages) {
-        state.page += 1;
-        async function loadSessionUser() {
-      try {
-        const res = await fetch('/api/auth/me');
-        if (!res.ok) return;
-        const data = await res.json();
-        const user = data?.user || {};
-        const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
-          || user.email
-          || 'User';
-        const initials = fullName.split(/\s+/).slice(0, 2).map((p) => p.charAt(0)).join('').toUpperCase() || 'U';
-        const roleName = user.roleName || 'User';
-        const normalizedRoleName = String(roleName).trim().toLowerCase();
-        const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);
-        const isSuperadmin = normalizedRoleName.includes('super')
-          || normalizedRoleName.includes('system admin')
-          || normalizedRoleName.includes('sysadmin');
-        const isManager = normalizedRoleName.includes('manager')
-          || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
-        document.getElementById('userAvatar').textContent = initials;
-        document.getElementById('sidebarUserName').textContent = fullName;
-        document.getElementById('sidebarUserRole').textContent = roleLabel;
-        document.querySelectorAll('.role-admin-only').forEach((el) => {
-          el.classList.toggle('role-hidden', !(isSuperadmin || isManager));
-        });
-      } catch {
-        // Ignore non-critical sidebar profile errors
-      }
-    }
-
-    loadSessionUser();
-    loadSales();
-      }
-    });
-
+    sortSelect.addEventListener('change', () => { state.sort = sortSelect.value; state.page = 1; loadSales(); });
+    directionSelect.addEventListener('change', () => { state.direction = directionSelect.value; state.page = 1; loadSales(); });
+    pageControls.addEventListener('click', (ev) => { const b = ev.target.closest('[data-page]'); if (!b) return; state.page = Number(b.dataset.page); loadSales(); });
+    document.getElementById('pageSizeSelect').addEventListener('change', (ev) => { state.pageSize = Math.min(20, Math.max(5, Number(ev.target.value) || 10)); state.page = 1; loadSales(); });
     newSaleBtn.addEventListener('click', openNewSaleModal);
     document.getElementById('closeModalBtn').addEventListener('click', closeNewSaleModal);
     document.getElementById('cancelModalBtn').addEventListener('click', closeNewSaleModal);
-
-    newSaleForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      saveSaleBtn.disabled = true;
-      saveSaleBtn.textContent = 'Creating...';
-
+    newSaleForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault(); saveSaleBtn.disabled = true; saveSaleBtn.textContent = 'Creating...';
       try {
-        const res = await fetch('/api/sales', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            salesdate: saleDateInput.value,
-            custno: customerSelect.value,
-            empno: salespersonSelect.value
-          })
-        });
+        const res = await fetch('/api/sales', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ salesdate: saleDateInput.value, custno: customerSelect.value, empno: salespersonSelect.value }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || 'Failed to create sale.');
-
-        showToast(data.message || 'Sale created successfully.');
-        closeNewSaleModal();
-        state.page = 1;
-        await loadSales();
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        saveSaleBtn.disabled = false;
-        saveSaleBtn.textContent = 'Create Sale';
-      }
+        showToast(data.message || 'Sale created successfully.'); closeNewSaleModal(); state.page = 1; await loadSales();
+      } catch (err) { showToast(err.message, 'error'); } finally { saveSaleBtn.disabled = false; saveSaleBtn.textContent = 'Create Sale'; }
     });
-
-    document.getElementById('logoutBtn').addEventListener('click', async () => {
-      try {
-        await fetch('/api/auth/logout', { method: 'POST' });
-      } finally {
-        window.location.href = '/';
-      }
-    });
-
+    document.getElementById('logoutBtn').addEventListener('click', async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } finally { window.location.href = '/'; } });
     async function loadSessionUser() {
       try {
         const res = await fetch('/api/auth/me');
