@@ -1,6 +1,9 @@
-{
+﻿{
   "version": 2,
   "regions": ["sin1"],
+  "git": {
+    "deploymentEnabled": false
+  },
   "builds": [
     { "src": "index.js", "use": "@vercel/node" }
   ],
