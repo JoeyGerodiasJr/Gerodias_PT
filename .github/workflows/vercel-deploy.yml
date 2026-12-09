@@ -7,15 +7,12 @@ on:
       - '**.pdf'
       - 'docs/**'
       - 'README.md'
-<<<<<<< Updated upstream
-=======
   pull_request:
     branches: [main]
     paths-ignore:
       - '**.pdf'
       - 'docs/**'
       - 'README.md'
->>>>>>> Stashed changes
   workflow_dispatch:
 
 env:
