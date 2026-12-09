@@ -51,12 +51,16 @@ Every operational flow—from customer payment-term setup and point-in-time pric
 
 ## Technology Stack
 
+<div align="center">
+
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | HTML5, Vanilla JavaScript (ES6+), Tailwind CSS |
 | **Backend** | Node.js (v20+), Express, express-session, bcryptjs |
 | **Database** | PostgreSQL on Supabase (pg_trgm GIN indexes, Views, Triggers) |
 | **CI/CD & Testing** | Node.js Smoke Suite (47/47), GitHub Actions, Vercel |
+
+</div>
 
 ## Local Setup
 
