@@ -2363,7 +2363,7 @@ app.get(
 
       const { data: employee, error: empError } = await supabase
         .from('employee')
-        .select('empno, firstname, lastname, hiredate, sepdate')
+        .select('empno, firstname, lastname, gender, birthdate, hiredate, sepdate')
         .eq('empno', empno)
         .eq('is_deleted', false)
         .maybeSingle();

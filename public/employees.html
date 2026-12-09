@@ -301,6 +301,31 @@
     .history-table-wrap { overflow-x:auto; padding:0 18px; }
     .history-table { min-width:680px; }
     .history-table th,.history-table td { padding:12px; }
+    .profile-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:18px; border-bottom:1px solid var(--border); }
+    .profile-detail { min-width:0; padding:12px; border:1px solid rgba(255,255,255,.08); border-radius:10px; background:rgba(255,255,255,.035); }
+    .profile-detail-label { display:block; margin-bottom:5px; color:var(--muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+    .profile-detail-value { display:block; overflow:hidden; font-size:14px; font-weight:650; text-overflow:ellipsis; }
+    .job-timeline { display:flex; flex-direction:column; gap:0; padding:18px; }
+    .job-timeline-dropdown { margin:18px; border:1px solid rgba(2,151,222,.22); border-radius:12px; background:rgba(2,151,222,.035); }
+    .job-timeline-summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; cursor:pointer; list-style:none; }
+    .job-timeline-summary::-webkit-details-marker { display:none; }
+    .job-timeline-summary-copy { min-width:0; }
+    .job-timeline-summary-copy strong { display:block; font-size:15px; }
+    .job-timeline-summary-copy p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+    .job-timeline-chevron { width:10px; height:10px; flex-shrink:0; border-right:2px solid #8bd0f7; border-bottom:2px solid #8bd0f7; transform:rotate(45deg); transition:transform .2s ease; }
+    .job-timeline-dropdown[open] .job-timeline-chevron { transform:rotate(225deg); }
+    .job-timeline-dropdown[open] .job-timeline { border-top:1px solid rgba(2,151,222,.16); }
+    .timeline-entry { position:relative; display:grid; grid-template-columns:132px 24px minmax(0,1fr); gap:12px; }
+    .timeline-date { padding-top:10px; color:#8bd0f7; font-size:12px; font-weight:750; text-align:right; }
+    .timeline-marker { position:relative; display:flex; justify-content:center; }
+    .timeline-marker::before { position:absolute; top:0; bottom:-1px; width:1px; background:rgba(2,151,222,.32); content:''; }
+    .timeline-entry:last-child .timeline-marker::before { bottom:50%; }
+    .timeline-dot { position:relative; z-index:1; width:12px; height:12px; margin-top:13px; border:3px solid #061823; border-radius:50%; background:var(--orange); box-shadow:0 0 0 2px rgba(252,115,77,.35); }
+    .timeline-card { margin-bottom:14px; padding:12px 14px; border:1px solid rgba(2,151,222,.18); border-radius:11px; background:rgba(2,151,222,.06); }
+    .timeline-card strong { display:block; margin-bottom:5px; font-size:14px; }
+    .timeline-card p { margin:3px 0; color:var(--muted); font-size:12px; line-height:1.45; }
+    .timeline-actions { display:flex; gap:8px; margin-top:9px; }
+    .timeline-empty { padding:26px 18px; color:var(--muted); text-align:center; }
     .modal-header,.modal-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px; border-bottom:1px solid var(--border); }
     .modal-header h2 { margin:0; font-size:20px; }
     .modal-footer { justify-content:flex-end; border-top:1px solid var(--border); border-bottom:0; }
@@ -312,7 +337,8 @@
     .form-error { grid-column:1 / -1; min-height:18px; color:#ffad98; font-size:13px; }
     .close-btn { display:inline-flex; width:38px; height:38px; align-items:center; justify-content:center; padding:0 0 4px; font-size:24px; line-height:1; }
     input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(1); cursor:pointer; opacity:.9; }
-    @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.hero-banner{min-height:0;align-items:flex-start;flex-direction:column;padding:26px 24px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}.employee-form,.assignment-section{grid-template-columns:1fr}}
+    @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.hero-banner{min-height:0;align-items:flex-start;flex-direction:column;padding:26px 24px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}.employee-form,.assignment-section{grid-template-columns:1fr}.profile-grid{grid-template-columns:1fr 1fr}.timeline-entry{grid-template-columns:96px 20px minmax(0,1fr)}}
+    @media(max-width:480px){.profile-grid{grid-template-columns:1fr}.history-toolbar{align-items:flex-start;flex-direction:column}.timeline-entry{grid-template-columns:82px 18px minmax(0,1fr);gap:8px}.timeline-date{font-size:11px}}
   </style>
 </head>
 <body>
@@ -520,19 +546,26 @@
     <div class="employee-modal history-modal">
       <div class="modal-header">
         <div>
-          <h2 id="jobHistoryModalTitle">Job History</h2>
+          <h2 id="jobHistoryModalTitle">Employee Profile</h2>
           <div id="jobHistoryEmployeeName" class="user-role"></div>
         </div>
         <button id="closeJobHistoryModal" class="btn close-btn" type="button" aria-label="Close">&times;</button>
       </div>
-      <div class="history-toolbar">
-        <div class="history-toolbar-copy">
-          <strong>Promotions, Transfers &amp; Salary Adjustments</strong>
-          <p id="jobHistoryEntryDescription" class="history-description">Use Add Entry to record a dated change to the employee's job, department, or salary.</p>
-        </div>
-        <button id="addJobHistoryBtn" class="btn btn-primary" type="button" aria-describedby="jobHistoryEntryDescription">Add Entry</button>
-      </div>
+      <section id="employeeProfileDetails" class="profile-grid" aria-label="Employee profile details"></section>
       <div id="jobHistoryError" class="error hidden" role="alert"></div>
+      <details id="jobTimelineDropdown" class="job-timeline-dropdown" open>
+        <summary class="job-timeline-summary">
+          <div class="job-timeline-summary-copy">
+            <strong>Job Timeline</strong>
+            <p id="jobHistoryEntryDescription" class="history-description">Chronological role, department, and salary changes.</p>
+          </div>
+          <span class="job-timeline-chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="history-toolbar">
+          <button id="addJobHistoryBtn" class="btn btn-primary" type="button" aria-describedby="jobHistoryEntryDescription">Add Entry</button>
+        </div>
+        <div id="employeeJobTimeline" class="job-timeline" aria-label="Employee job timeline"></div>
+      </details>
       <div class="history-table-wrap">
         <table class="history-table">
           <thead><tr><th>Effective Date</th><th>Type</th><th>Department</th><th>Job Title</th><th>Salary</th><th>Actions</th></tr></thead>
@@ -805,7 +838,7 @@
                 : `<span class="status inactive" title="Separated: ${escapeHtml(formatDate(emp.sepdate))}">Separated</span>`);
             const actions = [
               state.canViewJobHistory && !emp.is_deleted
-                ? `<button class="btn btn-small" type="button" data-view-job-history="${escapeHtml(emp.empno)}" aria-label="View job history for ${escapeHtml(emp.empno)}">Job History</button>`
+                ? `<button class="btn btn-small" type="button" data-view-job-history="${escapeHtml(emp.empno)}" aria-label="View profile and job timeline for ${escapeHtml(emp.empno)}">Profile</button>`
                 : '',
               state.canEdit && !emp.is_deleted
                 ? `<button class="btn btn-small" type="button" data-edit-employee="${escapeHtml(emp.empno)}" aria-label="Edit ${escapeHtml(emp.empno)}">Edit</button>`
@@ -895,8 +928,21 @@
     function openJobHistoryModal(employee) {
       state.historyEmpno = employee.empno;
       const fullName = employee.full_name || [employee.firstname, employee.lastname].filter(Boolean).join(' ').trim();
-      document.getElementById('jobHistoryModalTitle').textContent = `Job History — ${employee.empno}`;
+      document.getElementById('jobHistoryModalTitle').textContent = `Employee Profile — ${employee.empno}`;
       document.getElementById('jobHistoryEmployeeName').textContent = fullName;
+      document.getElementById('employeeProfileDetails').innerHTML = [
+        ['Employee No.', employee.empno],
+        ['Gender', employee.gender || '—'],
+        ['Birthdate', formatDate(employee.birthdate)],
+        ['Hire Date', formatDate(employee.hiredate)],
+        ['Separation Date', employee.sepdate ? formatDate(employee.sepdate) : '—'],
+        ['Status', employee.is_deleted ? 'Inactive' : (employee.is_active ? 'Active' : 'Separated')]
+      ].map(([label, value]) => `
+        <div class="profile-detail">
+          <span class="profile-detail-label">${escapeHtml(label)}</span>
+          <span class="profile-detail-value">${escapeHtml(value || '—')}</span>
+        </div>
+      `).join('');
       document.getElementById('addJobHistoryBtn').classList.toggle('hidden', !state.canAddJobHistory);
       jobHistoryForm.classList.add('hidden');
       jobHistoryModal.classList.remove('hidden');
@@ -930,6 +976,7 @@
       jobHistoryError.classList.add('hidden');
       jobHistoryError.classList.remove('success');
       jobHistoryRows.innerHTML = '<tr><td colspan="6" class="empty">Loading job history...</td></tr>';
+      document.getElementById('employeeJobTimeline').innerHTML = '<div class="timeline-empty">Loading job timeline...</div>';
       try {
         const response = await fetch(`/api/employees/${encodeURIComponent(state.historyEmpno)}/job-history`);
         const data = await response.json().catch(() => ({}));
@@ -938,12 +985,42 @@
           return;
         }
         if (!response.ok) throw new Error(data.message || 'Failed to load job history.');
+        const profileEmployee = data.employee || {};
+        document.getElementById('employeeProfileDetails').innerHTML = [
+          ['Employee No.', profileEmployee.empno],
+          ['Gender', profileEmployee.gender || '—'],
+          ['Birthdate', formatDate(profileEmployee.birthdate)],
+          ['Hire Date', formatDate(profileEmployee.hiredate)],
+          ['Separation Date', profileEmployee.sepdate ? formatDate(profileEmployee.sepdate) : '—'],
+          ['Status', profileEmployee.sepdate ? 'Separated' : 'Active']
+        ].map(([label, value]) => `
+          <div class="profile-detail">
+            <span class="profile-detail-label">${escapeHtml(label)}</span>
+            <span class="profile-detail-value">${escapeHtml(value || '—')}</span>
+          </div>
+        `).join('');
         jobHistoryByDate.clear();
         data.history.forEach(entry => jobHistoryByDate.set(String(entry.effdate).slice(0, 10), entry));
         if (!data.history.length) {
           jobHistoryRows.innerHTML = '<tr><td colspan="6" class="empty">No job history records found.</td></tr>';
+          document.getElementById('employeeJobTimeline').innerHTML = '<div class="timeline-empty">No job history records found.</div>';
           return;
         }
+        document.getElementById('employeeJobTimeline').innerHTML = data.history.map(entry => {
+          const effdate = String(entry.effdate).slice(0, 10);
+          const salaryText = Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          return `
+            <article class="timeline-entry">
+              <time class="timeline-date" datetime="${escapeHtml(effdate)}">${escapeHtml(formatDate(effdate))}</time>
+              <div class="timeline-marker" aria-hidden="true"><span class="timeline-dot"></span></div>
+              <div class="timeline-card">
+                <strong>${escapeHtml(entry.change_type || 'Legacy')} — ${escapeHtml(entry.jobdesc || entry.jobcode)}</strong>
+                <p>${escapeHtml(entry.deptname || entry.deptcode)}</p>
+                <p>Salary: $${escapeHtml(salaryText)}</p>
+              </div>
+            </article>
+          `;
+        }).join('');
         jobHistoryRows.innerHTML = data.history.map(entry => {
           const effdate = String(entry.effdate).slice(0, 10);
           const changeType = entry.change_type || 'Legacy';
