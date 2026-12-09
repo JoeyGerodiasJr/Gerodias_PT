@@ -403,7 +403,11 @@ const departmentsHtmlPath = path.join(ROOT_DIR, 'public', 'departments.html');
 const departmentsContent = fs.existsSync(departmentsHtmlPath)
   ? fs.readFileSync(departmentsHtmlPath, 'utf8')
   : '';
-const sidebarPages = [customersContent, departmentsContent, dashboardContent, usersContent];
+const jobsHtmlPath = path.join(ROOT_DIR, 'public', 'jobs.html');
+const jobsContent = fs.existsSync(jobsHtmlPath)
+  ? fs.readFileSync(jobsHtmlPath, 'utf8')
+  : '';
+const sidebarPages = [customersContent, departmentsContent, jobsContent, dashboardContent, usersContent];
 const logoutButtonMarkup = sidebarPages.map(content =>
   content.match(/<button id="logoutBtn" type="button" class="logout-btn">[\s\S]*?<\/button>/)?.[0]
     ?.replace(/\s+/g, ' ')
@@ -565,9 +569,9 @@ assertTest(
   'SMK-032',
   'Hope Logo Used for Sidebar Branding and Favicon',
   fs.existsSync(path.join(ROOT_DIR, 'public', 'hope-logo.png'))
-    && [customersContent, departmentsContent, productsContent, dashboardContent, usersContent]
+    && [customersContent, departmentsContent, jobsContent, productsContent, dashboardContent, usersContent]
       .every(content => content.includes('<img class="brand-logo-box" src="/hope-logo.png" width="42" height="42" alt="" aria-hidden="true">'))
-    && [customersContent, departmentsContent, productsContent, dashboardContent, usersContent, splashContent]
+    && [customersContent, departmentsContent, jobsContent, productsContent, dashboardContent, usersContent, splashContent]
       .every(content => content.includes('<link rel="icon" type="image/png" href="/hope-logo.png">')),
   'The Hope logo should be used by every sidebar and as the favicon on all pages'
 );
@@ -606,6 +610,42 @@ assertTest(
     && departmentsContent.includes('data-delete-department')
     && departmentsContent.includes('data-restore-department'),
   'Department CRUD endpoints, uniqueness validation, soft delete/restore, or modal form controls are missing'
+);
+
+assertTest(
+  'SMK-037',
+  'Job List Page, RBAC Guards, and Navigation',
+  fs.existsSync(jobsHtmlPath)
+    && indexContent.includes("app.get('/jobs', requireAuth, checkPermission('Human Resources', 'can_view_job')")
+    && indexContent.includes("app.get('/api/jobs', requireAuth, checkPermission('Human Resources', 'can_view_job')")
+    && indexContent.includes("can_view_job: ['VIEW_JOBS', 'can_view_job']")
+    && jobsContent.includes("fetch('/api/jobs?'")
+    && dashboardContent.includes('href="/jobs" class="nav-item"')
+    && customersContent.includes('href="/jobs" class="nav-item"')
+    && productsContent.includes('href="/jobs" class="nav-item"')
+    && departmentsContent.includes('href="/jobs" class="nav-item"')
+    && usersContent.includes('href="/jobs" class="nav-item"')
+    && jobsContent.includes('href="/jobs" class="nav-item active"'),
+  'Job page, HR View permission guard, API route, or sidebar navigation is missing'
+);
+
+assertTest(
+  'SMK-038',
+  'Job CRUD, Validation, and Soft Delete/Restore',
+  indexContent.includes("app.post('/api/jobs', requireAuth, checkPermission('Human Resources', 'can_add_job')")
+    && indexContent.includes("app.put('/api/jobs/:jobcode', requireAuth, checkPermission('Human Resources', 'can_edit_job')")
+    && indexContent.includes("app.delete('/api/jobs/:jobcode', requireAuth, checkPermission('Human Resources', 'can_delete_job')")
+    && indexContent.includes("app.patch('/api/jobs/:jobcode/restore', requireAuth, checkPermission('Human Resources', 'can_delete_job')")
+    && indexContent.includes('function validateJobPayload(payload)')
+    && indexContent.includes('function validateJobDetails(payload)')
+    && indexContent.includes(".from('job')")
+    && jobsContent.includes('id="jobModal"')
+    && jobsContent.includes('id="jobcodeInput"')
+    && jobsContent.includes('id="jobdescInput"')
+    && jobsContent.includes('data-edit-job')
+    && jobsContent.includes('data-delete-job')
+    && jobsContent.includes('data-restore-job'),
+  'Job CRUD endpoints, validation, soft delete/restore, or modal form controls are missing'
 );
 
 console.log('\n------------------------------------------------------');

@@ -63,6 +63,9 @@ app.get('/products.html', requireAuth, (req, res) =>
 app.get('/departments.html', requireAuth, checkPermission('Human Resources', 'can_view_department'), (req, res) =>
   res.redirect(308, '/departments')
 );
+app.get('/jobs.html', requireAuth, checkPermission('Human Resources', 'can_view_job'), (req, res) =>
+  res.redirect(308, '/jobs')
+);
 
 // Serve static frontend files from 'public'
 app.use(express.static(path.join(__dirname, "public"), { maxAge: '5m', etag: true }));
@@ -96,6 +99,7 @@ const ACTION_CODE_MAP = {
   can_add_price: ['MANAGE_PRICING', 'can_add_price'],
   can_edit_price: ['MANAGE_PRICING', 'can_edit_price'],
   can_delete_price: ['MANAGE_PRICING', 'can_delete_price'],
+  can_view_job: ['VIEW_JOBS', 'can_view_job'],
   can_add_job: ['can_add_job'],
   can_edit_job: ['can_edit_job'],
   can_delete_job: ['can_delete_job'],
@@ -1535,6 +1539,284 @@ app.patch('/api/departments/:deptcode/restore', requireAuth, checkPermission('Hu
   }
 });
 
+function normalizeJobCode(value) {
+  const jobcode = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  if (!jobcode || jobcode.length > 4 || !/^[A-Z0-9]{1,4}$/.test(jobcode)) {
+    return null;
+  }
+  return jobcode;
+}
+
+function validateJobDetails(payload) {
+  const jobdesc = typeof payload?.jobdesc === 'string' ? payload.jobdesc.trim() : '';
+  if (!jobdesc) return { error: 'Job description is required.' };
+  if (jobdesc.length > 20) return { error: 'Job description must not exceed 20 characters.' };
+  return { value: { jobdesc } };
+}
+
+function validateJobPayload(payload) {
+  const rawCode = typeof payload?.jobcode === 'string' ? payload.jobcode.trim().toUpperCase() : '';
+  if (!rawCode) return { error: 'Job code is required.' };
+  if (rawCode.length > 4 || !/^[A-Z0-9]{1,4}$/.test(rawCode)) {
+    return { error: 'Job code must be 1 to 4 alphanumeric characters.' };
+  }
+
+  const details = validateJobDetails(payload);
+  if (details.error) return details;
+  return { value: { jobcode: rawCode, ...details.value } };
+}
+
+app.get('/api/jobs', requireAuth, checkPermission('Human Resources', 'can_view_job'), async (req, res) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const status = typeof req.query.status === 'string' ? req.query.status.trim().toLowerCase() : 'active';
+    const sort = typeof req.query.sort === 'string' ? req.query.sort : 'jobdesc';
+    const direction = String(req.query.direction || 'asc').toLowerCase() === 'desc' ? 'desc' : 'asc';
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const pageSize = Math.min(20, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 10));
+
+    const canCreate = hasModuleActionPermission(req, 'Human Resources', 'can_add_job');
+    const canEdit = hasModuleActionPermission(req, 'Human Resources', 'can_edit_job');
+    const canDelete = hasModuleActionPermission(req, 'Human Resources', 'can_delete_job');
+    const canShowActions = canEdit || canDelete;
+
+    const allowedSortColumns = new Set(['jobcode', 'jobdesc']);
+    const sortColumn = allowedSortColumns.has(sort) ? sort : 'jobdesc';
+
+    let query = supabase
+      .from('job')
+      .select('jobcode, jobdesc, is_deleted, stamp', { count: 'exact' });
+
+    if (!canDelete || status === 'active') query = query.eq('is_deleted', false);
+    if (canDelete && status === 'inactive') query = query.eq('is_deleted', true);
+
+    if (search) {
+      const escapedSearch = escapeIlikeFilter(search);
+      query = query.or(`jobdesc.ilike.%${escapedSearch}%,jobcode.ilike.%${escapedSearch}%`);
+    }
+
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+    const { data, count, error } = await query
+      .order(sortColumn, { ascending: direction === 'asc', nullsFirst: false })
+      .range(from, to);
+
+    if (error) throw error;
+
+    res.json({
+      jobs: (data || []).map(job => {
+        if (canDelete) {
+          const { stamp, ...jobWithStatus } = job;
+          return jobWithStatus;
+        }
+        const { is_deleted, stamp, ...activeJob } = job;
+        return activeJob;
+      }),
+      pagination: {
+        page,
+        pageSize,
+        total: count || 0,
+        totalPages: Math.max(1, Math.ceil((count || 0) / pageSize))
+      },
+      canCreate,
+      canEdit,
+      canDelete,
+      canShowActions
+    });
+  } catch (err) {
+    console.error('Job list error:', err);
+    res.status(500).json({ message: 'Failed to load jobs.' });
+  }
+});
+
+app.post('/api/jobs', requireAuth, checkPermission('Human Resources', 'can_add_job'), async (req, res) => {
+  try {
+    const validated = validateJobPayload(req.body);
+    if (validated.error) return res.status(400).json({ message: validated.error });
+
+    const { jobcode, jobdesc } = validated.value;
+
+    const { data: existingCode, error: codeError } = await supabase
+      .from('job')
+      .select('jobcode, is_deleted')
+      .ilike('jobcode', jobcode)
+      .maybeSingle();
+    if (codeError) throw codeError;
+    if (existingCode) {
+      return res.status(409).json({
+        message: existingCode.is_deleted
+          ? `Job code ${existingCode.jobcode} already exists as an inactive job.`
+          : `Job code ${existingCode.jobcode} already exists.`
+      });
+    }
+
+    const { data: existingDesc, error: descError } = await supabase
+      .from('job')
+      .select('jobcode')
+      .ilike('jobdesc', escapeIlikeFilter(jobdesc))
+      .eq('is_deleted', false)
+      .maybeSingle();
+    if (descError) throw descError;
+    if (existingDesc) {
+      return res.status(409).json({ message: `Job description "${jobdesc}" already exists.` });
+    }
+
+    const { data, error } = await supabase
+      .from('job')
+      .insert({ jobcode, jobdesc, is_deleted: false })
+      .select('jobcode, jobdesc, is_deleted, stamp')
+      .single();
+
+    if (error?.code === '23505') {
+      return res.status(409).json({ message: `Job code ${jobcode} already exists.` });
+    }
+    if (error) throw error;
+
+    return res.status(201).json({
+      job: data,
+      message: `Job ${jobcode} created successfully.`
+    });
+  } catch (err) {
+    console.error('Job create error:', err);
+    return res.status(500).json({ message: 'Failed to create job.' });
+  }
+});
+
+app.put('/api/jobs/:jobcode', requireAuth, checkPermission('Human Resources', 'can_edit_job'), async (req, res) => {
+  try {
+    const jobcode = normalizeJobCode(req.params.jobcode);
+    if (!jobcode) {
+      return res.status(400).json({ message: 'Job code must be 1 to 4 alphanumeric characters.' });
+    }
+
+    const validated = validateJobDetails(req.body);
+    if (validated.error) return res.status(400).json({ message: validated.error });
+
+    const { data: existing, error: existingError } = await supabase
+      .from('job')
+      .select('jobcode')
+      .eq('jobcode', jobcode)
+      .eq('is_deleted', false)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Job not found.' });
+
+    const { data: duplicateDesc, error: descError } = await supabase
+      .from('job')
+      .select('jobcode')
+      .ilike('jobdesc', escapeIlikeFilter(validated.value.jobdesc))
+      .neq('jobcode', jobcode)
+      .eq('is_deleted', false)
+      .maybeSingle();
+    if (descError) throw descError;
+    if (duplicateDesc) {
+      return res.status(409).json({ message: `Job description "${validated.value.jobdesc}" already exists.` });
+    }
+
+    const { data, error } = await supabase
+      .from('job')
+      .update({ jobdesc: validated.value.jobdesc })
+      .eq('jobcode', jobcode)
+      .eq('is_deleted', false)
+      .select('jobcode, jobdesc, is_deleted, stamp')
+      .single();
+    if (error) throw error;
+
+    return res.json({ job: data, message: 'Job updated successfully.' });
+  } catch (err) {
+    console.error('Job update error:', err);
+    return res.status(500).json({ message: 'Failed to update job.' });
+  }
+});
+
+app.delete('/api/jobs/:jobcode', requireAuth, checkPermission('Human Resources', 'can_delete_job'), async (req, res) => {
+  try {
+    const jobcode = normalizeJobCode(req.params.jobcode);
+    if (!jobcode) {
+      return res.status(400).json({ message: 'Job code must be 1 to 4 alphanumeric characters.' });
+    }
+
+    const { data: existing, error: existingError } = await supabase
+      .from('job')
+      .select('jobcode, is_deleted')
+      .eq('jobcode', jobcode)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Job not found.' });
+    if (existing.is_deleted) {
+      return res.status(409).json({ message: 'Job is already inactive.' });
+    }
+
+    const { count: jobHistoryCount, error: jobHistoryError } = await supabase
+      .from('jobhistory')
+      .select('empno', { count: 'exact', head: true })
+      .eq('jobcode', jobcode)
+      .eq('is_deleted', false);
+    if (jobHistoryError) throw jobHistoryError;
+    if ((jobHistoryCount || 0) > 0) {
+      return res.status(409).json({
+        message: `Cannot delete this job because ${jobHistoryCount} active job history record${jobHistoryCount === 1 ? '' : 's'} still exist.`
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('job')
+      .update({ is_deleted: true })
+      .eq('jobcode', jobcode)
+      .eq('is_deleted', false)
+      .select('jobcode, jobdesc, is_deleted')
+      .single();
+    if (error) {
+      const msg = String(error.message || '').toLowerCase();
+      if (msg.includes('active related record') || msg.includes('currently hold')) {
+        return res.status(409).json({
+          message: 'Cannot delete this job because active employees or job history records still reference it.'
+        });
+      }
+      throw error;
+    }
+
+    return res.json({ job: data, message: 'Job deleted successfully.' });
+  } catch (err) {
+    console.error('Job soft delete error:', err);
+    return res.status(500).json({ message: 'Failed to delete job.' });
+  }
+});
+
+app.patch('/api/jobs/:jobcode/restore', requireAuth, checkPermission('Human Resources', 'can_delete_job'), async (req, res) => {
+  try {
+    const jobcode = normalizeJobCode(req.params.jobcode);
+    if (!jobcode) {
+      return res.status(400).json({ message: 'Job code must be 1 to 4 alphanumeric characters.' });
+    }
+
+    const { data: existing, error: existingError } = await supabase
+      .from('job')
+      .select('jobcode, is_deleted')
+      .eq('jobcode', jobcode)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Job not found.' });
+    if (!existing.is_deleted) {
+      return res.status(409).json({ message: 'Job is already active.' });
+    }
+
+    const { data, error } = await supabase
+      .from('job')
+      .update({ is_deleted: false })
+      .eq('jobcode', jobcode)
+      .eq('is_deleted', true)
+      .select('jobcode, jobdesc, is_deleted')
+      .single();
+    if (error) throw error;
+
+    return res.json({ job: data, message: 'Job restored successfully.' });
+  } catch (err) {
+    console.error('Job restore error:', err);
+    return res.status(500).json({ message: 'Failed to restore job.' });
+  }
+});
+
 // Role-Based Access Control (RBAC) Helper Functions
 function isSuperadminRole(roleName) {
   if (!roleName) return false;
@@ -1660,6 +1942,10 @@ app.get('/products', requireAuth, checkPermission('Product', 'can_view_product')
 
 app.get('/departments', requireAuth, checkPermission('Human Resources', 'can_view_department'), (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'departments.html'))
+);
+
+app.get('/jobs', requireAuth, checkPermission('Human Resources', 'can_view_job'), (req, res) =>
+  res.sendFile(path.join(__dirname, 'public', 'jobs.html'))
 );
 
 // Auth API Endpoints
