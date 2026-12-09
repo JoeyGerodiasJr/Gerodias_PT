@@ -2122,6 +2122,7 @@ app.post('/api/employees', requireAuth, checkPermission('Human Resources', 'can_
           deptcode,
           effdate: hiredate,
           salary,
+          change_type: 'Hire',
           is_deleted: false
         });
 
@@ -2309,6 +2310,12 @@ function requireJobHistoryAccess(req, res, next) {
 }
 
 function validateJobHistoryPayload(payload, employee) {
+  const changeType = typeof payload?.change_type === 'string' ? payload.change_type.trim() : '';
+  const allowedChangeTypes = ['Hire', 'Promotion', 'Transfer', 'Salary Adjustment', 'Demotion', 'Reinstatement', 'Other'];
+  if (!allowedChangeTypes.includes(changeType)) {
+    return { error: 'Select a valid job history change type.' };
+  }
+
   const effdate = typeof payload?.effdate === 'string' ? payload.effdate.trim() : '';
   if (!isValidIsoDate(effdate)) {
     return { error: 'Effective date must be a valid date in YYYY-MM-DD format.' };
@@ -2335,6 +2342,7 @@ function validateJobHistoryPayload(payload, employee) {
 
   return {
     value: {
+      change_type: changeType,
       effdate,
       deptcode,
       jobcode,
@@ -2364,7 +2372,7 @@ app.get(
 
       const { data, error } = await supabase
         .from('jobhistory')
-        .select('empno, effdate, deptcode, jobcode, salary, department (deptname), job (jobdesc)')
+        .select('empno, effdate, change_type, deptcode, jobcode, salary, department (deptname), job (jobdesc)')
         .eq('empno', empno)
         .eq('is_deleted', false)
         .order('effdate', { ascending: false });
@@ -2375,6 +2383,7 @@ app.get(
         history: (data || []).map(row => ({
           empno: row.empno,
           effdate: row.effdate,
+          change_type: row.change_type,
           deptcode: row.deptcode,
           deptname: row.department?.deptname || row.deptcode,
           jobcode: row.jobcode,
@@ -2426,7 +2435,7 @@ app.post(
       const { data, error } = await supabase
         .from('jobhistory')
         .insert({ empno, ...validated.value, is_deleted: false })
-        .select('empno, effdate, deptcode, jobcode, salary')
+        .select('empno, effdate, change_type, deptcode, jobcode, salary')
         .single();
       if (error?.code === '23505') {
         return res.status(409).json({ message: 'A job history entry already exists for this effective date.' });
@@ -2490,7 +2499,7 @@ app.put(
         .eq('empno', empno)
         .eq('effdate', originalEffdate)
         .eq('is_deleted', false)
-        .select('empno, effdate, deptcode, jobcode, salary')
+        .select('empno, effdate, change_type, deptcode, jobcode, salary')
         .maybeSingle();
       if (error?.code === '23505') {
         return res.status(409).json({ message: 'A job history entry already exists for this effective date.' });
