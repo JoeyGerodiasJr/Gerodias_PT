@@ -1,41 +1,61 @@
-# HOPE, Inc. ERP
+# Hope, Inc. ERP (Gerodias_PT)
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/367b0e6e-7dee-4b11-9e5f-bed5e7daad3c" alt="HOPE, Inc. ERP — Module Walkthrough" width="100%" />
+  <img src="https://github.com/user-attachments/assets/367b0e6e-7dee-4b11-9e5f-bed5e7daad3c" alt="Hope, Inc. ERP — Module Walkthrough" width="100%" />
 </p>
 
-## About the project
+<p align="center">
+  <a href="https://gerodiaspt.vercel.app"><img src="https://img.shields.io/badge/Live_App-gerodiaspt.vercel.app-0f172a?style=flat-square&logo=vercel" alt="Live App" /></a>
+  <a href="https://github.com/JoeyGerodiasJr/Gerodias_PT/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Release-v1.0.0-2563eb?style=flat-square" alt="Release v1.0.0" /></a>
+  <img src="https://img.shields.io/badge/Smoke_Tests-47%2F47_Passing-16a34a?style=flat-square" alt="47/47 Smoke Tests Passing" />
+</p>
 
-**HOPE, Inc. ERP** (Gerodias_PT) is a web-based enterprise resource planning platform that brings customer relationships, product pricing, employee records, and sales into a shared workspace. Teams can follow the full operational workflow—from managing customer payment terms and applying point-in-time product prices to recording sales transactions and tracking HR job history.
+## Overview
 
-Granular 36-right role-based permissions ensure each user only accesses authorized modules and actions, while soft-delete safeguards, immutable database audit logs, and printable reports keep daily operations organized and accountable.
+**Hope, Inc. ERP** (Gerodias_PT) is a full-stack enterprise resource planning workspace built for managing customers, dated product pricing, human resources, and sales operations from a single role-controlled portal.
 
-## Project documentation
+Every operational flow—from customer payment-term setup and point-in-time price resolution to employee job history and sales order creation—is backed by server-side RBAC middleware, soft-delete integrity guards, and immutable PostgreSQL audit snapshots. Sprint plans, QA suites, and retrospectives are documented in [docs/](docs/) (see the [Sprint 4 Final Review & Retrospective](docs/s4-review-retro.md)).
 
-Explore the [live production app](https://gerodiaspt.vercel.app) (1.0.0), the [Sprint 1–4 roadmap](docs/sprint-roadmap.md), the [Sprint 4 final review & retrospective](docs/s4-review-retro.md), and the [QA test suite](docs/testing/) for architecture details, 47/47 automated smoke test verification, and governance logs.
+## Core Modules
 
-## Key capabilities
+- **Authentication & User Governance:** Three-tier role hierarchy (Superadmin, Admin, User) with pending-account approval, last-Superadmin protection, and SHA-256 hashed single-use password reset tokens.
+- **Granular 36-Right RBAC:** Module- and action-level permissions (View, Add, Edit, Delete) enforced both in the browser UI and across Express API endpoints.
+- **Customers & Sales Operations:** Case-insensitive pg_trgm search, payment-term validation, auto-numbered sales headers, itemized line items, and balance tracking.
+- **Products & Point-in-Time Pricing:** Catalog management paired with dated pricehist records resolved via get_product_price_as_of(prodcode, target_date).
+- **Human Resources & Job History:** Department, job role, and employee lifecycle tracking with automatic separation dates on soft-delete/restore and restricted salary visibility.
+- **Printable Reports & Audit Trail:** Operational summaries alongside before/after JSON change logs recorded automatically in audit_log.
 
-- **Customers & sales —** Maintain customer records and payment terms, create itemized sales transactions with auto-numbered IDs, and track payments and balances.
-- **Products & pricing —** Manage the product catalog and dated price history (pricehist), with automatic point-in-time price resolution for each transaction date.
-- **People & job history —** Organize departments, job roles, employee records, and career progression timelines, with automatic separation date handling and salary visibility rights.
-- **Reports & audit trail —** Generate printable operational reports and inspect before/after JSON change snapshots in the database audit log (udit_log).
-- **Access & governance —** Enforce 3-tier role hierarchy (Superadmin, Admin, User) and granular 36-right per-action RBAC across both UI controls and Express API routes.
+## Security & Architecture
 
-## Built with
+| Mechanism | Implementation | Purpose |
+| :--- | :--- | :--- |
+| **Dual-Layer RBAC** | UI element gating + Express permission middleware | Prevents unauthorized UI actions and direct API bypasses across 36 rights |
+| **Database Safeguards** | PostgreSQL BEFORE DELETE triggers & child-record checks | Blocks hard deletes and prevents archiving parents with active dependencies |
+| **Audit Logging** | Trigger-driven audit_log JSON snapshots | Captures actor, action, and before/after record states on every mutation |
+| **Session & Reset Security** | express-session, bcryptjs, expiring SHA-256 OTP hashes | Protects credentials and enforces single-use password recovery flows |
 
-<div align="center">
+## Technology Stack
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | HTML5 · JavaScript (ES6+) · Tailwind CSS |
-| **Backend** | Node.js · Express · express-session · cryptjs |
-| **Database** | PostgreSQL · Supabase (pg_trgm, Views, Audit Triggers) |
-| **Quality & delivery** | Node.js Smoke Suite (47/47) · GitHub Actions · Vercel |
+| **Frontend** | HTML5, Vanilla JavaScript (ES6+), Tailwind CSS |
+| **Backend** | Node.js (v20+), Express, express-session, bcryptjs |
+| **Database** | PostgreSQL on Supabase (pg_trgm GIN indexes, Views, Triggers) |
+| **CI/CD & Testing** | Node.js Smoke Suite (47/47), GitHub Actions, Vercel |
 
-</div>
+## Local Setup
 
-## Development team
+1. Install dependencies:
+
+       npm install
+
+2. Copy .env.example to .env and configure SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SESSION_SECRET, and Resend credentials.
+3. Run automated smoke tests and start the server:
+
+       npm test
+       npm start
+
+## Project Team
 
 <table>
   <tr>
