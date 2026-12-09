@@ -60,6 +60,9 @@ app.get('/customers.html', requireAuth, checkPermission('Customer', 'can_view_cu
 app.get('/products.html', requireAuth, (req, res) =>
   res.redirect(308, '/products')
 );
+app.get('/departments.html', requireAuth, checkPermission('Human Resources', 'can_view_department'), (req, res) =>
+  res.redirect(308, '/departments')
+);
 
 // Serve static frontend files from 'public'
 app.use(express.static(path.join(__dirname, "public"), { maxAge: '5m', etag: true }));
@@ -97,6 +100,7 @@ const ACTION_CODE_MAP = {
   can_edit_job: ['can_edit_job'],
   can_delete_job: ['can_delete_job'],
   can_add_department: ['MANAGE_DEPARTMENTS', 'can_add_department'],
+  can_view_department: ['VIEW_DEPARTMENTS', 'can_view_department'],
   can_edit_department: ['can_edit_department'],
   can_delete_department: ['can_delete_department'],
   can_add_employee: ['CREATE_EMPLOYEE', 'can_add_employee'],
@@ -400,16 +404,20 @@ function checkPermission(moduleName, permissionKey) {
   };
 }
 
-function hasProductActionPermission(req, permissionKey) {
+function hasModuleActionPermission(req, moduleName, permissionKey) {
   const roleName = req.authContext?.roleName;
   if (isSuperadminRole(roleName) || isManagerRole(roleName)) return true;
 
-  const productRights = req.authContext?.rightsMap?.Product;
-  const moduleEnabled = productRights?.enabled === true || productRights?.can_read === true;
+  const moduleRights = req.authContext?.rightsMap?.[moduleName];
+  const moduleEnabled = moduleRights?.enabled === true || moduleRights?.can_read === true;
   return moduleEnabled && (
-    productRights?.granular_permission?.[permissionKey] === true
-    || productRights?.[permissionKey] === true
+    moduleRights?.granular_permission?.[permissionKey] === true
+    || moduleRights?.[permissionKey] === true
   );
+}
+
+function hasProductActionPermission(req, permissionKey) {
+  return hasModuleActionPermission(req, 'Product', permissionKey);
 }
 
 function requireProductAction(permissionKey) {
@@ -1241,6 +1249,292 @@ app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_detai
 app.post('/api/sales', requireAuth, checkPermission('Sales', 'can_add_sale'), async (req, res) => {});
 app.delete('/api/sales/:id', requireAuth, checkPermission('Sales', 'can_delete_sale'), async (req, res) => {});
 
+function normalizeDepartmentCode(value) {
+  const deptcode = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  if (!deptcode || deptcode.length > 3 || !/^[A-Z0-9]{1,3}$/.test(deptcode)) {
+    return null;
+  }
+  return deptcode;
+}
+
+function validateDepartmentDetails(payload) {
+  const deptname = typeof payload?.deptname === 'string' ? payload.deptname.trim() : '';
+  if (!deptname) return { error: 'Department name is required.' };
+  if (deptname.length > 20) return { error: 'Department name must not exceed 20 characters.' };
+  return { value: { deptname } };
+}
+
+function validateDepartmentPayload(payload) {
+  const rawCode = typeof payload?.deptcode === 'string' ? payload.deptcode.trim().toUpperCase() : '';
+  if (!rawCode) return { error: 'Department code is required.' };
+  if (rawCode.length > 3 || !/^[A-Z0-9]{1,3}$/.test(rawCode)) {
+    return { error: 'Department code must be 1 to 3 alphanumeric characters.' };
+  }
+
+  const details = validateDepartmentDetails(payload);
+  if (details.error) return details;
+  return { value: { deptcode: rawCode, ...details.value } };
+}
+
+function escapeIlikeFilter(value) {
+  return String(value || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/,/g, '\\,')
+    .replace(/%/g, '\\%')
+    .replace(/_/g, '\\_');
+}
+
+app.get('/api/departments', requireAuth, checkPermission('Human Resources', 'can_view_department'), async (req, res) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const status = typeof req.query.status === 'string' ? req.query.status.trim().toLowerCase() : 'active';
+    const sort = typeof req.query.sort === 'string' ? req.query.sort : 'deptname';
+    const direction = String(req.query.direction || 'asc').toLowerCase() === 'desc' ? 'desc' : 'asc';
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const pageSize = Math.min(20, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 10));
+
+    const canCreate = hasModuleActionPermission(req, 'Human Resources', 'can_add_department');
+    const canEdit = hasModuleActionPermission(req, 'Human Resources', 'can_edit_department');
+    const canDelete = hasModuleActionPermission(req, 'Human Resources', 'can_delete_department');
+    const canShowActions = canEdit || canDelete;
+
+    const allowedSortColumns = new Set(['deptcode', 'deptname']);
+    const sortColumn = allowedSortColumns.has(sort) ? sort : 'deptname';
+
+    let query = supabase
+      .from('department')
+      .select('deptcode, deptname, is_deleted, stamp', { count: 'exact' });
+
+    if (!canDelete || status === 'active') query = query.eq('is_deleted', false);
+    if (canDelete && status === 'inactive') query = query.eq('is_deleted', true);
+
+    if (search) {
+      const escapedSearch = escapeIlikeFilter(search);
+      query = query.or(`deptname.ilike.%${escapedSearch}%,deptcode.ilike.%${escapedSearch}%`);
+    }
+
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+    const { data, count, error } = await query
+      .order(sortColumn, { ascending: direction === 'asc', nullsFirst: false })
+      .range(from, to);
+
+    if (error) throw error;
+
+    res.json({
+      departments: (data || []).map(department => {
+        if (canDelete) {
+          const { stamp, ...departmentWithStatus } = department;
+          return departmentWithStatus;
+        }
+        const { is_deleted, stamp, ...activeDepartment } = department;
+        return activeDepartment;
+      }),
+      pagination: {
+        page,
+        pageSize,
+        total: count || 0,
+        totalPages: Math.max(1, Math.ceil((count || 0) / pageSize))
+      },
+      canCreate,
+      canEdit,
+      canDelete,
+      canShowActions
+    });
+  } catch (err) {
+    console.error('Department list error:', err);
+    res.status(500).json({ message: 'Failed to load departments.' });
+  }
+});
+
+app.post('/api/departments', requireAuth, checkPermission('Human Resources', 'can_add_department'), async (req, res) => {
+  try {
+    const validated = validateDepartmentPayload(req.body);
+    if (validated.error) return res.status(400).json({ message: validated.error });
+
+    const { deptcode, deptname } = validated.value;
+
+    const { data: existingCode, error: codeError } = await supabase
+      .from('department')
+      .select('deptcode, is_deleted')
+      .ilike('deptcode', deptcode)
+      .maybeSingle();
+    if (codeError) throw codeError;
+    if (existingCode) {
+      return res.status(409).json({
+        message: existingCode.is_deleted
+          ? `Department code ${existingCode.deptcode} already exists as an inactive department.`
+          : `Department code ${existingCode.deptcode} already exists.`
+      });
+    }
+
+    const { data: existingName, error: nameError } = await supabase
+      .from('department')
+      .select('deptcode')
+      .ilike('deptname', escapeIlikeFilter(deptname))
+      .eq('is_deleted', false)
+      .maybeSingle();
+    if (nameError) throw nameError;
+    if (existingName) {
+      return res.status(409).json({ message: `Department name "${deptname}" already exists.` });
+    }
+
+    const { data, error } = await supabase
+      .from('department')
+      .insert({ deptcode, deptname, is_deleted: false })
+      .select('deptcode, deptname, is_deleted, stamp')
+      .single();
+
+    if (error?.code === '23505') {
+      return res.status(409).json({ message: `Department code ${deptcode} already exists.` });
+    }
+    if (error) throw error;
+
+    return res.status(201).json({
+      department: data,
+      message: `Department ${deptcode} created successfully.`
+    });
+  } catch (err) {
+    console.error('Department create error:', err);
+    return res.status(500).json({ message: 'Failed to create department.' });
+  }
+});
+
+app.put('/api/departments/:deptcode', requireAuth, checkPermission('Human Resources', 'can_edit_department'), async (req, res) => {
+  try {
+    const deptcode = normalizeDepartmentCode(req.params.deptcode);
+    if (!deptcode) {
+      return res.status(400).json({ message: 'Department code must be 1 to 3 alphanumeric characters.' });
+    }
+
+    const validated = validateDepartmentDetails(req.body);
+    if (validated.error) return res.status(400).json({ message: validated.error });
+
+    const { data: existing, error: existingError } = await supabase
+      .from('department')
+      .select('deptcode')
+      .eq('deptcode', deptcode)
+      .eq('is_deleted', false)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Department not found.' });
+
+    const { data: duplicateName, error: nameError } = await supabase
+      .from('department')
+      .select('deptcode')
+      .ilike('deptname', escapeIlikeFilter(validated.value.deptname))
+      .neq('deptcode', deptcode)
+      .eq('is_deleted', false)
+      .maybeSingle();
+    if (nameError) throw nameError;
+    if (duplicateName) {
+      return res.status(409).json({ message: `Department name "${validated.value.deptname}" already exists.` });
+    }
+
+    const { data, error } = await supabase
+      .from('department')
+      .update({ deptname: validated.value.deptname })
+      .eq('deptcode', deptcode)
+      .eq('is_deleted', false)
+      .select('deptcode, deptname, is_deleted, stamp')
+      .single();
+    if (error) throw error;
+
+    return res.json({ department: data, message: 'Department updated successfully.' });
+  } catch (err) {
+    console.error('Department update error:', err);
+    return res.status(500).json({ message: 'Failed to update department.' });
+  }
+});
+
+app.delete('/api/departments/:deptcode', requireAuth, checkPermission('Human Resources', 'can_delete_department'), async (req, res) => {
+  try {
+    const deptcode = normalizeDepartmentCode(req.params.deptcode);
+    if (!deptcode) {
+      return res.status(400).json({ message: 'Department code must be 1 to 3 alphanumeric characters.' });
+    }
+
+    const { data: existing, error: existingError } = await supabase
+      .from('department')
+      .select('deptcode, is_deleted')
+      .eq('deptcode', deptcode)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Department not found.' });
+    if (existing.is_deleted) {
+      return res.status(409).json({ message: 'Department is already inactive.' });
+    }
+
+    const { count: jobHistoryCount, error: jobHistoryError } = await supabase
+      .from('jobhistory')
+      .select('empno', { count: 'exact', head: true })
+      .eq('deptcode', deptcode)
+      .eq('is_deleted', false);
+    if (jobHistoryError) throw jobHistoryError;
+    if ((jobHistoryCount || 0) > 0) {
+      return res.status(409).json({
+        message: `Cannot delete this department because ${jobHistoryCount} active job history record${jobHistoryCount === 1 ? '' : 's'} still exist.`
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('department')
+      .update({ is_deleted: true })
+      .eq('deptcode', deptcode)
+      .eq('is_deleted', false)
+      .select('deptcode, deptname, is_deleted')
+      .single();
+    if (error) {
+      const msg = String(error.message || '').toLowerCase();
+      if (msg.includes('active related record') || msg.includes('currently assigned')) {
+        return res.status(409).json({
+          message: 'Cannot delete this department because active employees or job history records still reference it.'
+        });
+      }
+      throw error;
+    }
+
+    return res.json({ department: data, message: 'Department deleted successfully.' });
+  } catch (err) {
+    console.error('Department soft delete error:', err);
+    return res.status(500).json({ message: 'Failed to delete department.' });
+  }
+});
+
+app.patch('/api/departments/:deptcode/restore', requireAuth, checkPermission('Human Resources', 'can_delete_department'), async (req, res) => {
+  try {
+    const deptcode = normalizeDepartmentCode(req.params.deptcode);
+    if (!deptcode) {
+      return res.status(400).json({ message: 'Department code must be 1 to 3 alphanumeric characters.' });
+    }
+
+    const { data: existing, error: existingError } = await supabase
+      .from('department')
+      .select('deptcode, is_deleted')
+      .eq('deptcode', deptcode)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Department not found.' });
+    if (!existing.is_deleted) {
+      return res.status(409).json({ message: 'Department is already active.' });
+    }
+
+    const { data, error } = await supabase
+      .from('department')
+      .update({ is_deleted: false })
+      .eq('deptcode', deptcode)
+      .eq('is_deleted', true)
+      .select('deptcode, deptname, is_deleted')
+      .single();
+    if (error) throw error;
+
+    return res.json({ department: data, message: 'Department restored successfully.' });
+  } catch (err) {
+    console.error('Department restore error:', err);
+    return res.status(500).json({ message: 'Failed to restore department.' });
+  }
+});
+
 // Role-Based Access Control (RBAC) Helper Functions
 function isSuperadminRole(roleName) {
   if (!roleName) return false;
@@ -1362,6 +1656,10 @@ app.get('/customers', requireAuth, checkPermission('Customer', 'can_view_custome
 
 app.get('/products', requireAuth, checkPermission('Product', 'can_view_product'), (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'products.html'))
+);
+
+app.get('/departments', requireAuth, checkPermission('Human Resources', 'can_view_department'), (req, res) =>
+  res.sendFile(path.join(__dirname, 'public', 'departments.html'))
 );
 
 // Auth API Endpoints

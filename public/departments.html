@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hope, Inc. - Departments</title>
+  <link rel="icon" type="image/png" href="/hope-logo.png">
+  <style>
+    :root { --midnight:#02070a; --navy:#011626; --blue:#0297de; --orange:#fc734d; --text:#f5f8fb; --muted:rgba(255,255,255,.68); --border:rgba(2,151,222,.24); }
+    * { box-sizing:border-box; }
+    body {
+      margin:0;
+      min-height:100vh;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      color:var(--text);
+      background:radial-gradient(circle at 12% 10%,rgba(2,151,222,.16),transparent 38%),linear-gradient(135deg,var(--midnight),var(--navy));
+    }
+
+    a,button,input,select {
+      font:inherit;
+    }
+
+    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible {
+      outline:2px solid var(--blue); outline-offset:2px;
+    }
+
+    sidebar {
+      width:78px;
+      position:fixed;
+      z-index:200;
+      inset:0 auto 0 0;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      padding:22px 14px; overflow:hidden;
+      white-space:nowrap; color:#fff;
+      background:linear-gradient(180deg,var(--midnight) 0%,#010a10 100%);
+      border-right:1px solid var(--border);
+      box-shadow:6px 0 30px rgba(0,0,0,.45);
+      transition:width .35s cubic-bezier(.4,0,.2,1);
+    }
+
+    sidebar:hover,sidebar:focus-within {
+      width:275px;
+    }
+
+    .sidebar-top {
+      display:flex;
+      min-height:0;
+      flex-direction:column;
+      gap:22px;
+    }
+
+    .sidebar-brand {
+      display:flex;
+      align-items:center;
+      gap:14px;
+      padding:4px;
+    }
+
+    .brand-logo-box {
+      min-width:42px;
+      height:42px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      border-radius:10px;
+      background:var(--blue);
+      color:var(--midnight);
+      font-size:20px;
+      font-weight:800;
+      box-shadow:0 0 16px rgba(2,151,222,.5);
+    }
+
+    .brand-text-wrap {
+      opacity:0;
+      transform:translateX(-10px);
+      transition:.2s ease;
+    }
+
+    sidebar:hover .brand-text-wrap,sidebar:focus-within .brand-text-wrap {
+      opacity:1;
+      transform:none;
+    }
+
+    .brand-title {
+      font-size:16px;
+      font-weight:700;
+      letter-spacing:-.3px;
+    }
+
+    .brand-subtitle {
+      color:var(--blue);
+      font-size:11px;
+    }
+
+    .sidebar-search {
+      display:flex;
+      align-items:center;
+      gap:12px; height:42px;
+      padding:10px 14px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:10px;
+      background:rgba(255,255,255,.06);
+      transition:border-color .2s ease,background .2s ease;
+    }
+
+    .sidebar-search:focus-within {
+      border-color:var(--blue);
+      background:rgba(2,151,222,.1);
+    }
+
+    .search-icon {
+      min-width:20px;
+      text-align:center;
+      font-size:15px;
+      opacity:.8;
+    }
+
+    .sidebar-search input {
+      width:170px;
+      height:auto;
+      padding:0;
+      border:0;
+      outline:0;
+      opacity:0;
+      background:transparent;
+      color:#fff;
+      font-size:13.5px;
+      transition:opacity .25s ease;
+    }
+
+    .sidebar-search input::placeholder {
+      color:rgba(255,255,255,.45);
+    }
+
+    sidebar:hover .sidebar-search input,sidebar:focus-within .sidebar-search input {
+      opacity:1;
+    }
+
+    .nav-menu {
+      display:flex;
+      min-height:0; overflow:hidden auto;
+      flex-direction:column; gap:6px;
+      scrollbar-width:none;
+    }
+
+    .nav-section-title {
+      padding:12px 10px 4px;
+      color:rgba(255,255,255,.4);
+      font-size:11px;
+      letter-spacing:1px;
+      text-transform:uppercase;
+      opacity:0;
+    }
+
+    sidebar:hover .nav-section-title,sidebar:focus-within .nav-section-title {
+      opacity:1;
+    }
+
+    .nav-item {
+      display:flex;
+      align-items:center;
+      gap:14px;
+      padding:11px 10px;
+      border-radius:10px;
+      border-left:3px solid transparent;
+      color:rgba(255,255,255,.75);
+      font-size:14px;
+      font-weight:500;
+      text-decoration:none;
+    }
+
+    .nav-item.role-hidden {
+      display:none !important;
+    }
+
+    .nav-section-title.role-hidden {
+      display:none !important;
+    }
+
+    .search-hidden {
+      display:none !important;
+    }
+
+    .nav-item.nav-item-disabled { cursor:not-allowed; opacity:.48; pointer-events:none; }
+    .nav-item:hover,.nav-item.active { background:rgba(2,151,222,.16); color:#fff; }
+    .nav-item.active { border-left-color:var(--orange); }
+    .nav-item .icon { min-width:24px; text-align:center; font-size:18px; }
+    .nav-label { opacity:0; transition:opacity .25s ease; }
+    sidebar:hover .nav-label,sidebar:focus-within .nav-label { opacity:1; }
+
+    .sidebar-footer {
+      display:flex; flex-direction:column; gap:12px; padding-top:16px;
+      border-top:1px solid rgba(255,255,255,.1);
+    }
+
+    .user-profile-card {
+      display:flex; align-items:center; gap:12px; padding:6px; border-radius:10px;
+      border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.05);
+    }
+
+    .user-avatar {
+      min-width:36px; height:36px; display:flex; align-items:center; justify-content:center;
+      border-radius:8px; background:var(--blue); color:var(--midnight);
+      font-size:13px; font-weight:bold;
+    }
+
+    .user-info { min-width:0; overflow:hidden; opacity:0; transition:opacity .25s ease; }
+    sidebar:hover .user-info,sidebar:focus-within .user-info { opacity:1; }
+    .user-name { overflow:hidden; color:#fff; font-size:13px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+    .user-role { color:var(--blue); font-size:11px; }
+
+    .logout-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      padding: 10px 13px;
+      border: 0;
+      border-radius: 10px;
+      background: rgba(255, 92, 92, 0.08);
+      color: #ff8b8b;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .logout-btn:hover {
+      background: rgba(255, 92, 92, 0.2);
+    }
+
+    .main-container { display:flex; justify-content:center; min-height:100vh; margin-left:78px; }
+    .shell { width:100%; max-width:1180px; padding:28px 22px 48px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+    h1 { margin:0; font-size:28px; }
+    .card { background:rgba(4,15,24,.84); border:1px solid var(--border); border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.28); overflow:hidden; }
+    .toolbar { display:grid; grid-template-columns:minmax(220px,1fr) 180px auto; gap:12px; padding:18px; border-bottom:1px solid var(--border); }
+    label { display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:12px; font-weight:700; }
+    input,select { width:100%; height:42px; border:1px solid var(--border); border-radius:9px; background:#061823; color:var(--text); padding:0 12px; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; min-width:600px; }
+    th,td { padding:14px 18px; text-align:left; border-bottom:1px solid rgba(255,255,255,.07); }
+    th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.5px; background:rgba(255,255,255,.025); }
+    th button { border:0; padding:0; background:none; color:inherit; font-weight:700; cursor:pointer; text-transform:inherit; letter-spacing:inherit; }
+    tbody tr:hover { background:rgba(2,151,222,.055); }
+    .dept-code { display:inline-flex; border-radius:999px; padding:4px 10px; font-size:12px; font-weight:700; background:rgba(2,151,222,.15); color:#8bd0f7; letter-spacing:.5px; }
+    .status { display:inline-flex; border-radius:999px; padding:4px 9px; font-size:12px; font-weight:700; background:rgba(46,204,113,.13); color:#82dfa7; }
+    .status.inactive { background:rgba(252,115,77,.13); color:#ffad98; }
+    .empty { padding:48px 18px; text-align:center; color:var(--muted); }
+    .error { margin:18px; padding:14px; border:1px solid rgba(252,115,77,.45); border-radius:9px; background:rgba(252,115,77,.1); }
+    .error.success { border-color:rgba(46,204,113,.38); background:rgba(46,204,113,.1); color:#82dfa7; }
+    .hidden { display:none!important; }
+    .pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; color:var(--muted); font-size:13px; }
+    .pagination-options { display:flex; align-items:center; gap:12px; }
+    .page-size-control { display:flex; flex-direction:row; align-items:center; gap:8px; white-space:nowrap; }
+    .page-size-control select { width:auto; min-width:72px; }
+    .page-controls { display:flex; gap:6px; }
+    .page-controls button { min-width:38px; height:38px; border:1px solid var(--border); border-radius:9px; background:rgba(2,151,222,.12); color:var(--text); cursor:pointer; }
+    .page-controls button.active { background:rgba(2,151,222,.28); }
+    .btn { border:1px solid var(--border); border-radius:9px; color:var(--text); background:rgba(46,204,113,.16); padding:10px 14px; cursor:pointer; }
+    .btn:hover { background:rgba(2,151,222,.22); }
+    .btn:disabled { cursor:wait; opacity:.6; }
+    .btn-primary { background:rgba(46,204,113,.16); border-color:rgba(46,204,113,.35); }
+    .btn-danger { background:rgba(252,115,77,.12); border-color:rgba(252,115,77,.35); color:#ffad98; }
+    .btn-restored { background:rgba(46,204,113,.16); border-color:rgba(46,204,113,.35); color:#82dfa7; }
+    .btn-small { padding:7px 10px; font-size:12px; }
+    .row-actions { display:flex; gap:8px; }
+    .modal-backdrop { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72); }
+    .department-modal { width:min(480px,100%); max-height:calc(100vh - 40px); overflow-y:auto; background:#061823; border:1px solid var(--border); border-radius:16px; box-shadow:0 24px 70px rgba(0,0,0,.55); }
+    .modal-header,.modal-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px; border-bottom:1px solid var(--border); }
+    .modal-header h2 { margin:0; font-size:20px; }
+    .modal-footer { justify-content:flex-end; border-top:1px solid var(--border); border-bottom:0; }
+    .department-form { display:grid; grid-template-columns:1fr; gap:14px; padding:18px; }
+    .field-hint { margin:-6px 0 0; color:var(--muted); font-size:12px; }
+    .form-error { min-height:18px; color:#ffad98; font-size:13px; }
+    .close-btn { width:38px; height:38px; padding:0; }
+    @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}}
+  </style>
+</head>
+<body>
+  <sidebar>
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <img class="brand-logo-box" src="/hope-logo.png" width="42" height="42" alt="" aria-hidden="true">
+        <div class="brand-text-wrap">
+          <div class="brand-title">Hope, Inc.</div>
+          <div class="brand-subtitle">Business Workspace</div>
+        </div>
+      </div>
+      <div class="sidebar-search">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="search" class="search-input" placeholder="Search database..." aria-label="Search navigation">
+      </div>
+      <nav class="nav-menu" aria-label="Main navigation">
+        <div class="nav-section-title">General</div>
+        <a href="/dashboard" class="nav-item">
+          <span class="icon">🏠</span>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <div class="nav-section-title">Modules</div>
+        <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
+          <span class="icon">📊</span>
+          <span class="nav-label">Sales &amp; Orders</span>
+        </a>
+        <a href="/products" class="nav-item">
+          <span class="icon">📦</span>
+          <span class="nav-label">Products</span>
+        </a>
+        <a href="/customers" class="nav-item">
+          <span class="icon">👥</span>
+          <span class="nav-label">Customers</span>
+        </a>
+        <div class="nav-section-title">Organization</div>
+        <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
+          <span class="icon">👨‍💼</span>
+          <span class="nav-label">Employees</span>
+        </a>
+        <a href="/departments" class="nav-item active" aria-current="page">
+          <span class="icon">🏢</span>
+          <span class="nav-label">Departments</span>
+        </a>
+        <a href="/users" class="nav-item role-admin-only role-hidden">
+          <span class="icon">🛡️</span>
+          <span class="nav-label">User Management</span>
+        </a>
+      </nav>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="user-avatar" id="userAvatar">U</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebarUserName">User</div>
+          <div class="user-role" id="sidebarUserRole">User</div>
+        </div>
+      </div>
+      <button id="logoutBtn" type="button" class="logout-btn">
+        <span class="icon" aria-hidden="true">🚪</span>
+        <span class="nav-label">Log out</span>
+      </button>
+    </div>
+  </sidebar>
+
+  <div class="main-container">
+    <main class="shell">
+      <header class="topbar">
+        <h1>Departments</h1>
+        <button id="addDepartmentBtn" class="btn btn-primary hidden" type="button">Add Department</button>
+      </header>
+      <section class="card" aria-label="Department directory">
+        <div class="toolbar">
+          <label>
+            Search
+            <input id="searchInput" type="search" placeholder="Search by code or name" autocomplete="off">
+          </label>
+          <label id="statusFilterWrap" class="hidden">
+            Status
+            <select id="statusFilter">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="all">All</option>
+            </select>
+          </label>
+          <div aria-hidden="true"></div>
+        </div>
+        <div id="errorBox" class="error hidden" role="alert"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><button type="button" data-sort="deptcode">Department code <span data-sort-icon="deptcode"></span></button></th>
+                <th><button type="button" data-sort="deptname">Department name <span data-sort-icon="deptname"></span></button></th>
+                <th>Status</th>
+                <th id="actionsHeader" class="hidden">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="departmentRows"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span id="pageSummary">Loading departments...</span>
+          <div class="pagination-options">
+            <label class="page-size-control">
+              Rows per page
+              <select id="pageSizeSelect" aria-label="Departments per page">
+                <option value="5">5</option>
+                <option value="10" selected>10</option>
+                <option value="15">15</option>
+                <option value="20">20</option>
+              </select>
+            </label>
+            <div id="pageControls" class="page-controls" aria-label="Pagination"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="departmentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="departmentModalTitle">
+    <div class="department-modal">
+      <div class="modal-header">
+        <h2 id="departmentModalTitle">Add Department</h2>
+        <button id="closeDepartmentModal" class="btn close-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="departmentForm">
+        <div class="department-form">
+          <label>
+            Department code
+            <input id="deptcodeInput" name="deptcode" maxlength="3" required autocomplete="off" placeholder="e.g. IT or HRD">
+          </label>
+          <p id="deptcodeHint" class="field-hint">1 to 3 uppercase letters or digits. Cannot be changed after creation.</p>
+          <label>
+            Department name
+            <input id="deptnameInput" name="deptname" maxlength="20" required autocomplete="off" placeholder="Department name">
+          </label>
+          <div id="departmentFormError" class="form-error" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelDepartmentModal" class="btn" type="button">Cancel</button>
+          <button id="saveDepartmentBtn" class="btn btn-primary" type="submit">Save Department</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      page: 1,
+      pageSize: 10,
+      sort: 'deptname',
+      direction: 'asc',
+      canCreate: false,
+      canEdit: false,
+      canDelete: false,
+      canShowActions: false,
+      editingDeptcode: null
+    };
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+    const statusFilterWrap = document.getElementById('statusFilterWrap');
+    const rows = document.getElementById('departmentRows');
+    const errorBox = document.getElementById('errorBox');
+    const departmentModal = document.getElementById('departmentModal');
+    const departmentForm = document.getElementById('departmentForm');
+    const departmentFormError = document.getElementById('departmentFormError');
+    const deptcodeInput = document.getElementById('deptcodeInput');
+    const deptnameInput = document.getElementById('deptnameInput');
+    const departmentsByCode = new Map();
+    let searchTimer;
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[character]));
+    }
+
+    function renderPageNumbers(totalPages) {
+      const controls = document.getElementById('pageControls');
+      if (totalPages <= 1) {
+        controls.innerHTML = '';
+        return;
+      }
+      let html = '';
+      for (let page = 1; page <= totalPages; page++) {
+        html += `<button type="button" data-page="${page}" class="${page === state.page ? 'active' : ''}" ${page === state.page ? 'aria-current="page"' : ''}>${page}</button>`;
+      }
+      controls.innerHTML = html;
+    }
+
+    async function loadCurrentUserProfile() {
+      try {
+        const response = await fetch('/api/auth/me');
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok || !data.user) {
+          throw new Error(data.message || 'Failed to load the current user profile.');
+        }
+
+        const user = data.user;
+        const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
+          || user.email
+          || 'User';
+        const roleName = user.roleName || 'User';
+        const normalizedRoleName = String(roleName).trim().toLowerCase();
+        const roleLabel = normalizedRoleName.charAt(0).toUpperCase() + normalizedRoleName.slice(1);
+        const isSuperadmin = normalizedRoleName.includes('super')
+          || normalizedRoleName.includes('system admin')
+          || normalizedRoleName.includes('sysadmin');
+        const isManager = normalizedRoleName.includes('manager')
+          || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
+        document.querySelectorAll('.role-admin-only').forEach(item => {
+          item.classList.toggle('role-hidden', !(isSuperadmin || isManager));
+        });
+        const initials = fullName
+          .split(/\s+/)
+          .slice(0, 2)
+          .map(part => part.charAt(0))
+          .join('')
+          .toUpperCase();
+
+        document.getElementById('userAvatar').textContent = initials || 'U';
+        document.getElementById('sidebarUserName').textContent = fullName;
+        document.getElementById('sidebarUserRole').textContent = roleLabel;
+      } catch (error) {
+        console.error('Failed to load department page user profile:', error);
+      }
+    }
+
+    async function loadDepartments() {
+      errorBox.classList.add('hidden');
+      errorBox.classList.remove('success');
+      rows.innerHTML = '<tr><td colspan="4" class="empty">Loading departments...</td></tr>';
+      const params = new URLSearchParams({
+        search: searchInput.value.trim(),
+        status: statusFilter.value,
+        sort: state.sort,
+        direction: state.direction,
+        page: String(state.page),
+        pageSize: String(state.pageSize)
+      });
+
+      try {
+        const response = await fetch('/api/departments?' + params.toString());
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (response.status === 403) {
+          state.canCreate = false;
+          state.canEdit = false;
+          state.canDelete = false;
+          state.canShowActions = false;
+          document.getElementById('actionsHeader').classList.add('hidden');
+          statusFilterWrap.classList.add('hidden');
+          document.getElementById('addDepartmentBtn').classList.add('hidden');
+          errorBox.textContent = data.message || 'You do not have permission to view departments.';
+          errorBox.classList.remove('hidden');
+          rows.innerHTML = '';
+          document.getElementById('pageSummary').textContent = 'Department access denied.';
+          document.getElementById('pageControls').innerHTML = '';
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || 'Failed to load departments.');
+
+        state.canCreate = data.canCreate === true;
+        state.canEdit = data.canEdit === true;
+        state.canDelete = data.canDelete === true;
+        state.canShowActions = data.canShowActions === true;
+
+        statusFilterWrap.classList.toggle('hidden', !state.canDelete);
+        document.getElementById('addDepartmentBtn').classList.toggle('hidden', !state.canCreate);
+        document.getElementById('actionsHeader').classList.toggle('hidden', !state.canShowActions);
+
+        departmentsByCode.clear();
+        if (!data.departments.length) {
+          const columnCount = 3 + Number(state.canShowActions);
+          rows.innerHTML = `<tr><td colspan="${columnCount}" class="empty">No departments found.</td></tr>`;
+        } else {
+          rows.innerHTML = data.departments.map(department => {
+            departmentsByCode.set(department.deptcode, department);
+            const actions = [
+              state.canEdit && !department.is_deleted
+                ? `<button class="btn btn-small" type="button" data-edit-department="${escapeHtml(department.deptcode)}" aria-label="Edit ${escapeHtml(department.deptcode)}">Edit</button>`
+                : '',
+              state.canDelete
+                ? (department.is_deleted
+                  ? `<button class="btn btn-small btn-restored" type="button" data-restore-department="${escapeHtml(department.deptcode)}">Restore</button>`
+                  : `<button class="btn btn-small btn-danger" type="button" data-delete-department="${escapeHtml(department.deptcode)}">Delete</button>`)
+                : ''
+            ].join('');
+            const status = department.is_deleted
+              ? '<span class="status inactive">Inactive</span>'
+              : '<span class="status">Active</span>';
+            return `<tr><td><span class="dept-code">${escapeHtml(department.deptcode)}</span></td><td>${escapeHtml(department.deptname)}</td><td>${status}</td>${state.canShowActions ? `<td><div class="row-actions">${actions}</div></td>` : ''}</tr>`;
+          }).join('');
+        }
+
+        const pagination = data.pagination;
+        const first = pagination.total === 0 ? 0 : ((pagination.page - 1) * pagination.pageSize) + 1;
+        const last = Math.min(pagination.page * pagination.pageSize, pagination.total);
+        document.getElementById('pageSummary').textContent = `Showing ${first}-${last} of ${pagination.total} departments`;
+        renderPageNumbers(pagination.totalPages);
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove('hidden');
+        rows.innerHTML = '';
+        document.getElementById('pageSummary').textContent = 'Departments could not be loaded.';
+        document.getElementById('pageControls').innerHTML = '';
+      }
+    }
+
+    function openDepartmentModal(department = null) {
+      departmentForm.reset();
+      departmentFormError.textContent = '';
+      state.editingDeptcode = department ? department.deptcode : null;
+      document.getElementById('departmentModalTitle').textContent = department ? 'Edit Department' : 'Add Department';
+      deptcodeInput.value = department?.deptcode || '';
+      deptcodeInput.readOnly = Boolean(department);
+      document.getElementById('deptcodeHint').textContent = department
+        ? 'Department code cannot be changed.'
+        : '1 to 3 uppercase letters or digits. Cannot be changed after creation.';
+      deptnameInput.value = department?.deptname || '';
+      document.getElementById('saveDepartmentBtn').textContent = department ? 'Save Changes' : 'Save Department';
+      departmentModal.classList.remove('hidden');
+      if (department) {
+        deptnameInput.focus();
+      } else {
+        deptcodeInput.focus();
+      }
+    }
+
+    function closeDepartmentModal() {
+      departmentModal.classList.add('hidden');
+      state.editingDeptcode = null;
+      departmentFormError.textContent = '';
+    }
+
+    document.getElementById('addDepartmentBtn').addEventListener('click', () => openDepartmentModal());
+    document.getElementById('closeDepartmentModal').addEventListener('click', closeDepartmentModal);
+    document.getElementById('cancelDepartmentModal').addEventListener('click', closeDepartmentModal);
+
+    deptcodeInput.addEventListener('input', () => {
+      if (!deptcodeInput.readOnly) {
+        deptcodeInput.value = deptcodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
+      }
+    });
+
+    rows.addEventListener('click', event => {
+      const editButton = event.target.closest('[data-edit-department]');
+      if (editButton) {
+        const department = departmentsByCode.get(editButton.dataset.editDepartment);
+        if (department) openDepartmentModal(department);
+        return;
+      }
+      const deleteButton = event.target.closest('[data-delete-department]');
+      if (deleteButton) {
+        changeDepartmentStatus(deleteButton.dataset.deleteDepartment, false, deleteButton);
+        return;
+      }
+      const restoreButton = event.target.closest('[data-restore-department]');
+      if (restoreButton) {
+        changeDepartmentStatus(restoreButton.dataset.restoreDepartment, true, restoreButton);
+      }
+    });
+
+    async function changeDepartmentStatus(deptcode, restore, button) {
+      if (!restore && !window.confirm(`Delete department ${deptcode}?`)) return;
+      button.disabled = true;
+      try {
+        const response = await fetch(
+          `/api/departments/${encodeURIComponent(deptcode)}${restore ? '/restore' : ''}`,
+          { method: restore ? 'PATCH' : 'DELETE' }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || `Failed to ${restore ? 'restore' : 'delete'} department.`);
+        state.page = 1;
+        await loadDepartments();
+        if (errorBox.classList.contains('hidden')) {
+          errorBox.textContent = data.message || `Department ${restore ? 'restored' : 'deleted'} successfully.`;
+          errorBox.classList.add('success');
+          errorBox.classList.remove('hidden');
+        }
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove('success');
+        errorBox.classList.remove('hidden');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    departmentForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      departmentFormError.textContent = '';
+
+      const creating = !state.editingDeptcode;
+      const deptcode = deptcodeInput.value.trim().toUpperCase();
+      const deptname = deptnameInput.value.trim();
+
+      if (creating && !/^[A-Z0-9]{1,3}$/.test(deptcode)) {
+        departmentFormError.textContent = 'Department code must be 1 to 3 alphanumeric characters.';
+        deptcodeInput.focus();
+        return;
+      }
+      if (!deptname) {
+        departmentFormError.textContent = 'Department name is required.';
+        deptnameInput.focus();
+        return;
+      }
+      if (deptname.length > 20) {
+        departmentFormError.textContent = 'Department name must not exceed 20 characters.';
+        deptnameInput.focus();
+        return;
+      }
+
+      const saveButton = document.getElementById('saveDepartmentBtn');
+      saveButton.disabled = true;
+      const payload = creating ? { deptcode, deptname } : { deptname };
+
+      try {
+        const url = state.editingDeptcode
+          ? '/api/departments/' + encodeURIComponent(state.editingDeptcode)
+          : '/api/departments';
+        const response = await fetch(url, {
+          method: state.editingDeptcode ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || 'Failed to save department.');
+        closeDepartmentModal();
+        state.page = 1;
+        await loadDepartments();
+        errorBox.textContent = data.message || (creating ? 'Department created successfully.' : 'Department updated successfully.');
+        errorBox.classList.add('success');
+        errorBox.classList.remove('hidden');
+      } catch (error) {
+        errorBox.classList.remove('success');
+        departmentFormError.textContent = error.message;
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        state.page = 1;
+        loadDepartments();
+      }, 250);
+    });
+
+    statusFilter.addEventListener('change', () => {
+      state.page = 1;
+      loadDepartments();
+    });
+
+    document.querySelectorAll('[data-sort]').forEach(button => {
+      button.addEventListener('click', () => {
+        const column = button.dataset.sort;
+        if (state.sort === column) {
+          state.direction = state.direction === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sort = column;
+          state.direction = 'asc';
+        }
+        state.page = 1;
+        document.querySelectorAll('[data-sort-icon]').forEach(icon => {
+          icon.textContent = '';
+        });
+        document.querySelector(`[data-sort-icon="${column}"]`).textContent =
+          state.direction === 'asc' ? '\u25B2' : '\u25BC';
+        loadDepartments();
+      });
+    });
+
+    document.getElementById('pageControls').addEventListener('click', event => {
+      const button = event.target.closest('[data-page]');
+      if (!button) return;
+      state.page = Number(button.dataset.page);
+      loadDepartments();
+    });
+
+    document.getElementById('pageSizeSelect').addEventListener('change', event => {
+      state.pageSize = Math.min(20, Math.max(5, Number(event.target.value) || 10));
+      state.page = 1;
+      loadDepartments();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      const button = document.getElementById('logoutBtn');
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/auth/logout', { method: 'POST' });
+        if (!response.ok) throw new Error('Could not log out.');
+        window.location.href = '/?logout=1';
+      } catch (error) {
+        alert(error.message || 'Could not log out.');
+        button.disabled = false;
+      }
+    });
+
+    const sidebarSearch = document.querySelector('.sidebar-search .search-input');
+    const navMenu = document.querySelector('.nav-menu');
+    const navKeywords = {
+      dashboard: 'home overview',
+      '#': '',
+      products: 'inventory pricing catalog items',
+      customers: 'clients accounts',
+      departments: 'department teams organization',
+      users: 'rights roles permissions admin'
+    };
+
+    sidebarSearch.addEventListener('input', () => {
+      const query = sidebarSearch.value.trim().toLowerCase();
+      const items = Array.from(navMenu.querySelectorAll('.nav-item'));
+      items.forEach(item => {
+        const href = (item.getAttribute('href') || '').split('/').pop().toLowerCase();
+        const label = item.querySelector('.nav-label').textContent.toLowerCase();
+        const matches = !query || `${label} ${navKeywords[href] || ''}`.includes(query);
+        item.classList.toggle('search-hidden', !matches);
+      });
+      navMenu.querySelectorAll('.nav-section-title').forEach(section => {
+        let next = section.nextElementSibling;
+        let hasVisibleLink = false;
+        while (next && !next.classList.contains('nav-section-title')) {
+          if (next.classList.contains('nav-item') && !next.classList.contains('search-hidden')) {
+            hasVisibleLink = true;
+          }
+          next = next.nextElementSibling;
+        }
+        section.classList.toggle('search-hidden', Boolean(query) && !hasVisibleLink);
+      });
+    });
+
+    loadCurrentUserProfile();
+    loadDepartments();
+  </script>
+</body>
+</html>

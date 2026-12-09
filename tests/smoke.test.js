@@ -293,7 +293,7 @@ assertTest(
   'Manager Sidebar and Full Business Access',
   dashboardContent.includes('const isManager = normalizedRoleName.includes(\'manager\')')
     && dashboardContent.includes('document.querySelectorAll(\'.role-admin-only\')')
-    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 3
+    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 2
     && dashboardNavContent.includes('Organization')
     && dashboardNavContent.includes('role-admin-only role-hidden')
     && !dashboardContent.includes('Coming soon')
@@ -323,7 +323,7 @@ assertTest(
 assertTest(
   'SMK-020',
   'Sidebar Navigation Defaults by User Role',
-  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 3
+  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 2
     && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
       sidebarNavigation(usersContent).includes(label))
     && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
@@ -399,7 +399,11 @@ assertTest(
   'Role labels should display in uppercase in role selection, user badges, and signed-in profile areas'
 );
 
-const sidebarPages = [customersContent, dashboardContent, usersContent];
+const departmentsHtmlPath = path.join(ROOT_DIR, 'public', 'departments.html');
+const departmentsContent = fs.existsSync(departmentsHtmlPath)
+  ? fs.readFileSync(departmentsHtmlPath, 'utf8')
+  : '';
+const sidebarPages = [customersContent, departmentsContent, dashboardContent, usersContent];
 const logoutButtonMarkup = sidebarPages.map(content =>
   content.match(/<button id="logoutBtn" type="button" class="logout-btn">[\s\S]*?<\/button>/)?.[0]
     ?.replace(/\s+/g, ' ')
@@ -561,11 +565,47 @@ assertTest(
   'SMK-032',
   'Hope Logo Used for Sidebar Branding and Favicon',
   fs.existsSync(path.join(ROOT_DIR, 'public', 'hope-logo.png'))
-    && [customersContent, productsContent, dashboardContent, usersContent]
+    && [customersContent, departmentsContent, productsContent, dashboardContent, usersContent]
       .every(content => content.includes('<img class="brand-logo-box" src="/hope-logo.png" width="42" height="42" alt="" aria-hidden="true">'))
-    && [customersContent, productsContent, dashboardContent, usersContent, splashContent]
+    && [customersContent, departmentsContent, productsContent, dashboardContent, usersContent, splashContent]
       .every(content => content.includes('<link rel="icon" type="image/png" href="/hope-logo.png">')),
   'The Hope logo should be used by every sidebar and as the favicon on all pages'
+);
+
+assertTest(
+  'SMK-035',
+  'Department List Page, RBAC Guards, and Navigation',
+  fs.existsSync(departmentsHtmlPath)
+    && indexContent.includes("app.get('/departments', requireAuth, checkPermission('Human Resources', 'can_view_department')")
+    && indexContent.includes("app.get('/api/departments', requireAuth, checkPermission('Human Resources', 'can_view_department')")
+    && indexContent.includes("can_view_department: ['VIEW_DEPARTMENTS', 'can_view_department']")
+    && departmentsContent.includes("fetch('/api/departments?'")
+    && dashboardContent.includes('href="/departments" class="nav-item"')
+    && customersContent.includes('href="/departments" class="nav-item"')
+    && productsContent.includes('href="/departments" class="nav-item"')
+    && usersContent.includes('href="/departments" class="nav-item"')
+    && departmentsContent.includes('href="/departments" class="nav-item active"'),
+  'Department page, HR View permission guard, API route, or sidebar navigation is missing'
+);
+
+assertTest(
+  'SMK-036',
+  'Department CRUD, Uniqueness Validation, and Soft Delete/Restore',
+  indexContent.includes("app.post('/api/departments', requireAuth, checkPermission('Human Resources', 'can_add_department')")
+    && indexContent.includes("app.put('/api/departments/:deptcode', requireAuth, checkPermission('Human Resources', 'can_edit_department')")
+    && indexContent.includes("app.delete('/api/departments/:deptcode', requireAuth, checkPermission('Human Resources', 'can_delete_department')")
+    && indexContent.includes("app.patch('/api/departments/:deptcode/restore', requireAuth, checkPermission('Human Resources', 'can_delete_department')")
+    && indexContent.includes('function validateDepartmentPayload(payload)')
+    && indexContent.includes('function validateDepartmentDetails(payload)')
+    && indexContent.includes(".from('department')")
+    && indexContent.includes(".from('jobhistory')")
+    && departmentsContent.includes('id="departmentModal"')
+    && departmentsContent.includes('id="deptcodeInput"')
+    && departmentsContent.includes('id="deptnameInput"')
+    && departmentsContent.includes('data-edit-department')
+    && departmentsContent.includes('data-delete-department')
+    && departmentsContent.includes('data-restore-department'),
+  'Department CRUD endpoints, uniqueness validation, soft delete/restore, or modal form controls are missing'
 );
 
 console.log('\n------------------------------------------------------');
