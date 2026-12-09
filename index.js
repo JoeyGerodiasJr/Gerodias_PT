@@ -66,6 +66,9 @@ app.get('/departments.html', requireAuth, checkPermission('Human Resources', 'ca
 app.get('/jobs.html', requireAuth, checkPermission('Human Resources', 'can_view_job'), (req, res) =>
   res.redirect(308, '/jobs')
 );
+app.get('/employees.html', requireAuth, checkPermission('Human Resources', 'can_view_employee'), (req, res) =>
+  res.redirect(308, '/employees')
+);
 
 // Serve static frontend files from 'public'
 app.use(express.static(path.join(__dirname, "public"), { maxAge: '5m', etag: true }));
@@ -107,6 +110,7 @@ const ACTION_CODE_MAP = {
   can_view_department: ['VIEW_DEPARTMENTS', 'can_view_department'],
   can_edit_department: ['can_edit_department'],
   can_delete_department: ['can_delete_department'],
+  can_view_employee: ['VIEW_EMPLOYEES', 'can_view_employee'],
   can_add_employee: ['CREATE_EMPLOYEE', 'can_add_employee'],
   can_edit_employee: ['EDIT_EMPLOYEE', 'can_edit_employee'],
   can_delete_employee: ['DELETE_EMPLOYEE', 'can_delete_employee'],
@@ -1817,6 +1821,83 @@ app.patch('/api/jobs/:jobcode/restore', requireAuth, checkPermission('Human Reso
   }
 });
 
+app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_view_employee'), async (req, res) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const deptcode = normalizeDepartmentCode(req.query.deptcode);
+    const status = typeof req.query.status === 'string' ? req.query.status.trim().toLowerCase() : 'active';
+    const sort = typeof req.query.sort === 'string' ? req.query.sort : 'lastname';
+    const direction = String(req.query.direction || 'asc').toLowerCase() === 'desc' ? 'desc' : 'asc';
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const pageSize = Math.min(20, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 10));
+
+    const canCreate = hasModuleActionPermission(req, 'Human Resources', 'can_add_employee');
+    const canEdit = hasModuleActionPermission(req, 'Human Resources', 'can_edit_employee');
+    const canDelete = hasModuleActionPermission(req, 'Human Resources', 'can_delete_employee');
+    const canShowActions = canEdit || canDelete;
+
+    const allowedSortColumns = new Set(['empno', 'lastname', 'firstname', 'full_name', 'deptname', 'jobdesc', 'hiredate']);
+    const sortColumn = allowedSortColumns.has(sort) ? sort : 'lastname';
+
+    let query = supabase
+      .from('vw_employee_current_assignment')
+      .select('empno, lastname, firstname, full_name, gender, birthdate, hiredate, sepdate, is_active, jobcode, jobdesc, deptcode, deptname, current_job_effdate', { count: 'exact' });
+
+    if (status === 'active') {
+      query = query.eq('is_active', true);
+    } else if (status === 'separated') {
+      query = query.eq('is_active', false);
+    }
+
+    if (deptcode) {
+      query = query.eq('deptcode', deptcode);
+    }
+
+    if (search) {
+      const escapedSearch = escapeIlikeFilter(search);
+      query = query.or(`empno.ilike.%${escapedSearch}%,lastname.ilike.%${escapedSearch}%,firstname.ilike.%${escapedSearch}%,full_name.ilike.%${escapedSearch}%`);
+    }
+
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+
+    const [
+      { data, count, error },
+      { data: departments, error: departmentsError }
+    ] = await Promise.all([
+      query
+        .order(sortColumn, { ascending: direction === 'asc', nullsFirst: false })
+        .range(from, to),
+      supabase
+        .from('department')
+        .select('deptcode, deptname')
+        .eq('is_deleted', false)
+        .order('deptname', { ascending: true })
+    ]);
+
+    if (error) throw error;
+    if (departmentsError) throw departmentsError;
+
+    res.json({
+      employees: data || [],
+      departments: departments || [],
+      pagination: {
+        page,
+        pageSize,
+        total: count || 0,
+        totalPages: Math.max(1, Math.ceil((count || 0) / pageSize))
+      },
+      canCreate,
+      canEdit,
+      canDelete,
+      canShowActions
+    });
+  } catch (err) {
+    console.error('Employee list error:', err);
+    res.status(500).json({ message: 'Failed to load employees.' });
+  }
+});
+
 // Role-Based Access Control (RBAC) Helper Functions
 function isSuperadminRole(roleName) {
   if (!roleName) return false;
@@ -1946,6 +2027,10 @@ app.get('/departments', requireAuth, checkPermission('Human Resources', 'can_vie
 
 app.get('/jobs', requireAuth, checkPermission('Human Resources', 'can_view_job'), (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'jobs.html'))
+);
+
+app.get('/employees', requireAuth, checkPermission('Human Resources', 'can_view_employee'), (req, res) =>
+  res.sendFile(path.join(__dirname, 'public', 'employees.html'))
 );
 
 // Auth API Endpoints
