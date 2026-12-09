@@ -1839,6 +1839,56 @@ app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_v
     const allowedSortColumns = new Set(['empno', 'lastname', 'firstname', 'full_name', 'deptname', 'jobdesc', 'hiredate']);
     const sortColumn = allowedSortColumns.has(sort) ? sort : 'lastname';
 
+    if (status === 'inactive' && canDelete) {
+      let delQuery = supabase
+        .from('employee')
+        .select('empno, lastname, firstname, gender, birthdate, hiredate, sepdate, is_deleted', { count: 'exact' })
+        .eq('is_deleted', true);
+
+      if (search) {
+        const escapedSearch = escapeIlikeFilter(search);
+        delQuery = delQuery.or(`empno.ilike.%${escapedSearch}%,lastname.ilike.%${escapedSearch}%,firstname.ilike.%${escapedSearch}%`);
+      }
+
+      const from = (page - 1) * pageSize;
+      const to = from + pageSize - 1;
+      const delSort = ['empno', 'lastname', 'firstname', 'hiredate'].includes(sortColumn) ? sortColumn : 'lastname';
+
+      const [
+        { data: delData, count: delCount, error: delError },
+        { data: departments, error: departmentsError },
+        { data: jobs, error: jobsError }
+      ] = await Promise.all([
+        delQuery.order(delSort, { ascending: direction === 'asc', nullsFirst: false }).range(from, to),
+        supabase.from('department').select('deptcode, deptname').eq('is_deleted', false).order('deptname', { ascending: true }),
+        supabase.from('job').select('jobcode, jobdesc').eq('is_deleted', false).order('jobdesc', { ascending: true })
+      ]);
+
+      if (delError) throw delError;
+      if (departmentsError) throw departmentsError;
+      if (jobsError) throw jobsError;
+
+      return res.json({
+        employees: (delData || []).map(emp => ({
+          ...emp,
+          full_name: `${emp.firstname || ''} ${emp.lastname || ''}`.trim(),
+          is_active: false
+        })),
+        departments: departments || [],
+        jobs: jobs || [],
+        pagination: {
+          page,
+          pageSize,
+          total: delCount || 0,
+          totalPages: Math.max(1, Math.ceil((delCount || 0) / pageSize))
+        },
+        canCreate,
+        canEdit,
+        canDelete,
+        canShowActions
+      });
+    }
+
     let query = supabase
       .from('vw_employee_current_assignment')
       .select('empno, lastname, firstname, full_name, gender, birthdate, hiredate, sepdate, is_active, jobcode, jobdesc, deptcode, deptname, current_job_effdate', { count: 'exact' });
@@ -2112,6 +2162,117 @@ app.put('/api/employees/:empno', requireAuth, checkPermission('Human Resources',
   } catch (err) {
     console.error('Employee update error:', err);
     return res.status(500).json({ message: 'Failed to update employee.' });
+  }
+});
+
+app.delete('/api/employees/:empno', requireAuth, checkPermission('Human Resources', 'can_delete_employee'), async (req, res) => {
+  try {
+    const empno = normalizeEmployeeNo(req.params.empno);
+    if (!empno) {
+      return res.status(400).json({ message: 'Employee number must be 1 to 5 alphanumeric characters.' });
+    }
+
+    const { data: existing, error: existingError } = await supabase
+      .from('employee')
+      .select('empno, hiredate, is_deleted')
+      .eq('empno', empno)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Employee not found.' });
+    if (existing.is_deleted) {
+      return res.status(409).json({ message: 'Employee is already inactive.' });
+    }
+
+    const rawSepdate = typeof req.body?.sepdate === 'string' ? req.body.sepdate.trim() : '';
+    const sepdate = rawSepdate || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+    if (!isValidIsoDate(sepdate)) {
+      return res.status(400).json({ message: 'Separation date must be a valid date in YYYY-MM-DD format.' });
+    }
+    if (existing.hiredate && sepdate < String(existing.hiredate).slice(0, 10)) {
+      return res.status(400).json({ message: 'Separation date cannot be earlier than hire date.' });
+    }
+
+    const relatedChecks = [
+      { table: 'jobhistory', col: 'empno', label: 'active job history record' },
+      { table: 'sales', col: 'empno', label: 'active sales record' },
+      { table: 'app_user', col: 'empno', label: 'active user account' }
+    ];
+    const blockers = [];
+    for (const check of relatedChecks) {
+      const { count, error } = await supabase
+        .from(check.table)
+        .select(check.col, { count: 'exact', head: true })
+        .eq(check.col, empno)
+        .eq('is_deleted', false);
+      if (error) throw error;
+      if ((count || 0) > 0) {
+        blockers.push(`${count} ${check.label}${count === 1 ? '' : 's'}`);
+      }
+    }
+    if (blockers.length) {
+      return res.status(409).json({
+        message: `Cannot delete this employee because ${blockers.join(', ')} still exist.`
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('employee')
+      .update({ is_deleted: true, sepdate })
+      .eq('empno', empno)
+      .eq('is_deleted', false)
+      .select('empno, firstname, lastname, sepdate, is_deleted')
+      .single();
+    if (error) {
+      const msg = String(error.message || '').toLowerCase();
+      if (msg.includes('active') || msg.includes('cannot soft-delete')) {
+        return res.status(409).json({ message: error.message });
+      }
+      throw error;
+    }
+
+    return res.json({
+      employee: data,
+      message: `Employee ${empno} deleted with separation date ${sepdate}.`
+    });
+  } catch (err) {
+    console.error('Employee soft delete error:', err);
+    return res.status(500).json({ message: 'Failed to delete employee.' });
+  }
+});
+
+app.patch('/api/employees/:empno/restore', requireAuth, checkPermission('Human Resources', 'can_delete_employee'), async (req, res) => {
+  try {
+    const empno = normalizeEmployeeNo(req.params.empno);
+    if (!empno) {
+      return res.status(400).json({ message: 'Employee number must be 1 to 5 alphanumeric characters.' });
+    }
+
+    const { data: existing, error: existingError } = await supabase
+      .from('employee')
+      .select('empno, is_deleted, sepdate')
+      .eq('empno', empno)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Employee not found.' });
+    if (!existing.is_deleted && !existing.sepdate) {
+      return res.status(409).json({ message: 'Employee is already active.' });
+    }
+
+    const { data, error } = await supabase
+      .from('employee')
+      .update({ is_deleted: false, sepdate: null })
+      .eq('empno', empno)
+      .select('empno, firstname, lastname, sepdate, is_deleted')
+      .single();
+    if (error) throw error;
+
+    return res.json({
+      employee: data,
+      message: `Employee ${empno} restored successfully.`
+    });
+  } catch (err) {
+    console.error('Employee restore error:', err);
+    return res.status(500).json({ message: 'Failed to restore employee.' });
   }
 });
 

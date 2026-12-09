@@ -705,6 +705,18 @@ assertTest(
   'Employee create/edit endpoints, initial assignment, validation, or modal form controls are missing'
 );
 
+assertTest(
+  'SMK-042',
+  'Employee Soft Delete/Restore and Separation Date',
+  indexContent.includes("app.delete('/api/employees/:empno', requireAuth, checkPermission('Human Resources', 'can_delete_employee')")
+    && indexContent.includes("app.patch('/api/employees/:empno/restore', requireAuth, checkPermission('Human Resources', 'can_delete_employee')")
+    && indexContent.includes('.update({ is_deleted: true, sepdate })')
+    && indexContent.includes('.update({ is_deleted: false, sepdate: null })')
+    && employeesContent.includes('data-delete-employee')
+    && employeesContent.includes('data-restore-employee'),
+  'Employee soft delete/restore endpoints, separation date handling, or UI buttons are missing'
+);
+
 console.log('\n------------------------------------------------------');
 console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
 console.log('------------------------------------------------------\n');
