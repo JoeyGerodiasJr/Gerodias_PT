@@ -688,6 +688,23 @@ assertTest(
   'Employee directory search, department filter, sorting, pagination, or view query is missing'
 );
 
+assertTest(
+  'SMK-041',
+  'Employee Create and Edit Form, Validation, and RBAC',
+  indexContent.includes("app.post('/api/employees', requireAuth, checkPermission('Human Resources', 'can_add_employee')")
+    && indexContent.includes("app.put('/api/employees/:empno', requireAuth, checkPermission('Human Resources', 'can_edit_employee')")
+    && indexContent.includes('function validateEmployeeCreatePayload(payload)')
+    && indexContent.includes('function validateEmployeeDetails(payload)')
+    && indexContent.includes(".from('employee')")
+    && indexContent.includes(".from('jobhistory')")
+    && employeesContent.includes('id="employeeModal"')
+    && employeesContent.includes('id="empnoInput"')
+    && employeesContent.includes('id="empDeptInput"')
+    && employeesContent.includes('id="empJobInput"')
+    && employeesContent.includes('data-edit-employee'),
+  'Employee create/edit endpoints, initial assignment, validation, or modal form controls are missing'
+);
+
 console.log('\n------------------------------------------------------');
 console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
 console.log('------------------------------------------------------\n');
