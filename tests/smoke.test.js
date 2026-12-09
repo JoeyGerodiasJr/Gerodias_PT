@@ -215,14 +215,19 @@ assertTest(
 
 assertTest(
   'SMK-013',
-  'Splash Customer Count Uses Live Supabase Data',
+  'Splash Customer and Employee Counts Use Live Supabase Data',
   splashContent.includes('id="customerCount">—</div>')
+    && splashContent.includes('id="employeeCount">—</div>')
     && splashContent.includes("fetch('/api/public/stats'")
+    && splashContent.includes('data.employeeCount')
     && !splashContent.includes('<div class="number">82</div>')
+    && !splashContent.includes('<div class="number">32</div>')
     && indexContent.includes("app.get('/api/public/stats'")
     && indexContent.includes(".select('custno', { count: 'exact', head: true })")
+    && indexContent.includes(".select('empno', { count: 'exact', head: true })")
+    && indexContent.includes(".is('sepdate', null)")
     && indexContent.includes(".eq('is_deleted', false)"),
-  'Splash customer count is hardcoded or live count API is missing'
+  'Splash customer/employee counts are hardcoded or the live stats queries are missing'
 );
 
 assertTest(
@@ -573,6 +578,7 @@ assertTest(
   'SMK-032',
   'Hope Logo Used for Sidebar Branding and Favicon',
   fs.existsSync(path.join(ROOT_DIR, 'public', 'hope-logo.png'))
+    && splashContent.includes('<img class="logo-badge" src="/hope-logo.png" alt="Hope, Inc. logo">')
     && [customersContent, departmentsContent, jobsContent, employeesContent, productsContent, dashboardContent, usersContent]
       .every(content => content.includes('<img class="brand-logo-box" src="/hope-logo.png" width="42" height="42" alt="" aria-hidden="true">'))
     && [customersContent, departmentsContent, jobsContent, employeesContent, productsContent, dashboardContent, usersContent, splashContent]

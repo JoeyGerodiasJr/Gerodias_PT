@@ -98,15 +98,10 @@
         }
 
         .logo-badge {
-            background-color: var(--electric-blue);
-            color: #02070A;
-            font-weight: 800;
-            font-size: 18px;
-            width: 38px;
-            height: 38px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            display: block;
+            width: 42px;
+            height: 42px;
+            object-fit: contain;
             border-radius: 10px;
             box-shadow: 0 0 15px rgba(2, 151, 222, 0.5);
         }
@@ -753,7 +748,7 @@
     <!-- Floating Header -->
     <header>
         <a href="#" class="logo-container">
-            <div class="logo-badge">H</div>
+            <img class="logo-badge" src="/hope-logo.png" alt="Hope, Inc. logo">
             <div class="logo-text-group">
                 <span class="logo-text">Hope, Inc.</span>
                 <span class="status-badge"><span class="status-dot"></span> Supabase Connected</span>
@@ -780,7 +775,7 @@
             <p>Real-time synchronization across modules tracking active operations, workforce data, and financial performance.</p>
             <div class="stat-grid-mini">
                 <div class="stat-box">
-                    <div class="number">32</div>
+                    <div class="number" id="employeeCount">—</div>
                     <div class="label">Employees</div>
                 </div>
                 <div class="stat-box">
@@ -1456,7 +1451,7 @@
             const heroCard = document.querySelector('.hero-card');
             const numbers = Array.from(document.querySelectorAll('.stat-box .number'))
                 .filter(function (number) {
-                    return number.id !== 'customerCount';
+                    return number.id !== 'customerCount' && number.id !== 'employeeCount';
                 });
             if (heroCard && numbers.length && 'IntersectionObserver' in window && !reduceMotion) {
                 const targets = Array.from(numbers).map(function (n) {
@@ -1484,25 +1479,31 @@
             }
 
             const customerCount = document.getElementById('customerCount');
-            async function refreshCustomerCount() {
+            const employeeCount = document.getElementById('employeeCount');
+            async function refreshPublicStats() {
                 try {
                     const response = await fetch('/api/public/stats', { cache: 'no-store' });
                     const data = await response.json().catch(function () { return {}; });
                     if (!response.ok) {
-                        throw new Error(data.message || 'Failed to load customer count.');
+                        throw new Error(data.message || 'Failed to load public statistics.');
                     }
                     if (!Number.isInteger(data.customerCount) || data.customerCount < 0) {
                         throw new Error('The customer count response was invalid.');
                     }
+                    if (!Number.isInteger(data.employeeCount) || data.employeeCount < 0) {
+                        throw new Error('The employee count response was invalid.');
+                    }
                     customerCount.textContent = String(data.customerCount);
+                    employeeCount.textContent = String(data.employeeCount);
                 } catch (error) {
-                    console.error('Failed to refresh splash customer count:', error);
+                    console.error('Failed to refresh splash statistics:', error);
                     customerCount.textContent = '—';
+                    employeeCount.textContent = '—';
                 }
             }
-            refreshCustomerCount();
+            refreshPublicStats();
             window.setInterval(function () {
-                if (!document.hidden) refreshCustomerCount();
+                if (!document.hidden) refreshPublicStats();
             }, 60000);
         })();
     </script>

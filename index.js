@@ -1238,18 +1238,32 @@ app.patch('/api/customers/:custno/restore', requireAuth, checkPermission('Custom
 
 app.get('/api/public/stats', async (req, res) => {
   try {
-    const { count, error } = await supabase
-      .from('customer')
-      .select('custno', { count: 'exact', head: true })
-      .eq('is_deleted', false);
+    const [
+      { count: customerCount, error: customerError },
+      { count: employeeCount, error: employeeError }
+    ] = await Promise.all([
+      supabase
+        .from('customer')
+        .select('custno', { count: 'exact', head: true })
+        .eq('is_deleted', false),
+      supabase
+        .from('employee')
+        .select('empno', { count: 'exact', head: true })
+        .eq('is_deleted', false)
+        .is('sepdate', null)
+    ]);
 
-    if (error) throw error;
+    if (customerError) throw customerError;
+    if (employeeError) throw employeeError;
 
     res.set('Cache-Control', 'no-store');
-    res.json({ customerCount: count ?? 0 });
+    res.json({
+      customerCount: customerCount ?? 0,
+      employeeCount: employeeCount ?? 0
+    });
   } catch (err) {
-    console.error('Public customer count error:', err);
-    res.status(500).json({ message: 'Failed to load customer count.' });
+    console.error('Public stats error:', err);
+    res.status(500).json({ message: 'Failed to load public statistics.' });
   }
 });
 
