@@ -394,7 +394,8 @@ function checkPermission(moduleName, permissionKey) {
           String(alias).trim().toLowerCase() === String(moduleName || '').trim().toLowerCase());
       }) || moduleName;
       const moduleRights = rightsMap[normalizedModule];
-      const isModuleViewPermission = permissionKey.startsWith('can_view_');
+      const requiresExplicitSalesView = moduleName === 'Sales' && permissionKey === 'can_view_sale_details';
+      const isModuleViewPermission = permissionKey.startsWith('can_view_') && !requiresExplicitSalesView;
       const permissionGranted = (isModuleViewPermission
         && (moduleRights?.enabled === true || moduleRights?.can_read === true))
         || moduleRights?.granular_permission?.[permissionKey] === true
@@ -1302,6 +1303,7 @@ app.get('/api/sales/form-options', requireAuth, checkPermission('Sales', 'can_ad
         .from('employee')
         .select('empno, firstname, lastname')
         .eq('is_deleted', false)
+        .is('sepdate', null)
         .order('lastname', { ascending: true })
     ]);
 
@@ -1355,7 +1357,6 @@ app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_detai
       canCreate = canCreate || (salesModuleEnabled && Boolean(
         salesRights?.can_add_sale
         || salesRights?.granular_permission?.can_add_sale
-        || salesRights?.can_create
       ));
       canEdit = canEdit || (salesModuleEnabled && Boolean(
         salesRights?.can_edit_sale
@@ -1377,9 +1378,25 @@ app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_detai
 
     if (search) {
       const escaped = search.replace(/[%_]/g, '\\$&');
-      query = query.or(
-        `transno.ilike.%${escaped}%,custno.ilike.%${escaped}%,custname.ilike.%${escaped}%,empno.ilike.%${escaped}%`
-      );
+      const { data: matchingEmployees, error: matchingEmployeesError } = await supabase
+        .from('employee')
+        .select('empno')
+        .or(`firstname.ilike.%${escaped}%,lastname.ilike.%${escaped}%`);
+      if (matchingEmployeesError) throw matchingEmployeesError;
+
+      const searchConditions = [
+        `transno.ilike.%${escaped}%`,
+        `custno.ilike.%${escaped}%`,
+        `custname.ilike.%${escaped}%`,
+        `empno.ilike.%${escaped}%`
+      ];
+      const matchingEmpNos = (matchingEmployees || [])
+        .map((employee) => String(employee.empno || '').trim())
+        .filter((empno) => /^[A-Za-z0-9]+$/.test(empno));
+      if (matchingEmpNos.length > 0) {
+        searchConditions.push(`empno.in.(${matchingEmpNos.join(',')})`);
+      }
+      query = query.or(searchConditions.join(','));
     }
 
     const from = (page - 1) * pageSize;
@@ -1398,7 +1415,8 @@ app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_detai
         .from('employee')
         .select('empno, firstname, lastname')
         .in('empno', empNos);
-      if (!empError && Array.isArray(employees)) {
+      if (empError) throw empError;
+      if (Array.isArray(employees)) {
         for (const emp of employees) {
           employeeMap.set(
             emp.empno,
@@ -1453,7 +1471,7 @@ app.post('/api/sales', requireAuth, checkPermission('Sales', 'can_add_sale'), as
 
     const [{ data: customer, error: custErr }, { data: employee, error: empErr }] = await Promise.all([
       supabase.from('customer').select('custno').eq('custno', custno).eq('is_deleted', false).maybeSingle(),
-      supabase.from('employee').select('empno').eq('empno', empno).eq('is_deleted', false).maybeSingle()
+      supabase.from('employee').select('empno').eq('empno', empno).eq('is_deleted', false).is('sepdate', null).maybeSingle()
     ]);
 
     if (custErr) throw custErr;

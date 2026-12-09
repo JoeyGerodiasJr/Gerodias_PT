@@ -105,15 +105,11 @@
     .nav-item.active { border-left-color: var(--cantaloupe-orange); }
     .nav-item .icon {
       display: grid;
-      min-width: 24px;
-      height: 24px;
-      place-items: center;
-      border-radius: 7px;
+      min-width: 24px; 
+      height: 24px; 
+      place-items: center; 
+      border-radius: 7px; 
       background: rgba(255, 255, 255, 0.06);
-      color: var(--electric-blue);
-      font-size: 11px;
-      font-weight: 700;
-      text-align: center;
     }
     .nav-label { opacity: 0; transition: opacity 0.25s ease; }
     sidebar:hover .nav-label, sidebar:focus-within .nav-label { opacity: 1; }
@@ -607,6 +603,46 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
+  <script id="sidebarSectionVisibility">
+    (function () {
+      const navMenu = document.querySelector('.nav-menu');
+      if (!navMenu) return;
+
+      function isVisibleNavItem(item) {
+        return !item.hidden
+          && !item.closest('[hidden], .role-hidden, .search-hidden, .ss-hidden');
+      }
+
+      function updateSidebarSectionHeadings() {
+        navMenu.querySelectorAll('.nav-section-title').forEach(section => {
+          let sibling = section.nextElementSibling;
+          let hasVisibleItem = false;
+
+          while (sibling && !sibling.classList.contains('nav-section-title')) {
+            const navItems = sibling.matches('.nav-item')
+              ? [sibling]
+              : Array.from(sibling.querySelectorAll('.nav-item'));
+            if (navItems.some(isVisibleNavItem)) {
+              hasVisibleItem = true;
+              break;
+            }
+            sibling = sibling.nextElementSibling;
+          }
+
+          section.classList.toggle('role-hidden', !hasVisibleItem);
+        });
+      }
+
+      updateSidebarSectionHeadings();
+
+      const observer = new MutationObserver(updateSidebarSectionHeadings);
+      observer.observe(navMenu, {
+        attributes: true,
+        attributeFilter: ['class', 'hidden'],
+        subtree: true
+      });
+    })();
+  </script>
   <script>
     const state = {
       search: '',
@@ -658,6 +694,13 @@
         currency: 'PHP',
         minimumFractionDigits: 2
       }).format(num);
+    }
+
+    function formatLocalDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
     }
 
     async function loadSales() {
@@ -738,7 +781,7 @@
 
     async function openNewSaleModal() {
       newSaleModal.classList.add('open');
-      saleDateInput.value = new Date().toISOString().slice(0, 10);
+      saleDateInput.value = formatLocalDate(new Date());
       transNoInput.value = 'Loading...';
       customerSelect.innerHTML = '<option value="">Loading customers...</option>';
       salespersonSelect.innerHTML = '<option value="">Loading salespeople...</option>';

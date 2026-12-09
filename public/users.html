@@ -597,10 +597,6 @@ sidebar:focus-within .user-info {
   place-items: center;
   border-radius: 7px;
   background: rgba(255, 255, 255, 0.06);
-  color: var(--electric-blue);
-  font-size: 11px;
-  font-weight: 700;
-  text-align: center;
 }
 
 .nav-item.active .icon {
@@ -1241,48 +1237,48 @@ button:active:not(:disabled) {
     <nav class="nav-menu" aria-label="Main navigation">
       <div class="nav-section-title">General</div>
       <a href="/dashboard" class="nav-item">
-        <span class="icon">🏠</span>
+        <span class="icon" aria-hidden="true">🏠</span>
         <span class="nav-label">Dashboard</span>
       </a>
       <div class="nav-section-title">Modules</div>
       <a href="/sales" class="nav-item">
-        <span class="icon">📊</span>
+        <span class="icon" aria-hidden="true">📊</span>
         <span class="nav-label">Sales & Orders</span>
       </a>
       <a href="/products" class="nav-item">
-        <span class="icon">📦</span>
+        <span class="icon" aria-hidden="true">📦</span>
         <span class="nav-label">Products</span>
       </a>
       <a href="/customers" class="nav-item">
-        <span class="icon">👥</span>
+        <span class="icon" aria-hidden="true">👥</span>
         <span class="nav-label">Customers</span>
       </a>
       <div class="nav-section-title">Organization</div>
       <details class="nav-group">
         <summary class="nav-item nav-group-toggle">
           <span class="nav-group-toggle-main">
-            <span class="icon">👨‍💼</span>
+            <span class="icon" aria-hidden="true">👨‍💼</span>
             <span class="nav-label">Human Resources</span>
           </span>
           <span class="nav-group-chevron">▸</span>
         </summary>
         <div class="nav-submenu">
           <a href="/employees" class="nav-item">
-            <span class="icon">👨‍💼</span>
+            <span class="icon" aria-hidden="true">👨‍💼</span>
             <span class="nav-label">Employees</span>
           </a>
           <a href="/departments" class="nav-item">
-            <span class="icon">🏢</span>
+            <span class="icon" aria-hidden="true">🏢</span>
             <span class="nav-label">Departments</span>
           </a>
           <a href="/jobs" class="nav-item">
-            <span class="icon">💼</span>
+            <span class="icon" aria-hidden="true">💼</span>
             <span class="nav-label">Jobs</span>
           </a>
         </div>
       </details>
       <a id="userManagementNavItem" href="/users" class="nav-item active role-admin-only role-hidden" aria-current="page">
-        <span class="icon">🛡️</span>
+        <span class="icon" aria-hidden="true">🛡️</span>
         <span class="nav-label">User Management</span>
       </a>
     </nav>
@@ -1431,6 +1427,46 @@ button:active:not(:disabled) {
   </div>
 </div>
 
+<script id="sidebarSectionVisibility">
+  (function () {
+    const navMenu = document.querySelector('.nav-menu');
+    if (!navMenu) return;
+
+    function isVisibleNavItem(item) {
+      return !item.hidden
+        && !item.closest('[hidden], .role-hidden, .search-hidden, .ss-hidden');
+    }
+
+    function updateSidebarSectionHeadings() {
+      navMenu.querySelectorAll('.nav-section-title').forEach(section => {
+        let sibling = section.nextElementSibling;
+        let hasVisibleItem = false;
+
+        while (sibling && !sibling.classList.contains('nav-section-title')) {
+          const navItems = sibling.matches('.nav-item')
+            ? [sibling]
+            : Array.from(sibling.querySelectorAll('.nav-item'));
+          if (navItems.some(isVisibleNavItem)) {
+            hasVisibleItem = true;
+            break;
+          }
+          sibling = sibling.nextElementSibling;
+        }
+
+        section.classList.toggle('role-hidden', !hasVisibleItem);
+      });
+    }
+
+    updateSidebarSectionHeadings();
+
+    const observer = new MutationObserver(updateSidebarSectionHeadings);
+    observer.observe(navMenu, {
+      attributes: true,
+      attributeFilter: ['class', 'hidden'],
+      subtree: true
+    });
+  })();
+</script>
 <script>
 let usersData = [];
 const APP_MODULES = ['Customer', 'Product', 'Human Resources', 'Sales', 'Reports'];
@@ -1481,6 +1517,7 @@ const RIGHTS_SCHEMA = [
     moduleKey: 'Sales',
     label: 'Sales',
     permissions: [
+      { key: 'can_view_sale_details', label: 'View Sale' },
       { key: 'can_add_sale', label: 'Add Sale' },
       { key: 'can_edit_sale', label: 'Edit Sale' },
       { key: 'can_delete_sale', label: 'Delete Sale' },
@@ -2045,15 +2082,6 @@ if (sidebarSearchInput) {
       item.hidden = Boolean(query) && !item.textContent.toLowerCase().includes(query);
     });
 
-    navMenu.querySelectorAll('.nav-section-title').forEach(title => {
-      let sibling = title.nextElementSibling;
-      let hasVisibleItem = false;
-      while (sibling && !sibling.classList.contains('nav-section-title')) {
-        if (sibling.classList.contains('nav-item') && !sibling.hidden) hasVisibleItem = true;
-        sibling = sibling.nextElementSibling;
-      }
-      title.hidden = !hasVisibleItem;
-    });
   });
 }
 

@@ -267,15 +267,11 @@
 
         .nav-item .icon {
             display: grid;
-            min-width: 24px;
-            height: 24px;
-            place-items: center;
-            border-radius: 7px;
+            min-width: 24px; 
+            height: 24px; 
+            place-items: center; 
+            border-radius: 7px; 
             background: rgba(255, 255, 255, 0.06);
-            color: var(--electric-blue);
-            font-size: 11px;
-            font-weight: 700;
-            text-align: center;
         }
 
         .nav-label {
@@ -394,7 +390,7 @@
             z-index: 150;
         }
 
-        .ab {
+        .breadcrumb {
             font-size: 13.5px;
             color: var(--text-muted);
             font-weight: 500;
@@ -1063,6 +1059,46 @@
         </div>
     </div>
 
+    <script id="sidebarSectionVisibility">
+      (function () {
+        const navMenu = document.querySelector('.nav-menu');
+        if (!navMenu) return;
+
+        function isVisibleNavItem(item) {
+          return !item.hidden
+            && !item.closest('[hidden], .role-hidden, .search-hidden, .ss-hidden');
+        }
+
+        function updateSidebarSectionHeadings() {
+          navMenu.querySelectorAll('.nav-section-title').forEach(section => {
+            let sibling = section.nextElementSibling;
+            let hasVisibleItem = false;
+
+            while (sibling && !sibling.classList.contains('nav-section-title')) {
+              const navItems = sibling.matches('.nav-item')
+                ? [sibling]
+                : Array.from(sibling.querySelectorAll('.nav-item'));
+              if (navItems.some(isVisibleNavItem)) {
+                hasVisibleItem = true;
+                break;
+              }
+              sibling = sibling.nextElementSibling;
+            }
+
+            section.classList.toggle('role-hidden', !hasVisibleItem);
+          });
+        }
+
+        updateSidebarSectionHeadings();
+
+        const observer = new MutationObserver(updateSidebarSectionHeadings);
+        observer.observe(navMenu, {
+          attributes: true,
+          attributeFilter: ['class', 'hidden'],
+          subtree: true
+        });
+      })();
+    </script>
     <script>
         async function loadCurrentUserProfile() {
             try {
@@ -1272,7 +1308,6 @@
             item.el.classList.toggle('ss-hidden', !match);
             if (match) shown++;
           });
-          if (g.title) g.title.classList.toggle('ss-hidden', shown === 0);
           total += shown;
         });
         empty.classList.toggle('ss-hidden', !(words.length && total === 0));
