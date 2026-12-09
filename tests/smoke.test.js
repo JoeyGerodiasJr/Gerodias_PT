@@ -293,7 +293,7 @@ assertTest(
   'Manager Sidebar and Full Business Access',
   dashboardContent.includes('const isManager = normalizedRoleName.includes(\'manager\')')
     && dashboardContent.includes('document.querySelectorAll(\'.role-admin-only\')')
-    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 2
+    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 1
     && dashboardNavContent.includes('Organization')
     && dashboardNavContent.includes('role-admin-only role-hidden')
     && !dashboardContent.includes('Coming soon')
@@ -323,7 +323,7 @@ assertTest(
 assertTest(
   'SMK-020',
   'Sidebar Navigation Defaults by User Role',
-  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 2
+  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 1
     && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
       sidebarNavigation(usersContent).includes(label))
     && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
@@ -407,7 +407,11 @@ const jobsHtmlPath = path.join(ROOT_DIR, 'public', 'jobs.html');
 const jobsContent = fs.existsSync(jobsHtmlPath)
   ? fs.readFileSync(jobsHtmlPath, 'utf8')
   : '';
-const sidebarPages = [customersContent, departmentsContent, jobsContent, dashboardContent, usersContent];
+const employeesHtmlPath = path.join(ROOT_DIR, 'public', 'employees.html');
+const employeesContent = fs.existsSync(employeesHtmlPath)
+  ? fs.readFileSync(employeesHtmlPath, 'utf8')
+  : '';
+const sidebarPages = [customersContent, departmentsContent, jobsContent, employeesContent, dashboardContent, usersContent];
 const logoutButtonMarkup = sidebarPages.map(content =>
   content.match(/<button id="logoutBtn" type="button" class="logout-btn">[\s\S]*?<\/button>/)?.[0]
     ?.replace(/\s+/g, ' ')
@@ -569,9 +573,9 @@ assertTest(
   'SMK-032',
   'Hope Logo Used for Sidebar Branding and Favicon',
   fs.existsSync(path.join(ROOT_DIR, 'public', 'hope-logo.png'))
-    && [customersContent, departmentsContent, jobsContent, productsContent, dashboardContent, usersContent]
+    && [customersContent, departmentsContent, jobsContent, employeesContent, productsContent, dashboardContent, usersContent]
       .every(content => content.includes('<img class="brand-logo-box" src="/hope-logo.png" width="42" height="42" alt="" aria-hidden="true">'))
-    && [customersContent, departmentsContent, jobsContent, productsContent, dashboardContent, usersContent, splashContent]
+    && [customersContent, departmentsContent, jobsContent, employeesContent, productsContent, dashboardContent, usersContent, splashContent]
       .every(content => content.includes('<link rel="icon" type="image/png" href="/hope-logo.png">')),
   'The Hope logo should be used by every sidebar and as the favicon on all pages'
 );
@@ -646,6 +650,42 @@ assertTest(
     && jobsContent.includes('data-delete-job')
     && jobsContent.includes('data-restore-job'),
   'Job CRUD endpoints, validation, soft delete/restore, or modal form controls are missing'
+);
+
+assertTest(
+  'SMK-039',
+  'Employee List Page, RBAC Guards, and Navigation',
+  fs.existsSync(employeesHtmlPath)
+    && indexContent.includes("app.get('/employees', requireAuth, checkPermission('Human Resources', 'can_view_employee')")
+    && indexContent.includes("app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_view_employee')")
+    && indexContent.includes("can_view_employee: ['VIEW_EMPLOYEES', 'can_view_employee']")
+    && employeesContent.includes("fetch('/api/employees?'")
+    && dashboardContent.includes('href="/employees" class="nav-item"')
+    && dashboardContent.includes('href="/employees" class="module-tile"')
+    && customersContent.includes('href="/employees" class="nav-item"')
+    && productsContent.includes('href="/employees" class="nav-item"')
+    && departmentsContent.includes('href="/employees" class="nav-item"')
+    && jobsContent.includes('href="/employees" class="nav-item"')
+    && usersContent.includes('href="/employees" class="nav-item"')
+    && employeesContent.includes('href="/employees" class="nav-item active"'),
+  'Employee page, HR View permission guard, API route, or sidebar navigation is missing'
+);
+
+assertTest(
+  'SMK-040',
+  'Employee Search, Department Filter, Sort, and Pagination',
+  employeesContent.includes('id="searchInput"')
+    && employeesContent.includes('id="departmentFilter"')
+    && employeesContent.includes('id="statusFilter"')
+    && employeesContent.includes('data-sort="empno"')
+    && employeesContent.includes('data-sort="lastname"')
+    && employeesContent.includes('data-sort="deptname"')
+    && employeesContent.includes('id="pageControls"')
+    && employeesContent.includes('id="pageSizeSelect"')
+    && indexContent.includes(".from('vw_employee_current_assignment')")
+    && indexContent.includes("query.eq('deptcode', deptcode)")
+    && indexContent.includes('.range(from, to)'),
+  'Employee directory search, department filter, sorting, pagination, or view query is missing'
 );
 
 console.log('\n------------------------------------------------------');
