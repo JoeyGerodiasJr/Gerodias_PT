@@ -340,7 +340,7 @@
         <div id="errorBox" class="error hidden" role="alert"></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th><button type="button" data-sort="prodcode">Product code <span data-sort-icon="prodcode"></span></button></th><th><button type="button" data-sort="description">Description <span data-sort-icon="description"></span></button></th><th><button type="button" data-sort="unit">Unit <span data-sort-icon="unit"></span></button></th><th id="currentPriceHeader" class="hidden">Current price</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th><button type="button" data-sort="prodcode">Product code <span data-sort-icon="prodcode"></span></button></th><th><button type="button" data-sort="description">Description <span data-sort-icon="description"></span></button></th><th><button type="button" data-sort="unit">Unit <span data-sort-icon="unit"></span></button></th><th id="currentPriceHeader" class="hidden">Current price</th><th>Status</th><th id="actionsHeader" class="hidden">Actions</th></tr></thead>
             <tbody id="productRows"></tbody>
           </table>
         </div>
@@ -435,7 +435,7 @@
   </div>
 
   <script>
-    const state={page:1,pageSize:10,sort:'description',direction:'asc',canCreate:false,canEdit:false,canDelete:false,editingProdcode:null};
+    const state={page:1,pageSize:10,sort:'description',direction:'asc',canCreate:false,canEdit:false,canDelete:false,canShowActions:false,canViewPrices:false,canViewPriceHistory:false,editingProdcode:null};
     const searchInput=document.getElementById('searchInput');
     const unitFilter=document.getElementById('unitFilter');
     const statusFilter=document.getElementById('statusFilter');
@@ -537,10 +537,12 @@
           state.canEdit = false;
           state.canDelete = false;
           state.canViewPrices = false;
+          state.canViewPriceHistory = false;
           state.canAddPrice = false;
           state.canEditPrice = false;
           state.canDeletePrice = false;
           document.getElementById('currentPriceHeader').classList.add('hidden');
+          document.getElementById('actionsHeader').classList.add('hidden');
           statusFilterWrap.classList.add('hidden');
           document.getElementById('addProductBtn').classList.add('hidden');
           errorBox.textContent = data.message || 'You do not have permission to view products.';
@@ -555,15 +557,19 @@
         state.canEdit=data.canEdit===true;
         state.canDelete=data.canDelete===true;
         state.canViewPrices=data.canViewPrices===true;
+        state.canViewPriceHistory=data.canViewPriceHistory===true;
         state.canAddPrice=data.canAddPrice===true;
         state.canEditPrice=data.canEditPrice===true;
         state.canDeletePrice=data.canDeletePrice===true;
+        state.canShowActions=data.canShowActions===true;
         statusFilterWrap.classList.toggle('hidden',!state.canDelete);
         document.getElementById('addProductBtn').classList.toggle('hidden',!state.canCreate);
         document.getElementById('currentPriceHeader').classList.toggle('hidden',!state.canViewPrices);
+        document.getElementById('actionsHeader').classList.toggle('hidden',!state.canShowActions);
         productsByCode.clear();
         if (!data.products.length) {
-          rows.innerHTML = '<tr><td colspan="6" class="empty">No products found.</td></tr>';
+          const columnCount=4+Number(state.canViewPrices)+Number(state.canShowActions);
+          rows.innerHTML = `<tr><td colspan="${columnCount}" class="empty">No products found.</td></tr>`;
         } else {
           rows.innerHTML = data.products.map(product => {
             productsByCode.set(product.prodcode, product);
@@ -574,7 +580,7 @@
                 : `<td title="${escapeHtml(priceTitle)}">$${Number(product.current_price).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td>`)
               : '';
             const actions = [
-              state.canViewPrices && !product.is_deleted
+              state.canViewPriceHistory && !product.is_deleted
                 ? `<button class="btn btn-small" type="button" data-view-prices="${escapeHtml(product.prodcode)}" aria-label="View price history for ${escapeHtml(product.prodcode)}">Prices</button>`
                 : '',
               state.canEdit && !product.is_deleted
@@ -589,7 +595,7 @@
             const status = product.is_deleted
               ? '<span class="status inactive">Inactive</span>'
               : '<span class="status">Active</span>';
-            return `<tr><td><strong>${escapeHtml(product.prodcode)}</strong></td><td>${escapeHtml(product.description)}</td><td><span class="unit">${escapeHtml(product.unit)}</span></td>${currentPriceCell}<td>${status}</td><td><div class="row-actions">${actions}</div></td></tr>`;
+            return `<tr><td><strong>${escapeHtml(product.prodcode)}</strong></td><td>${escapeHtml(product.description)}</td><td><span class="unit">${escapeHtml(product.unit)}</span></td>${currentPriceCell}<td>${status}</td>${state.canShowActions?`<td><div class="row-actions">${actions}</div></td>`:''}</tr>`;
           }).join('');
         }
         const pagination=data.pagination;

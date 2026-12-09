@@ -535,8 +535,14 @@ assertTest(
   'Current Product Price Display',
   indexContent.includes('current_price')
     && indexContent.includes(".lte('effdate'")
-    && productsContent.includes('Current price'),
-  'Current effective product prices are not included in the product catalog'
+    && indexContent.includes('const canViewPrices = true;')
+    && indexContent.includes('canViewPriceHistory')
+    && indexContent.includes('canShowActions')
+    && productsContent.includes('Current price')
+    && productsContent.includes('id="actionsHeader" class="hidden"')
+    && productsContent.includes("classList.toggle('hidden',!state.canShowActions)")
+    && productsContent.includes("state.canShowActions?`<td><div class=\"row-actions\">"),
+  'Current effective prices or permission-dependent Actions column are missing'
 );
 
 assertTest(
