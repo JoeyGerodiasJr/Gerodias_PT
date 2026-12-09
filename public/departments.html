@@ -187,7 +187,10 @@
     .nav-item.nav-item-disabled { cursor:not-allowed; opacity:.48; pointer-events:none; }
     .nav-item:hover,.nav-item.active { background:rgba(2,151,222,.16); color:#fff; }
     .nav-item.active { border-left-color:var(--orange); }
-    .nav-item .icon { min-width:24px; text-align:center; font-size:18px; }
+    .nav-item .icon {
+      display:grid; min-width:24px; height:24px; place-items:center; border-radius:7px;
+      background:rgba(255,255,255,.06); color:var(--blue); font-size:11px; font-weight:700; text-align:center;
+    }
     .nav-label { opacity:0; transition:opacity .25s ease; }
     sidebar:hover .nav-label,sidebar:focus-within .nav-label { opacity:1; }
 
@@ -333,7 +336,7 @@
           <span class="nav-label">Dashboard</span>
         </a>
         <div class="nav-section-title">Modules</div>
-        <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
+        <a href="/sales" class="nav-item">
           <span class="icon">📊</span>
           <span class="nav-label">Sales &amp; Orders</span>
         </a>

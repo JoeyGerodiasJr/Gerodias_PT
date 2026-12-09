@@ -266,8 +266,15 @@
         }
 
         .nav-item .icon {
-            font-size: 18px;
+            display: grid;
             min-width: 24px;
+            height: 24px;
+            place-items: center;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--electric-blue);
+            font-size: 11px;
+            font-weight: 700;
             text-align: center;
         }
 
@@ -387,7 +394,7 @@
             z-index: 150;
         }
 
-        .breadcrumb {
+        .ab {
             font-size: 13.5px;
             color: var(--text-muted);
             font-weight: 500;
@@ -837,13 +844,13 @@
             </div>
 
             <div class="nav-menu">
-                <div class="nav-section-title role-admin-only role-hidden">General</div>
+                <div class="nav-section-title">General</div>
                 <a href="dashboard" class="nav-item active">
                     <span class="icon">🏠</span>
                     <span class="nav-label">Dashboard</span>
                 </a>
                 <div class="nav-section-title">Modules</div>
-                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
+                <a href="/sales" class="nav-item">
                     <span class="icon">📊</span>
                     <span class="nav-label">Sales &amp; Orders</span>
                 </a>

@@ -298,7 +298,7 @@ assertTest(
   'Manager Sidebar and Full Business Access',
   dashboardContent.includes('const isManager = normalizedRoleName.includes(\'manager\')')
     && dashboardContent.includes('document.querySelectorAll(\'.role-admin-only\')')
-    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 1
+    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 0
     && dashboardNavContent.includes('Organization')
     && dashboardNavContent.includes('role-admin-only role-hidden')
     && !dashboardContent.includes('Coming soon')
@@ -328,7 +328,7 @@ assertTest(
 assertTest(
   'SMK-020',
   'Sidebar Navigation Defaults by User Role',
-  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 1
+  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 0
     && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
       sidebarNavigation(usersContent).includes(label))
     && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
@@ -345,7 +345,6 @@ assertTest(
         && sidebarNavigation(content).indexOf('>Modules</div>')
           < sidebarNavigation(content).indexOf('Sales')
         && content.includes("querySelectorAll('.role-admin-only')"))
-    && usersContent.includes('aria-disabled="true"')
     && !usersContent.includes('Coming soon')
     && usersContent.includes('href="/users" class="nav-item active role-admin-only role-hidden"'),
   'Standard users should see four core links while superadmins and admins see Organization links'
@@ -767,6 +766,28 @@ assertTest(
     && indexContent.includes(".select('empno, firstname, lastname, gender, birthdate, hiredate, sepdate')")
     && indexContent.includes('.order(\'effdate\', { ascending: false })'),
   'Employee profile details or chronological job timeline UI is missing'
+);
+
+// [SMK-045] Sales List, Search, and New Sale Header (S4-DEV-01)
+const salesPath = path.join(__dirname, '..', 'public', 'sales.html');
+const salesExists = fs.existsSync(salesPath);
+const salesContent = salesExists ? fs.readFileSync(salesPath, 'utf8') : '';
+assertTest(
+  'SMK-045',
+  'Sales List, Search, and New Sale Header (S4-DEV-01)',
+  salesExists
+    && indexContent.includes("app.get('/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details')")
+    && indexContent.includes("app.get('/api/sales/form-options', requireAuth, checkPermission('Sales', 'can_add_sale')")
+    && indexContent.includes("app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details')")
+    && indexContent.includes("app.post('/api/sales', requireAuth, checkPermission('Sales', 'can_add_sale')")
+    && indexContent.includes("from('v_sales_transaction_totals')")
+    && indexContent.includes('getNextSalesTransNo')
+    && salesContent.includes('id="searchInput"')
+    && salesContent.includes('id="newSaleBtn"')
+    && salesContent.includes('id="transNoInput"')
+    && salesContent.includes('id="customerSelect"')
+    && salesContent.includes('id="salespersonSelect"'),
+  'Sales list page, search, or New Sale header (auto-numbered transno, customer/salesperson dropdowns) is missing'
 );
 
 console.log('\n------------------------------------------------------');

@@ -69,6 +69,9 @@ app.get('/jobs.html', requireAuth, checkPermission('Human Resources', 'can_view_
 app.get('/employees.html', requireAuth, checkPermission('Human Resources', 'can_view_employee'), (req, res) =>
   res.redirect(308, '/employees')
 );
+app.get('/sales.html', requireAuth, checkPermission('Sales', 'can_view_sale_details'), (req, res) =>
+  res.redirect(308, '/sales')
+);
 
 // Serve static frontend files from 'public'
 app.use(express.static(path.join(__dirname, "public"), { maxAge: '5m', etag: true }));
@@ -1267,8 +1270,227 @@ app.get('/api/public/stats', async (req, res) => {
   }
 });
 
-app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details'), async (req, res) => {});
-app.post('/api/sales', requireAuth, checkPermission('Sales', 'can_add_sale'), async (req, res) => {});
+async function getNextSalesTransNo() {
+  const { data, error } = await supabase
+    .from('sales')
+    .select('transno')
+    .order('transno', { ascending: false })
+    .limit(1);
+
+  if (error) throw error;
+
+  let maxNum = 0;
+  if (Array.isArray(data) && data.length > 0 && data[0]?.transno) {
+    const match = String(data[0].transno).trim().match(/^TR(\d+)$/i);
+    if (match) {
+      maxNum = Number.parseInt(match[1], 10) || 0;
+    }
+  }
+  return `TR${String(maxNum + 1).padStart(6, '0')}`;
+}
+
+app.get('/api/sales/form-options', requireAuth, checkPermission('Sales', 'can_add_sale'), async (req, res) => {
+  try {
+    const [nextTransNo, customersRes, employeesRes] = await Promise.all([
+      getNextSalesTransNo(),
+      supabase
+        .from('customer')
+        .select('custno, custname')
+        .eq('is_deleted', false)
+        .order('custname', { ascending: true }),
+      supabase
+        .from('employee')
+        .select('empno, firstname, lastname')
+        .eq('is_deleted', false)
+        .order('lastname', { ascending: true })
+    ]);
+
+    if (customersRes.error) throw customersRes.error;
+    if (employeesRes.error) throw employeesRes.error;
+
+    const employees = (employeesRes.data || []).map((emp) => ({
+      empno: emp.empno,
+      name: `${emp.firstname || ''} ${emp.lastname || ''}`.trim() || emp.empno
+    }));
+
+    return res.json({
+      nextTransNo,
+      customers: customersRes.data || [],
+      employees
+    });
+  } catch (err) {
+    console.error('Sales form options error:', err);
+    return res.status(500).json({ message: 'Failed to load sales form options.' });
+  }
+});
+
+app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details'), async (req, res) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const sort = typeof req.query.sort === 'string' ? req.query.sort : 'salesdate';
+    const direction = String(req.query.direction || 'desc').toLowerCase() === 'asc' ? 'asc' : 'desc';
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const pageSize = Math.min(20, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 10));
+
+    let roleName = req.authContext?.roleName;
+    if (!roleName) {
+      const { data: requester, error: requesterError } = await supabase
+        .from('app_user')
+        .select('role (role_name)')
+        .eq('user_id', req.session.user.id)
+        .maybeSingle();
+
+      if (requesterError) throw requesterError;
+      roleName = requester?.role?.role_name || 'User';
+    }
+
+    const hasFullBusinessAccess = isSuperadminRole(roleName) || isManagerRole(roleName);
+    let canCreate = hasFullBusinessAccess;
+    let canEdit = hasFullBusinessAccess;
+    let canDelete = hasFullBusinessAccess;
+    if (!canCreate || !canEdit || !canDelete) {
+      const rightsMap = req.authContext?.rightsMap || await getUserRightsMap(req.session.user.id);
+      const salesRights = rightsMap.Sales;
+      const salesModuleEnabled = salesRights?.enabled === true || salesRights?.can_read === true;
+      canCreate = canCreate || (salesModuleEnabled && Boolean(
+        salesRights?.can_add_sale
+        || salesRights?.granular_permission?.can_add_sale
+        || salesRights?.can_create
+      ));
+      canEdit = canEdit || (salesModuleEnabled && Boolean(
+        salesRights?.can_edit_sale
+        || salesRights?.granular_permission?.can_edit_sale
+        || salesRights?.can_update
+      ));
+      canDelete = canDelete || (salesModuleEnabled && Boolean(
+        salesRights?.can_delete_sale
+        || salesRights?.granular_permission?.can_delete_sale
+      ));
+    }
+
+    const allowedSortColumns = new Set(['transno', 'salesdate', 'custname', 'total_amount']);
+    const sortColumn = allowedSortColumns.has(sort) ? sort : 'salesdate';
+
+    let query = supabase
+      .from('v_sales_transaction_totals')
+      .select('transno, salesdate, custno, custname, empno, line_count, total_quantity, total_amount', { count: 'exact' });
+
+    if (search) {
+      const escaped = search.replace(/[%_]/g, '\\$&');
+      query = query.or(
+        `transno.ilike.%${escaped}%,custno.ilike.%${escaped}%,custname.ilike.%${escaped}%,empno.ilike.%${escaped}%`
+      );
+    }
+
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+    const { data, count, error } = await query
+      .order(sortColumn, { ascending: direction === 'asc', nullsFirst: false })
+      .range(from, to);
+
+    if (error) throw error;
+
+    const rows = data || [];
+    const empNos = [...new Set(rows.map((r) => r.empno).filter(Boolean))];
+    const employeeMap = new Map();
+    if (empNos.length > 0) {
+      const { data: employees, error: empError } = await supabase
+        .from('employee')
+        .select('empno, firstname, lastname')
+        .in('empno', empNos);
+      if (!empError && Array.isArray(employees)) {
+        for (const emp of employees) {
+          employeeMap.set(
+            emp.empno,
+            `${emp.firstname || ''} ${emp.lastname || ''}`.trim() || emp.empno
+          );
+        }
+      }
+    }
+
+    const sales = rows.map((row) => ({
+      ...row,
+      salesperson_name: employeeMap.get(row.empno) || row.empno || '—'
+    }));
+
+    const total = count || 0;
+    return res.json({
+      sales,
+      pagination: {
+        page,
+        pageSize,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / pageSize))
+      },
+      permissions: {
+        canCreate,
+        canEdit,
+        canDelete
+      }
+    });
+  } catch (err) {
+    console.error('Sales list error:', err);
+    return res.status(500).json({ message: 'Failed to load sales transactions.' });
+  }
+});
+
+app.post('/api/sales', requireAuth, checkPermission('Sales', 'can_add_sale'), async (req, res) => {
+  try {
+    const rawDate = typeof req.body?.salesdate === 'string' ? req.body.salesdate.trim() : '';
+    const custno = typeof req.body?.custno === 'string' ? req.body.custno.trim() : '';
+    const empno = typeof req.body?.empno === 'string' ? req.body.empno.trim() : '';
+
+    const salesdate = rawDate || new Date().toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(salesdate)) {
+      return res.status(400).json({ message: 'Sale date must be in YYYY-MM-DD format.' });
+    }
+    if (!custno) {
+      return res.status(400).json({ message: 'Customer is required.' });
+    }
+    if (!empno) {
+      return res.status(400).json({ message: 'Salesperson is required.' });
+    }
+
+    const [{ data: customer, error: custErr }, { data: employee, error: empErr }] = await Promise.all([
+      supabase.from('customer').select('custno').eq('custno', custno).eq('is_deleted', false).maybeSingle(),
+      supabase.from('employee').select('empno').eq('empno', empno).eq('is_deleted', false).maybeSingle()
+    ]);
+
+    if (custErr) throw custErr;
+    if (empErr) throw empErr;
+    if (!customer) {
+      return res.status(400).json({ message: 'Selected customer was not found or is inactive.' });
+    }
+    if (!employee) {
+      return res.status(400).json({ message: 'Selected salesperson was not found or is inactive.' });
+    }
+
+    const transno = await getNextSalesTransNo();
+
+    const { data: created, error: insertError } = await supabase
+      .from('sales')
+      .insert({
+        transno,
+        salesdate,
+        custno,
+        empno,
+        is_deleted: false
+      })
+      .select('transno, salesdate, custno, empno')
+      .single();
+
+    if (insertError) throw insertError;
+
+    return res.status(201).json({
+      message: `Sale ${created.transno} created.`,
+      sale: created
+    });
+  } catch (err) {
+    console.error('Create sale error:', err);
+    return res.status(500).json({ message: 'Failed to create sale transaction.' });
+  }
+});
+
 app.delete('/api/sales/:id', requireAuth, checkPermission('Sales', 'can_delete_sale'), async (req, res) => {});
 
 function normalizeDepartmentCode(value) {
@@ -2700,6 +2922,10 @@ app.get('/jobs', requireAuth, checkPermission('Human Resources', 'can_view_job')
 
 app.get('/employees', requireAuth, checkPermission('Human Resources', 'can_view_employee'), (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'employees.html'))
+);
+
+app.get('/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details'), (req, res) =>
+  res.sendFile(path.join(__dirname, 'public', 'sales.html'))
 );
 
 // Auth API Endpoints
