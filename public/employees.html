@@ -252,6 +252,7 @@
     .status.inactive { background:rgba(252,115,77,.13); color:#ffad98; }
     .empty { padding:48px 18px; text-align:center; color:var(--muted); }
     .error { margin:18px; padding:14px; border:1px solid rgba(252,115,77,.45); border-radius:9px; background:rgba(252,115,77,.1); }
+    .error.success { border-color:rgba(46,204,113,.38); background:rgba(46,204,113,.1); color:#82dfa7; }
     .hidden { display:none!important; }
     .pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; color:var(--muted); font-size:13px; }
     .pagination-options { display:flex; align-items:center; gap:12px; }
@@ -260,7 +261,26 @@
     .page-controls { display:flex; gap:6px; }
     .page-controls button { min-width:38px; height:38px; border:1px solid var(--border); border-radius:9px; background:rgba(2,151,222,.12); color:var(--text); cursor:pointer; }
     .page-controls button.active { background:rgba(2,151,222,.28); }
-    @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}}
+    .btn { border:1px solid var(--border); border-radius:9px; color:var(--text); background:rgba(46,204,113,.16); padding:10px 14px; cursor:pointer; }
+    .btn:hover { background:rgba(2,151,222,.22); }
+    .btn:disabled { cursor:wait; opacity:.6; }
+    .btn-primary { background:rgba(46,204,113,.16); border-color:rgba(46,204,113,.35); }
+    .btn-small { padding:7px 10px; font-size:12px; }
+    .row-actions { display:flex; gap:8px; }
+    .modal-backdrop { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72); }
+    .employee-modal { width:min(580px,100%); max-height:calc(100vh - 40px); overflow-y:auto; background:#061823; border:1px solid var(--border); border-radius:16px; box-shadow:0 24px 70px rgba(0,0,0,.55); }
+    .modal-header,.modal-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px; border-bottom:1px solid var(--border); }
+    .modal-header h2 { margin:0; font-size:20px; }
+    .modal-footer { justify-content:flex-end; border-top:1px solid var(--border); border-bottom:0; }
+    .employee-form { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:18px; }
+    .employee-form .full { grid-column:1 / -1; }
+    .assignment-section { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,.08); }
+    .assignment-title { grid-column:1 / -1; margin:0; font-size:13px; color:var(--blue); text-transform:uppercase; letter-spacing:.5px; }
+    .field-hint { margin:-6px 0 0; color:var(--muted); font-size:12px; }
+    .form-error { grid-column:1 / -1; min-height:18px; color:#ffad98; font-size:13px; }
+    .close-btn { width:38px; height:38px; padding:0; }
+    input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(1); cursor:pointer; opacity:.9; }
+    @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}.employee-form,.assignment-section{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -334,6 +354,7 @@
     <main class="shell">
       <header class="topbar">
         <h1>Employees</h1>
+        <button id="addEmployeeBtn" class="btn btn-primary hidden" type="button">Add Employee</button>
       </header>
       <section class="card" aria-label="Employee directory">
         <div class="toolbar">
@@ -361,13 +382,14 @@
           <table>
             <thead>
               <tr>
-                <th><button type="button" data-sort="empno">Emp # <span data-sort-icon="empno"></span></button></th>
+                <th><button type="button" data-sort="empno">Emp No. <span data-sort-icon="empno"></span></button></th>
                 <th><button type="button" data-sort="lastname">Name <span data-sort-icon="lastname"></span></button></th>
                 <th>Gender</th>
                 <th><button type="button" data-sort="deptname">Department <span data-sort-icon="deptname"></span></button></th>
                 <th><button type="button" data-sort="jobdesc">Current Job <span data-sort-icon="jobdesc"></span></button></th>
                 <th><button type="button" data-sort="hiredate">Hire Date <span data-sort-icon="hiredate"></span></button></th>
                 <th>Status</th>
+                <th id="actionsHeader" class="hidden">Actions</th>
               </tr>
             </thead>
             <tbody id="employeeRows"></tbody>
@@ -392,19 +414,104 @@
     </main>
   </div>
 
+  <div id="employeeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="employeeModalTitle">
+    <div class="employee-modal">
+      <div class="modal-header">
+        <h2 id="employeeModalTitle">Add Employee</h2>
+        <button id="closeEmployeeModal" class="btn close-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="employeeForm">
+        <div class="employee-form">
+          <label id="empnoField" class="full">
+            Employee number
+            <input id="empnoInput" name="empno" maxlength="5" readonly autocomplete="off">
+          </label>
+          <p id="autoEmpnoNote" class="field-hint full">Employee number will be generated automatically when saved.</p>
+          <label>
+            First name
+            <input id="firstnameInput" name="firstname" maxlength="15" required autocomplete="off" placeholder="First name">
+          </label>
+          <label>
+            Last name
+            <input id="lastnameInput" name="lastname" maxlength="15" required autocomplete="off" placeholder="Last name">
+          </label>
+          <label>
+            Gender
+            <select id="genderInput" name="gender" required>
+              <option value="">Select gender</option>
+              <option value="M">M — Male</option>
+              <option value="F">F — Female</option>
+            </select>
+          </label>
+          <label>
+            Birthdate
+            <input id="birthdateInput" name="birthdate" type="date">
+          </label>
+          <label class="full">
+            Hire date
+            <input id="hiredateInput" name="hiredate" type="date" required>
+          </label>
+          <div id="initialAssignmentSection" class="assignment-section">
+            <h3 class="assignment-title">Initial Job Assignment</h3>
+            <label>
+              Department
+              <select id="empDeptInput" name="deptcode" required>
+                <option value="">Select department</option>
+              </select>
+            </label>
+            <label>
+              Job title
+              <select id="empJobInput" name="jobcode" required>
+                <option value="">Select job</option>
+              </select>
+            </label>
+            <label class="full">
+              Initial salary
+              <input id="empSalaryInput" name="salary" type="number" min="0" max="10000000" step="0.01" value="0">
+            </label>
+          </div>
+          <div id="employeeFormError" class="form-error" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelEmployeeModal" class="btn" type="button">Cancel</button>
+          <button id="saveEmployeeBtn" class="btn btn-primary" type="submit">Save Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     const state = {
       page: 1,
       pageSize: 10,
       sort: 'lastname',
       direction: 'asc',
-      departmentsLoaded: false
+      canCreate: false,
+      canEdit: false,
+      canDelete: false,
+      canShowActions: false,
+      editingEmpno: null,
+      lookupsLoaded: false
     };
     const searchInput = document.getElementById('searchInput');
     const departmentFilter = document.getElementById('departmentFilter');
     const statusFilter = document.getElementById('statusFilter');
     const rows = document.getElementById('employeeRows');
     const errorBox = document.getElementById('errorBox');
+    const employeeModal = document.getElementById('employeeModal');
+    const employeeForm = document.getElementById('employeeForm');
+    const employeeFormError = document.getElementById('employeeFormError');
+    const empnoInput = document.getElementById('empnoInput');
+    const firstnameInput = document.getElementById('firstnameInput');
+    const lastnameInput = document.getElementById('lastnameInput');
+    const genderInput = document.getElementById('genderInput');
+    const birthdateInput = document.getElementById('birthdateInput');
+    const hiredateInput = document.getElementById('hiredateInput');
+    const empDeptInput = document.getElementById('empDeptInput');
+    const empJobInput = document.getElementById('empJobInput');
+    const empSalaryInput = document.getElementById('empSalaryInput');
+    const initialAssignmentSection = document.getElementById('initialAssignmentSection');
+    const employeesByNo = new Map();
     let searchTimer;
 
     function escapeHtml(value) {
@@ -422,14 +529,25 @@
       return String(value).slice(0, 10);
     }
 
-    function renderDepartmentOptions(departments) {
-      if (state.departmentsLoaded || !Array.isArray(departments)) return;
-      const current = departmentFilter.value;
-      departmentFilter.innerHTML = '<option value="">All departments</option>' + departments.map(dept =>
-        `<option value="${escapeHtml(dept.deptcode)}">${escapeHtml(dept.deptname)} (${escapeHtml(dept.deptcode)})</option>`
-      ).join('');
-      departmentFilter.value = current;
-      state.departmentsLoaded = true;
+    function renderLookups(departments, jobs) {
+      if (state.lookupsLoaded) return;
+      if (Array.isArray(departments)) {
+        const current = departmentFilter.value;
+        departmentFilter.innerHTML = '<option value="">All departments</option>' + departments.map(dept =>
+          `<option value="${escapeHtml(dept.deptcode)}">${escapeHtml(dept.deptname)} (${escapeHtml(dept.deptcode)})</option>`
+        ).join('');
+        departmentFilter.value = current;
+
+        empDeptInput.innerHTML = '<option value="">Select department</option>' + departments.map(dept =>
+          `<option value="${escapeHtml(dept.deptcode)}">${escapeHtml(dept.deptname)} (${escapeHtml(dept.deptcode)})</option>`
+        ).join('');
+      }
+      if (Array.isArray(jobs)) {
+        empJobInput.innerHTML = '<option value="">Select job</option>' + jobs.map(job =>
+          `<option value="${escapeHtml(job.jobcode)}">${escapeHtml(job.jobdesc)} (${escapeHtml(job.jobcode)})</option>`
+        ).join('');
+      }
+      state.lookupsLoaded = true;
     }
 
     function renderPageNumbers(totalPages) {
@@ -489,7 +607,8 @@
 
     async function loadEmployees() {
       errorBox.classList.add('hidden');
-      rows.innerHTML = '<tr><td colspan="7" class="empty">Loading employees...</td></tr>';
+      errorBox.classList.remove('success');
+      rows.innerHTML = '<tr><td colspan="8" class="empty">Loading employees...</td></tr>';
       const params = new URLSearchParams({
         search: searchInput.value.trim(),
         deptcode: departmentFilter.value,
@@ -508,6 +627,12 @@
           return;
         }
         if (response.status === 403) {
+          state.canCreate = false;
+          state.canEdit = false;
+          state.canDelete = false;
+          state.canShowActions = false;
+          document.getElementById('addEmployeeBtn').classList.add('hidden');
+          document.getElementById('actionsHeader').classList.add('hidden');
           errorBox.textContent = data.message || 'You do not have permission to view employees.';
           errorBox.classList.remove('hidden');
           rows.innerHTML = '';
@@ -517,12 +642,22 @@
         }
         if (!response.ok) throw new Error(data.message || 'Failed to load employees.');
 
-        renderDepartmentOptions(data.departments);
+        state.canCreate = data.canCreate === true;
+        state.canEdit = data.canEdit === true;
+        state.canDelete = data.canDelete === true;
+        state.canShowActions = data.canShowActions === true;
 
+        document.getElementById('addEmployeeBtn').classList.toggle('hidden', !state.canCreate);
+        document.getElementById('actionsHeader').classList.toggle('hidden', !state.canShowActions);
+        renderLookups(data.departments, data.jobs);
+
+        employeesByNo.clear();
         if (!data.employees.length) {
-          rows.innerHTML = '<tr><td colspan="7" class="empty">No employees found.</td></tr>';
+          const columnCount = 7 + Number(state.canShowActions);
+          rows.innerHTML = `<tr><td colspan="${columnCount}" class="empty">No employees found.</td></tr>`;
         } else {
           rows.innerHTML = data.employees.map(emp => {
+            employeesByNo.set(emp.empno, emp);
             const fullName = emp.full_name || [emp.firstname, emp.lastname].filter(Boolean).join(' ').trim();
             const deptLabel = emp.deptname
               ? `<span class="dept-pill">${escapeHtml(emp.deptname)}</span>`
@@ -531,7 +666,10 @@
             const status = emp.is_active
               ? '<span class="status">Active</span>'
               : `<span class="status inactive" title="Separated: ${escapeHtml(formatDate(emp.sepdate))}">Separated</span>`;
-            return `<tr><td><span class="emp-no">${escapeHtml(emp.empno)}</span></td><td><strong>${escapeHtml(fullName)}</strong></td><td>${escapeHtml(emp.gender || '—')}</td><td>${deptLabel}</td><td>${escapeHtml(jobLabel)}</td><td>${escapeHtml(formatDate(emp.hiredate))}</td><td>${status}</td></tr>`;
+            const actions = state.canEdit
+              ? `<button class="btn btn-small" type="button" data-edit-employee="${escapeHtml(emp.empno)}" aria-label="Edit ${escapeHtml(emp.empno)}">Edit</button>`
+              : '';
+            return `<tr><td><span class="emp-no">${escapeHtml(emp.empno)}</span></td><td><strong>${escapeHtml(fullName)}</strong></td><td>${escapeHtml(emp.gender || '—')}</td><td>${deptLabel}</td><td>${escapeHtml(jobLabel)}</td><td>${escapeHtml(formatDate(emp.hiredate))}</td><td>${status}</td>${state.canShowActions ? `<td><div class="row-actions">${actions}</div></td>` : ''}</tr>`;
           }).join('');
         }
 
@@ -548,6 +686,133 @@
         document.getElementById('pageControls').innerHTML = '';
       }
     }
+
+    function openEmployeeModal(employee = null) {
+      employeeForm.reset();
+      employeeFormError.textContent = '';
+      state.editingEmpno = employee ? employee.empno : null;
+      const editing = Boolean(employee);
+      document.getElementById('employeeModalTitle').textContent = editing ? 'Edit Employee' : 'Add Employee';
+      empnoInput.value = employee?.empno || '';
+      document.getElementById('empnoField').classList.toggle('hidden', !editing);
+      document.getElementById('autoEmpnoNote').classList.toggle('hidden', editing);
+      firstnameInput.value = employee?.firstname || '';
+      lastnameInput.value = employee?.lastname || '';
+      genderInput.value = employee?.gender || '';
+      birthdateInput.value = employee?.birthdate ? String(employee.birthdate).slice(0, 10) : '';
+      hiredateInput.value = employee?.hiredate ? String(employee.hiredate).slice(0, 10) : '';
+      initialAssignmentSection.classList.toggle('hidden', editing);
+      empDeptInput.required = !editing;
+      empJobInput.required = !editing;
+      empSalaryInput.value = '0';
+      document.getElementById('saveEmployeeBtn').textContent = editing ? 'Save Changes' : 'Save Employee';
+      employeeModal.classList.remove('hidden');
+      firstnameInput.focus();
+    }
+
+    function closeEmployeeModal() {
+      employeeModal.classList.add('hidden');
+      state.editingEmpno = null;
+      employeeFormError.textContent = '';
+    }
+
+    document.getElementById('addEmployeeBtn').addEventListener('click', () => openEmployeeModal());
+    document.getElementById('closeEmployeeModal').addEventListener('click', closeEmployeeModal);
+    document.getElementById('cancelEmployeeModal').addEventListener('click', closeEmployeeModal);
+
+    rows.addEventListener('click', event => {
+      const editButton = event.target.closest('[data-edit-employee]');
+      if (editButton) {
+        const employee = employeesByNo.get(editButton.dataset.editEmployee);
+        if (employee) openEmployeeModal(employee);
+      }
+    });
+
+    employeeForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      employeeFormError.textContent = '';
+
+      const creating = !state.editingEmpno;
+      const firstname = firstnameInput.value.trim();
+      const lastname = lastnameInput.value.trim();
+      const gender = genderInput.value;
+      const birthdate = birthdateInput.value;
+      const hiredate = hiredateInput.value;
+
+      if (!firstname || firstname.length > 15) {
+        employeeFormError.textContent = 'First name is required (max 15 characters).';
+        firstnameInput.focus();
+        return;
+      }
+      if (!lastname || lastname.length > 15) {
+        employeeFormError.textContent = 'Last name is required (max 15 characters).';
+        lastnameInput.focus();
+        return;
+      }
+      if (!['M', 'F'].includes(gender)) {
+        employeeFormError.textContent = 'Gender is required.';
+        genderInput.focus();
+        return;
+      }
+      if (!hiredate) {
+        employeeFormError.textContent = 'Hire date is required.';
+        hiredateInput.focus();
+        return;
+      }
+      if (birthdate && birthdate >= hiredate) {
+        employeeFormError.textContent = 'Birthdate must be earlier than hire date.';
+        birthdateInput.focus();
+        return;
+      }
+
+      const payload = { firstname, lastname, gender, birthdate, hiredate };
+      if (creating) {
+        if (!empDeptInput.value) {
+          employeeFormError.textContent = 'Initial department is required.';
+          empDeptInput.focus();
+          return;
+        }
+        if (!empJobInput.value) {
+          employeeFormError.textContent = 'Initial job assignment is required.';
+          empJobInput.focus();
+          return;
+        }
+        payload.deptcode = empDeptInput.value;
+        payload.jobcode = empJobInput.value;
+        payload.salary = empSalaryInput.value === '' ? '0' : empSalaryInput.value;
+      }
+
+      const saveButton = document.getElementById('saveEmployeeBtn');
+      saveButton.disabled = true;
+
+      try {
+        const url = state.editingEmpno
+          ? '/api/employees/' + encodeURIComponent(state.editingEmpno)
+          : '/api/employees';
+        const response = await fetch(url, {
+          method: state.editingEmpno ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || 'Failed to save employee.');
+        closeEmployeeModal();
+        state.page = 1;
+        await loadEmployees();
+        errorBox.textContent = data.message || (creating ? 'Employee created successfully.' : 'Employee updated successfully.');
+        errorBox.classList.add('success');
+        errorBox.classList.remove('hidden');
+      } catch (error) {
+        errorBox.classList.remove('success');
+        employeeFormError.textContent = error.message;
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
 
     searchInput.addEventListener('input', () => {
       clearTimeout(searchTimer);

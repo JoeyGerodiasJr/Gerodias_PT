@@ -1863,7 +1863,8 @@ app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_v
 
     const [
       { data, count, error },
-      { data: departments, error: departmentsError }
+      { data: departments, error: departmentsError },
+      { data: jobs, error: jobsError }
     ] = await Promise.all([
       query
         .order(sortColumn, { ascending: direction === 'asc', nullsFirst: false })
@@ -1872,15 +1873,22 @@ app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_v
         .from('department')
         .select('deptcode, deptname')
         .eq('is_deleted', false)
-        .order('deptname', { ascending: true })
+        .order('deptname', { ascending: true }),
+      supabase
+        .from('job')
+        .select('jobcode, jobdesc')
+        .eq('is_deleted', false)
+        .order('jobdesc', { ascending: true })
     ]);
 
     if (error) throw error;
     if (departmentsError) throw departmentsError;
+    if (jobsError) throw jobsError;
 
     res.json({
       employees: data || [],
       departments: departments || [],
+      jobs: jobs || [],
       pagination: {
         page,
         pageSize,
@@ -1895,6 +1903,215 @@ app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_v
   } catch (err) {
     console.error('Employee list error:', err);
     res.status(500).json({ message: 'Failed to load employees.' });
+  }
+});
+
+function normalizeEmployeeNo(value) {
+  const empno = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  if (!empno || empno.length > 5 || !/^[A-Z0-9]{1,5}$/.test(empno)) {
+    return null;
+  }
+  return empno;
+}
+
+function isValidIsoDate(value) {
+  const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
+  if (!dateParts) return false;
+  const year = Number(dateParts[1]);
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return year >= 1900 && !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validateEmployeeDetails(payload) {
+  const firstname = typeof payload?.firstname === 'string' ? payload.firstname.trim() : '';
+  const lastname = typeof payload?.lastname === 'string' ? payload.lastname.trim() : '';
+  const gender = typeof payload?.gender === 'string' ? payload.gender.trim().toUpperCase() : '';
+  const birthdate = typeof payload?.birthdate === 'string' ? payload.birthdate.trim() : '';
+  const hiredate = typeof payload?.hiredate === 'string' ? payload.hiredate.trim() : '';
+
+  if (!firstname) return { error: 'First name is required.' };
+  if (firstname.length > 15) return { error: 'First name must not exceed 15 characters.' };
+  if (!lastname) return { error: 'Last name is required.' };
+  if (lastname.length > 15) return { error: 'Last name must not exceed 15 characters.' };
+  if (!['M', 'F'].includes(gender)) return { error: 'Gender must be M or F.' };
+  if (birthdate && !isValidIsoDate(birthdate)) {
+    return { error: 'Birthdate must be a valid date in YYYY-MM-DD format.' };
+  }
+  if (!hiredate || !isValidIsoDate(hiredate)) {
+    return { error: 'Hire date must be a valid date in YYYY-MM-DD format.' };
+  }
+  if (birthdate && birthdate >= hiredate) {
+    return { error: 'Birthdate must be earlier than hire date.' };
+  }
+
+  return {
+    value: {
+      firstname,
+      lastname,
+      gender,
+      birthdate: birthdate || null,
+      hiredate
+    }
+  };
+}
+
+function validateEmployeeCreatePayload(payload) {
+  const details = validateEmployeeDetails(payload);
+  if (details.error) return details;
+
+  const deptcode = normalizeDepartmentCode(payload?.deptcode);
+  if (!deptcode) return { error: 'Initial department is required.' };
+
+  const jobcode = normalizeJobCode(payload?.jobcode);
+  if (!jobcode) return { error: 'Initial job assignment is required.' };
+
+  const rawSalary = payload?.salary === undefined || payload?.salary === null || payload?.salary === ''
+    ? '0'
+    : String(payload.salary).trim();
+  if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(rawSalary) || Number(rawSalary) < 0 || Number(rawSalary) > 10000000) {
+    return { error: 'Initial salary must be between 0 and 10,000,000.00 with up to 2 decimal places.' };
+  }
+
+  return {
+    value: {
+      ...details.value,
+      deptcode,
+      jobcode,
+      salary: Number(rawSalary)
+    }
+  };
+}
+
+async function generateEmployeeNo() {
+  const { data, error } = await supabase
+    .from('employee')
+    .select('empno');
+  if (error) throw error;
+
+  const usedNumbers = new Set();
+  let highest = 0;
+  (data || []).forEach(emp => {
+    const code = String(emp.empno || '').trim();
+    usedNumbers.add(code);
+    if (/^\d{1,5}$/.test(code)) {
+      highest = Math.max(highest, Number(code));
+    }
+  });
+
+  for (let offset = 1; offset <= 99999; offset++) {
+    const candidate = ((highest + offset - 1) % 99999) + 1;
+    const empno = String(candidate).padStart(5, '0');
+    if (!usedNumbers.has(empno)) return empno;
+  }
+  return null;
+}
+
+app.post('/api/employees', requireAuth, checkPermission('Human Resources', 'can_add_employee'), async (req, res) => {
+  try {
+    const validated = validateEmployeeCreatePayload(req.body);
+    if (validated.error) return res.status(400).json({ message: validated.error });
+
+    const { firstname, lastname, gender, birthdate, hiredate, deptcode, jobcode, salary } = validated.value;
+
+    const [
+      { data: activeDept, error: deptError },
+      { data: activeJob, error: jobError }
+    ] = await Promise.all([
+      supabase.from('department').select('deptcode').eq('deptcode', deptcode).eq('is_deleted', false).maybeSingle(),
+      supabase.from('job').select('jobcode').eq('jobcode', jobcode).eq('is_deleted', false).maybeSingle()
+    ]);
+
+    if (deptError) throw deptError;
+    if (jobError) throw jobError;
+
+    if (!activeDept) return res.status(400).json({ message: 'Selected department is invalid or inactive.' });
+    if (!activeJob) return res.status(400).json({ message: 'Selected job is invalid or inactive.' });
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const empno = await generateEmployeeNo();
+      if (!empno) {
+        return res.status(409).json({ message: 'No automatic employee numbers are available.' });
+      }
+
+      const { data: createdEmployee, error: insertEmpError } = await supabase
+        .from('employee')
+        .insert({
+          empno,
+          firstname,
+          lastname,
+          gender,
+          birthdate,
+          hiredate,
+          sepdate: null,
+          is_deleted: false
+        })
+        .select('empno, firstname, lastname, gender, birthdate, hiredate, sepdate, is_deleted')
+        .single();
+
+      if (insertEmpError?.code === '23505') continue;
+      if (insertEmpError) throw insertEmpError;
+
+      const { error: insertJobHistError } = await supabase
+        .from('jobhistory')
+        .insert({
+          empno,
+          jobcode,
+          deptcode,
+          effdate: hiredate,
+          salary,
+          is_deleted: false
+        });
+
+      if (insertJobHistError) throw insertJobHistError;
+
+      return res.status(201).json({
+        employee: createdEmployee,
+        message: `Employee ${empno} created successfully.`
+      });
+    }
+
+    return res.status(409).json({ message: 'Could not generate a unique employee number. Please try again.' });
+  } catch (err) {
+    console.error('Employee create error:', err);
+    return res.status(500).json({ message: 'Failed to create employee.' });
+  }
+});
+
+app.put('/api/employees/:empno', requireAuth, checkPermission('Human Resources', 'can_edit_employee'), async (req, res) => {
+  try {
+    const empno = normalizeEmployeeNo(req.params.empno);
+    if (!empno) {
+      return res.status(400).json({ message: 'Employee number must be 1 to 5 alphanumeric characters.' });
+    }
+
+    const validated = validateEmployeeDetails(req.body);
+    if (validated.error) return res.status(400).json({ message: validated.error });
+
+    const { data: existing, error: existingError } = await supabase
+      .from('employee')
+      .select('empno')
+      .eq('empno', empno)
+      .eq('is_deleted', false)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) return res.status(404).json({ message: 'Employee not found.' });
+
+    const { data, error } = await supabase
+      .from('employee')
+      .update(validated.value)
+      .eq('empno', empno)
+      .eq('is_deleted', false)
+      .select('empno, firstname, lastname, gender, birthdate, hiredate, sepdate, is_deleted')
+      .single();
+    if (error) throw error;
+
+    return res.json({
+      employee: data,
+      message: `Employee ${empno} updated successfully.`
+    });
+  } catch (err) {
+    console.error('Employee update error:', err);
+    return res.status(500).json({ message: 'Failed to update employee.' });
   }
 });
 
