@@ -187,7 +187,7 @@
     .nav-item.nav-item-disabled { cursor:not-allowed; opacity:.48; pointer-events:none; }
     .nav-item:hover,.nav-item.active { background:rgba(2,151,222,.16); color:#fff; }
     .nav-item.active { border-left-color:var(--orange); }
-    .nav-item .icon { min-width:24px; text-align:center; font-size:18px; }
+    .nav-item .icon { display: grid; min-width: 24px; height: 24px; place-items: center; border-radius: 7px; background: rgba(255, 255, 255, 0.06); }
     .nav-label { opacity:0; transition:opacity .25s ease; }
     sidebar:hover .nav-label,sidebar:focus-within .nav-label { opacity:1; }
 
@@ -372,7 +372,7 @@
           <span class="nav-label">Dashboard</span>
         </a>
         <div class="nav-section-title">Modules</div>
-        <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
+        <a href="/sales" class="nav-item">
           <span class="icon">📊</span>
           <span class="nav-label">Sales &amp; Orders</span>
         </a>
@@ -642,6 +642,46 @@
     </div>
   </div>
 
+  <script id="sidebarSectionVisibility">
+    (function () {
+      const navMenu = document.querySelector('.nav-menu');
+      if (!navMenu) return;
+
+      function isVisibleNavItem(item) {
+        return !item.hidden
+          && !item.closest('[hidden], .role-hidden, .search-hidden, .ss-hidden');
+      }
+
+      function updateSidebarSectionHeadings() {
+        navMenu.querySelectorAll('.nav-section-title').forEach(section => {
+          let sibling = section.nextElementSibling;
+          let hasVisibleItem = false;
+
+          while (sibling && !sibling.classList.contains('nav-section-title')) {
+            const navItems = sibling.matches('.nav-item')
+              ? [sibling]
+              : Array.from(sibling.querySelectorAll('.nav-item'));
+            if (navItems.some(isVisibleNavItem)) {
+              hasVisibleItem = true;
+              break;
+            }
+            sibling = sibling.nextElementSibling;
+          }
+
+          section.classList.toggle('role-hidden', !hasVisibleItem);
+        });
+      }
+
+      updateSidebarSectionHeadings();
+
+      const observer = new MutationObserver(updateSidebarSectionHeadings);
+      observer.observe(navMenu, {
+        attributes: true,
+        attributeFilter: ['class', 'hidden'],
+        subtree: true
+      });
+    })();
+  </script>
   <script>
     const state = {
       page: 1,
@@ -1364,17 +1404,6 @@
         const label = item.querySelector('.nav-label').textContent.toLowerCase();
         const matches = !query || `${label} ${navKeywords[href] || ''}`.includes(query);
         item.classList.toggle('search-hidden', !matches);
-      });
-      navMenu.querySelectorAll('.nav-section-title').forEach(section => {
-        let next = section.nextElementSibling;
-        let hasVisibleLink = false;
-        while (next && !next.classList.contains('nav-section-title')) {
-          if (next.classList.contains('nav-item') && !next.classList.contains('search-hidden')) {
-            hasVisibleLink = true;
-          }
-          next = next.nextElementSibling;
-        }
-        section.classList.toggle('search-hidden', Boolean(query) && !hasVisibleLink);
       });
     });
 

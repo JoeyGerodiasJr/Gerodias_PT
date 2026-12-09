@@ -266,9 +266,12 @@
         }
 
         .nav-item .icon {
-            font-size: 18px;
-            min-width: 24px;
-            text-align: center;
+            display: grid;
+            min-width: 24px; 
+            height: 24px; 
+            place-items: center; 
+            border-radius: 7px; 
+            background: rgba(255, 255, 255, 0.06);
         }
 
         .nav-label {
@@ -837,13 +840,13 @@
             </div>
 
             <div class="nav-menu">
-                <div class="nav-section-title role-admin-only role-hidden">General</div>
+                <div class="nav-section-title">General</div>
                 <a href="dashboard" class="nav-item active">
                     <span class="icon">🏠</span>
                     <span class="nav-label">Dashboard</span>
                 </a>
                 <div class="nav-section-title">Modules</div>
-                <a href="#" class="nav-item nav-item-disabled" aria-disabled="true" tabindex="-1">
+                <a href="/sales" class="nav-item">
                     <span class="icon">📊</span>
                     <span class="nav-label">Sales &amp; Orders</span>
                 </a>
@@ -1056,6 +1059,46 @@
         </div>
     </div>
 
+    <script id="sidebarSectionVisibility">
+      (function () {
+        const navMenu = document.querySelector('.nav-menu');
+        if (!navMenu) return;
+
+        function isVisibleNavItem(item) {
+          return !item.hidden
+            && !item.closest('[hidden], .role-hidden, .search-hidden, .ss-hidden');
+        }
+
+        function updateSidebarSectionHeadings() {
+          navMenu.querySelectorAll('.nav-section-title').forEach(section => {
+            let sibling = section.nextElementSibling;
+            let hasVisibleItem = false;
+
+            while (sibling && !sibling.classList.contains('nav-section-title')) {
+              const navItems = sibling.matches('.nav-item')
+                ? [sibling]
+                : Array.from(sibling.querySelectorAll('.nav-item'));
+              if (navItems.some(isVisibleNavItem)) {
+                hasVisibleItem = true;
+                break;
+              }
+              sibling = sibling.nextElementSibling;
+            }
+
+            section.classList.toggle('role-hidden', !hasVisibleItem);
+          });
+        }
+
+        updateSidebarSectionHeadings();
+
+        const observer = new MutationObserver(updateSidebarSectionHeadings);
+        observer.observe(navMenu, {
+          attributes: true,
+          attributeFilter: ['class', 'hidden'],
+          subtree: true
+        });
+      })();
+    </script>
     <script>
         async function loadCurrentUserProfile() {
             try {
@@ -1265,7 +1308,6 @@
             item.el.classList.toggle('ss-hidden', !match);
             if (match) shown++;
           });
-          if (g.title) g.title.classList.toggle('ss-hidden', shown === 0);
           total += shown;
         });
         empty.classList.toggle('ss-hidden', !(words.length && total === 0));

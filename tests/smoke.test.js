@@ -234,7 +234,7 @@ assertTest(
   'SMK-014',
   'Customer Viewing Matches Product Access',
   Boolean(rightsSchemaMatch)
-    && !/key:\s*'can_view_[^']+'/.test(rightsSchemaContent)
+    && !rightsSchemaContent.includes("key: 'can_view_customer'")
     && usersContent.includes("enabled: isEnabled")
     && indexContent.includes('can_read: isEnabled')
     && !indexContent.includes('enabled: isEnabled')
@@ -298,7 +298,7 @@ assertTest(
   'Manager Sidebar and Full Business Access',
   dashboardContent.includes('const isManager = normalizedRoleName.includes(\'manager\')')
     && dashboardContent.includes('document.querySelectorAll(\'.role-admin-only\')')
-    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 1
+    && (dashboardNavContent.match(/class="[^"]*nav-item-disabled/g) || []).length === 0
     && dashboardNavContent.includes('Organization')
     && dashboardNavContent.includes('role-admin-only role-hidden')
     && !dashboardContent.includes('Coming soon')
@@ -328,7 +328,7 @@ assertTest(
 assertTest(
   'SMK-020',
   'Sidebar Navigation Defaults by User Role',
-  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 1
+  (sidebarNavigation(usersContent).match(/class="[^"]*nav-item-disabled/g) || []).length === 0
     && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
       sidebarNavigation(usersContent).includes(label))
     && ['Dashboard', 'Sales', 'Products', 'Customers'].every(label =>
@@ -345,7 +345,7 @@ assertTest(
         && sidebarNavigation(content).indexOf('>Modules</div>')
           < sidebarNavigation(content).indexOf('Sales')
         && content.includes("querySelectorAll('.role-admin-only')"))
-    && usersContent.includes('aria-disabled="true"')
+    && !usersContent.includes('aria-disabled="true"')
     && !usersContent.includes('Coming soon')
     && usersContent.includes('href="/users" class="nav-item active role-admin-only role-hidden"'),
   'Standard users should see four core links while superadmins and admins see Organization links'
@@ -767,6 +767,83 @@ assertTest(
     && indexContent.includes(".select('empno, firstname, lastname, gender, birthdate, hiredate, sepdate')")
     && indexContent.includes('.order(\'effdate\', { ascending: false })'),
   'Employee profile details or chronological job timeline UI is missing'
+);
+
+const salesHtmlPath = path.join(ROOT_DIR, 'public', 'sales.html');
+const salesContent = fs.existsSync(salesHtmlPath)
+  ? fs.readFileSync(salesHtmlPath, 'utf8')
+  : '';
+assertTest(
+  'SMK-045',
+  'Sales List Search and Explicit View Permission',
+  fs.existsSync(salesHtmlPath)
+    && salesContent.includes('id="searchInput"')
+    && salesContent.includes('<th>Sale Date</th>')
+    && salesContent.includes('<th>Customer</th>')
+    && salesContent.includes('<th>Salesperson</th>')
+    && salesContent.includes('<th class="numeric">Total Amount</th>')
+    && indexContent.includes("app.get('/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details')")
+    && indexContent.includes("app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details')")
+    && indexContent.includes("const requiresExplicitSalesView = moduleName === 'Sales' && permissionKey === 'can_view_sale_details';")
+    && indexContent.includes(".or(`firstname.ilike.%${escaped}%,lastname.ilike.%${escaped}%`)")
+    && indexContent.includes("searchConditions.push(`empno.in.(${matchingEmpNos.join(',')})`)")
+    && [dashboardContent, customersContent, departmentsContent, employeesContent, jobsContent, productsContent, usersContent]
+      .every(content => content.includes('href="/sales" class="nav-item"'))
+    && usersContent.includes("{ key: 'can_view_sale_details', label: 'View Sale' }"),
+  'Sales list/search (including salesperson names), view route guards, or assignable Sale View right is missing'
+);
+
+assertTest(
+  'SMK-046',
+  'New Sale Header, Auto-Numbering, Dropdowns, and Add Permission',
+  salesContent.includes('id="newSaleBtn"')
+    && salesContent.includes('id="newSaleModal"')
+    && salesContent.includes('Transaction # (Auto-numbered)')
+    && salesContent.includes('id="transNoInput" readonly')
+    && salesContent.includes('id="customerSelect"')
+    && salesContent.includes('id="salespersonSelect"')
+    && salesContent.includes('function formatLocalDate(date)')
+    && salesContent.includes("fetch('/api/sales/form-options')")
+    && salesContent.includes("fetch('/api/sales'")
+    && indexContent.includes('async function getNextSalesTransNo()')
+    && indexContent.includes("app.get('/api/sales/form-options', requireAuth, checkPermission('Sales', 'can_add_sale')")
+    && indexContent.includes("app.post('/api/sales', requireAuth, checkPermission('Sales', 'can_add_sale')")
+    && indexContent.includes(".is('sepdate', null)")
+    && !indexContent.slice(
+      indexContent.indexOf("app.get('/api/sales'"),
+      indexContent.indexOf("app.post('/api/sales'")
+    ).includes('salesRights?.can_create'),
+  'New Sale modal, transaction number generation, customer/salesperson selectors, or Add permission is missing'
+);
+
+const sidebarPageContents = [
+  dashboardContent,
+  customersContent,
+  departmentsContent,
+  employeesContent,
+  jobsContent,
+  productsContent,
+  salesContent,
+  usersContent
+];
+const sidebarSectionScriptBodies = sidebarPageContents.map(content =>
+  content.match(/<script id="sidebarSectionVisibility">([\s\S]*?)<\/script>/)?.[1] || ''
+);
+const normalizeScript = script => script.split(/\r?\n/).map(line => line.trim()).join('\n').trim();
+const sidebarSectionsContent = sidebarSectionScriptBodies[0] || '';
+assertTest(
+  'SMK-047',
+  'Sidebar Section Headings Follow Visible Navigation',
+  sidebarPageContents.every((content, index) =>
+    Boolean(sidebarSectionScriptBodies[index])
+    && !content.includes('src="/sidebar-sections.js"')
+    && !content.includes('nav-section-title role-admin-only'))
+    && sidebarSectionScriptBodies.every(script =>
+      normalizeScript(script) === normalizeScript(sidebarSectionsContent))
+    && sidebarSectionsContent.includes("section.classList.toggle('role-hidden', !hasVisibleItem)")
+    && sidebarSectionsContent.includes("item.closest('[hidden], .role-hidden, .search-hidden, .ss-hidden')")
+    && sidebarSectionsContent.includes('new MutationObserver(updateSidebarSectionHeadings)'),
+  'Sidebar section headings should stay visible for users with visible links and hide only when all links are hidden'
 );
 
 console.log('\n------------------------------------------------------');
