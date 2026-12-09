@@ -1834,7 +1834,16 @@ app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_v
     const canCreate = hasModuleActionPermission(req, 'Human Resources', 'can_add_employee');
     const canEdit = hasModuleActionPermission(req, 'Human Resources', 'can_edit_employee');
     const canDelete = hasModuleActionPermission(req, 'Human Resources', 'can_delete_employee');
-    const canShowActions = canEdit || canDelete;
+    const canViewJobHistory = [
+      'can_view_job_history',
+      'can_add_job_history',
+      'can_edit_job_history',
+      'can_delete_job_history'
+    ].some(permissionKey => hasModuleActionPermission(req, 'Human Resources', permissionKey));
+    const canAddJobHistory = hasModuleActionPermission(req, 'Human Resources', 'can_add_job_history');
+    const canEditJobHistory = hasModuleActionPermission(req, 'Human Resources', 'can_edit_job_history');
+    const canDeleteJobHistory = hasModuleActionPermission(req, 'Human Resources', 'can_delete_job_history');
+    const canShowActions = canEdit || canDelete || canViewJobHistory;
 
     const allowedSortColumns = new Set(['empno', 'lastname', 'firstname', 'full_name', 'deptname', 'jobdesc', 'hiredate']);
     const sortColumn = allowedSortColumns.has(sort) ? sort : 'lastname';
@@ -1948,6 +1957,10 @@ app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_v
       canCreate,
       canEdit,
       canDelete,
+      canViewJobHistory,
+      canAddJobHistory,
+      canEditJobHistory,
+      canDeleteJobHistory,
       canShowActions
     });
   } catch (err) {
@@ -2275,6 +2288,261 @@ app.patch('/api/employees/:empno/restore', requireAuth, checkPermission('Human R
     return res.status(500).json({ message: 'Failed to restore employee.' });
   }
 });
+
+function requireHrAction(permissionKey) {
+  return (req, res, next) => {
+    if (hasModuleActionPermission(req, 'Human Resources', permissionKey)) return next();
+    return res.status(403).json({
+      message: `Access denied: You do not have '${permissionKey}' rights for the Human Resources module.`
+    });
+  };
+}
+
+function requireJobHistoryAccess(req, res, next) {
+  const permissions = ['can_view_job_history', 'can_add_job_history', 'can_edit_job_history', 'can_delete_job_history'];
+  if (permissions.some(permissionKey => hasModuleActionPermission(req, 'Human Resources', permissionKey))) {
+    return next();
+  }
+  return res.status(403).json({
+    message: 'Access denied: You do not have job history rights for the Human Resources module.'
+  });
+}
+
+function validateJobHistoryPayload(payload, employee) {
+  const effdate = typeof payload?.effdate === 'string' ? payload.effdate.trim() : '';
+  if (!isValidIsoDate(effdate)) {
+    return { error: 'Effective date must be a valid date in YYYY-MM-DD format.' };
+  }
+  if (employee?.hiredate && effdate < String(employee.hiredate).slice(0, 10)) {
+    return { error: `Effective date cannot be earlier than hire date (${String(employee.hiredate).slice(0, 10)}).` };
+  }
+  if (employee?.sepdate && effdate > String(employee.sepdate).slice(0, 10)) {
+    return { error: `Effective date cannot be later than separation date (${String(employee.sepdate).slice(0, 10)}).` };
+  }
+
+  const deptcode = normalizeDepartmentCode(payload?.deptcode);
+  if (!deptcode) return { error: 'Department is required.' };
+
+  const jobcode = normalizeJobCode(payload?.jobcode);
+  if (!jobcode) return { error: 'Job title is required.' };
+
+  const rawSalary = typeof payload?.salary === 'string' || typeof payload?.salary === 'number'
+    ? String(payload.salary).trim()
+    : '';
+  if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(rawSalary) || Number(rawSalary) <= 0 || Number(rawSalary) > 10000000) {
+    return { error: 'Salary must be greater than zero and no more than 10,000,000.00.' };
+  }
+
+  return {
+    value: {
+      effdate,
+      deptcode,
+      jobcode,
+      salary: Number(rawSalary)
+    }
+  };
+}
+
+app.get(
+  '/api/employees/:empno/job-history',
+  requireAuth,
+  checkPermission('Human Resources', 'can_view_employee'),
+  requireJobHistoryAccess,
+  async (req, res) => {
+    try {
+      const empno = normalizeEmployeeNo(req.params.empno);
+      if (!empno) return res.status(400).json({ message: 'Employee number must be 1 to 5 alphanumeric characters.' });
+
+      const { data: employee, error: empError } = await supabase
+        .from('employee')
+        .select('empno, firstname, lastname, hiredate, sepdate')
+        .eq('empno', empno)
+        .eq('is_deleted', false)
+        .maybeSingle();
+      if (empError) throw empError;
+      if (!employee) return res.status(404).json({ message: 'Employee not found.' });
+
+      const { data, error } = await supabase
+        .from('jobhistory')
+        .select('empno, effdate, deptcode, jobcode, salary, department (deptname), job (jobdesc)')
+        .eq('empno', empno)
+        .eq('is_deleted', false)
+        .order('effdate', { ascending: false });
+      if (error) throw error;
+
+      return res.json({
+        employee,
+        history: (data || []).map(row => ({
+          empno: row.empno,
+          effdate: row.effdate,
+          deptcode: row.deptcode,
+          deptname: row.department?.deptname || row.deptcode,
+          jobcode: row.jobcode,
+          jobdesc: row.job?.jobdesc || row.jobcode,
+          salary: row.salary
+        }))
+      });
+    } catch (err) {
+      console.error('Job history list error:', err);
+      return res.status(500).json({ message: 'Failed to load job history.' });
+    }
+  }
+);
+
+app.post(
+  '/api/employees/:empno/job-history',
+  requireAuth,
+  checkPermission('Human Resources', 'can_view_employee'),
+  requireHrAction('can_add_job_history'),
+  async (req, res) => {
+    try {
+      const empno = normalizeEmployeeNo(req.params.empno);
+      if (!empno) return res.status(400).json({ message: 'Employee number must be 1 to 5 alphanumeric characters.' });
+
+      const { data: employee, error: empError } = await supabase
+        .from('employee')
+        .select('empno, hiredate, sepdate')
+        .eq('empno', empno)
+        .eq('is_deleted', false)
+        .maybeSingle();
+      if (empError) throw empError;
+      if (!employee) return res.status(404).json({ message: 'Employee not found.' });
+
+      const validated = validateJobHistoryPayload(req.body, employee);
+      if (validated.error) return res.status(400).json({ message: validated.error });
+
+      const [
+        { data: activeDept, error: deptError },
+        { data: activeJob, error: jobError }
+      ] = await Promise.all([
+        supabase.from('department').select('deptcode').eq('deptcode', validated.value.deptcode).eq('is_deleted', false).maybeSingle(),
+        supabase.from('job').select('jobcode').eq('jobcode', validated.value.jobcode).eq('is_deleted', false).maybeSingle()
+      ]);
+      if (deptError) throw deptError;
+      if (jobError) throw jobError;
+      if (!activeDept) return res.status(400).json({ message: 'Selected department is invalid or inactive.' });
+      if (!activeJob) return res.status(400).json({ message: 'Selected job is invalid or inactive.' });
+
+      const { data, error } = await supabase
+        .from('jobhistory')
+        .insert({ empno, ...validated.value, is_deleted: false })
+        .select('empno, effdate, deptcode, jobcode, salary')
+        .single();
+      if (error?.code === '23505') {
+        return res.status(409).json({ message: 'A job history entry already exists for this effective date.' });
+      }
+      if (error) {
+        if (error.message && error.message.toLowerCase().includes('effective date')) {
+          return res.status(400).json({ message: error.message });
+        }
+        throw error;
+      }
+
+      return res.status(201).json({ entry: data, message: 'Job history entry added successfully.' });
+    } catch (err) {
+      console.error('Job history create error:', err);
+      return res.status(500).json({ message: 'Failed to add job history entry.' });
+    }
+  }
+);
+
+app.put(
+  '/api/employees/:empno/job-history/:effdate',
+  requireAuth,
+  checkPermission('Human Resources', 'can_view_employee'),
+  requireHrAction('can_edit_job_history'),
+  async (req, res) => {
+    try {
+      const empno = normalizeEmployeeNo(req.params.empno);
+      if (!empno) return res.status(400).json({ message: 'Employee number must be 1 to 5 alphanumeric characters.' });
+      const originalEffdate = String(req.params.effdate || '').trim();
+      if (!isValidIsoDate(originalEffdate)) {
+        return res.status(400).json({ message: 'Original effective date must be in YYYY-MM-DD format.' });
+      }
+
+      const { data: employee, error: empError } = await supabase
+        .from('employee')
+        .select('empno, hiredate, sepdate')
+        .eq('empno', empno)
+        .eq('is_deleted', false)
+        .maybeSingle();
+      if (empError) throw empError;
+      if (!employee) return res.status(404).json({ message: 'Employee not found.' });
+
+      const validated = validateJobHistoryPayload(req.body, employee);
+      if (validated.error) return res.status(400).json({ message: validated.error });
+
+      const [
+        { data: activeDept, error: deptError },
+        { data: activeJob, error: jobError }
+      ] = await Promise.all([
+        supabase.from('department').select('deptcode').eq('deptcode', validated.value.deptcode).eq('is_deleted', false).maybeSingle(),
+        supabase.from('job').select('jobcode').eq('jobcode', validated.value.jobcode).eq('is_deleted', false).maybeSingle()
+      ]);
+      if (deptError) throw deptError;
+      if (jobError) throw jobError;
+      if (!activeDept) return res.status(400).json({ message: 'Selected department is invalid or inactive.' });
+      if (!activeJob) return res.status(400).json({ message: 'Selected job is invalid or inactive.' });
+
+      const { data, error } = await supabase
+        .from('jobhistory')
+        .update(validated.value)
+        .eq('empno', empno)
+        .eq('effdate', originalEffdate)
+        .eq('is_deleted', false)
+        .select('empno, effdate, deptcode, jobcode, salary')
+        .maybeSingle();
+      if (error?.code === '23505') {
+        return res.status(409).json({ message: 'A job history entry already exists for this effective date.' });
+      }
+      if (error) {
+        if (error.message && error.message.toLowerCase().includes('effective date')) {
+          return res.status(400).json({ message: error.message });
+        }
+        throw error;
+      }
+      if (!data) return res.status(404).json({ message: 'Job history entry not found.' });
+
+      return res.json({ entry: data, message: 'Job history entry updated successfully.' });
+    } catch (err) {
+      console.error('Job history update error:', err);
+      return res.status(500).json({ message: 'Failed to update job history entry.' });
+    }
+  }
+);
+
+app.delete(
+  '/api/employees/:empno/job-history/:effdate',
+  requireAuth,
+  checkPermission('Human Resources', 'can_view_employee'),
+  requireHrAction('can_delete_job_history'),
+  async (req, res) => {
+    try {
+      const empno = normalizeEmployeeNo(req.params.empno);
+      if (!empno) return res.status(400).json({ message: 'Employee number must be 1 to 5 alphanumeric characters.' });
+      const effdate = String(req.params.effdate || '').trim();
+      if (!isValidIsoDate(effdate)) {
+        return res.status(400).json({ message: 'Effective date must be in YYYY-MM-DD format.' });
+      }
+
+      const { data, error } = await supabase
+        .from('jobhistory')
+        .update({ is_deleted: true })
+        .eq('empno', empno)
+        .eq('effdate', effdate)
+        .eq('is_deleted', false)
+        .select('empno, effdate, deptcode, jobcode, salary')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ message: 'Job history entry not found.' });
+
+      return res.json({ entry: data, message: 'Job history entry deleted successfully.' });
+    } catch (err) {
+      console.error('Job history soft delete error:', err);
+      return res.status(500).json({ message: 'Failed to delete job history entry.' });
+    }
+  }
+);
 
 // Role-Based Access Control (RBAC) Helper Functions
 function isSuperadminRole(roleName) {
