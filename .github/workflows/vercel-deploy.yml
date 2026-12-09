@@ -1,8 +1,12 @@
-name: Test & Deploy to Vercel
+﻿name: Test & Deploy to Vercel
 
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.pdf'
+      - 'docs/**'
+      - 'README.md'
   workflow_dispatch:
 
 env:
