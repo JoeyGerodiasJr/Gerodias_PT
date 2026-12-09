@@ -107,7 +107,7 @@ Permissions are evaluated across five distinct business modules:
 #### Customer Directory & Live Count
 - The customer directory is available at `/customers`; its authenticated API (`/api/customers`) requires the per-action **View Customers** right for non-Superadmin users. Assign this right under **Customer Management** in User Management.
 - The list defaults to active customers and supports case-insensitive search by customer name or code, payterm filtering (`COD`, `30D`, `45D`), sortable columns, pagination, and a responsive layout. Admins and Superadmins can also filter by active, inactive, or all records.
-- The splash page's customer metric is fetched from `/api/public/stats`, which returns only the active-customer count and refreshes periodically. It does not expose customer records.
+- The splash page's customer and active-employee metrics are fetched from `/api/public/stats` and refresh periodically. The public endpoint returns counts only, not customer or employee records.
 
 #### Product Catalog
 - The product catalog is available at `/products`; its page and `/api/products` endpoint are protected by the Product module view permission.

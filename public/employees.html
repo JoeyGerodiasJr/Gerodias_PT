@@ -339,7 +339,17 @@
     input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(1); cursor:pointer; opacity:.9; }
     @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.hero-banner{min-height:0;align-items:flex-start;flex-direction:column;padding:26px 24px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}.employee-form,.assignment-section{grid-template-columns:1fr}.profile-grid{grid-template-columns:1fr 1fr}.timeline-entry{grid-template-columns:96px 20px minmax(0,1fr)}}
     @media(max-width:480px){.profile-grid{grid-template-columns:1fr}.history-toolbar{align-items:flex-start;flex-direction:column}.timeline-entry{grid-template-columns:82px 18px minmax(0,1fr);gap:8px}.timeline-date{font-size:11px}}
-  </style>
+      .nav-group { display: flex; flex-direction: column; gap: 4px; }
+    .nav-group-toggle { list-style: none; width: 100%; justify-content: space-between; }
+    .nav-group-toggle::-webkit-details-marker { display: none; }
+    .nav-group-toggle-main { display: flex; align-items: center; gap: 12px; }
+    .nav-group-chevron { font-size: 11px; color: var(--text-dim); opacity: 0; transition: transform 0.2s ease, opacity 0.2s ease; }
+    sidebar:hover .nav-group-chevron, sidebar:focus-within .nav-group-chevron { opacity: 1; }
+    .nav-group[open] > .nav-group-toggle .nav-group-chevron { transform: rotate(90deg); }
+    .nav-submenu { display: flex; flex-direction: column; gap: 4px; padding-left: 0; transition: padding-left 0.2s ease; }
+    sidebar:hover .nav-submenu, sidebar:focus-within .nav-submenu { padding-left: 16px; }
+    th:first-child, td:first-child { padding-left: 22px; }
+</style>
 </head>
 <body>
   <sidebar>
@@ -375,18 +385,29 @@
           <span class="nav-label">Customers</span>
         </a>
         <div class="nav-section-title">Organization</div>
-        <a href="/employees" class="nav-item active" aria-current="page">
-          <span class="icon">👨‍💼</span>
-          <span class="nav-label">Employees</span>
-        </a>
-        <a href="/departments" class="nav-item">
-          <span class="icon">🏢</span>
-          <span class="nav-label">Departments</span>
-        </a>
-        <a href="/jobs" class="nav-item">
-          <span class="icon">💼</span>
-          <span class="nav-label">Jobs</span>
-        </a>
+        <details class="nav-group" open>
+          <summary class="nav-item nav-group-toggle">
+            <span class="nav-group-toggle-main">
+              <span class="icon">👨‍💼</span>
+              <span class="nav-label">Human Resources</span>
+            </span>
+            <span class="nav-group-chevron">▸</span>
+          </summary>
+          <div class="nav-submenu">
+            <a href="/employees" class="nav-item active" aria-current="page">
+              <span class="icon">👨‍💼</span>
+              <span class="nav-label">Employees</span>
+            </a>
+            <a href="/departments" class="nav-item">
+              <span class="icon">🏢</span>
+              <span class="nav-label">Departments</span>
+            </a>
+            <a href="/jobs" class="nav-item">
+              <span class="icon">💼</span>
+              <span class="nav-label">Jobs</span>
+            </a>
+          </div>
+        </details>
         <a href="/users" class="nav-item role-admin-only role-hidden">
           <span class="icon">🛡️</span>
           <span class="nav-label">User Management</span>
