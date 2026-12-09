@@ -746,6 +746,23 @@ assertTest(
   'Job history CRUD endpoints, per-action RBAC, validation, or modal controls are missing'
 );
 
+assertTest(
+  'SMK-044',
+  'Employee Profile and Chronological Job Timeline',
+  employeesContent.includes('id="employeeProfileDetails"')
+    && employeesContent.includes('id="employeeJobTimeline"')
+    && employeesContent.includes('id="jobTimelineDropdown"')
+    && employeesContent.includes('class="job-timeline-summary"')
+    && employeesContent.includes('<details')
+    && employeesContent.includes('class="job-timeline"')
+    && employeesContent.includes('class="timeline-entry"')
+    && employeesContent.includes('Employee Profile')
+    && employeesContent.includes('data-view-job-history')
+    && indexContent.includes(".select('empno, firstname, lastname, gender, birthdate, hiredate, sepdate')")
+    && indexContent.includes('.order(\'effdate\', { ascending: false })'),
+  'Employee profile details or chronological job timeline UI is missing'
+);
+
 console.log('\n------------------------------------------------------');
 console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
 console.log('------------------------------------------------------\n');
