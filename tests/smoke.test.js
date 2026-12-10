@@ -944,6 +944,30 @@ assertTest(
   'Payment modal, payment API, balance validation, Payment - Add permission, or DBA schema prerequisite is missing'
 );
 
+assertTest(
+  'SMK-057',
+  'Live Outstanding Balances by Transaction and Customer',
+  indexContent.includes("'/api/sales/balances'")
+    && indexContent.includes(".from('v_payment_balance')")
+    && indexContent.includes(".from('v_report_customer_master')")
+    && indexContent.includes(".gt('balance_due', 0)")
+    && indexContent.includes(".gt('outstanding_balance', 0)")
+    && indexContent.includes('loadAllRows')
+    && indexContent.includes('Math.round(Number(transaction.balance_due || 0) * 100)')
+    && indexContent.includes('openTransactionCount: transactions.length')
+    && indexContent.includes("partialCount: transactions.filter(transaction => transaction.payment_status === 'PARTIAL').length")
+    && salesContent.includes('id="balanceView"')
+    && salesContent.includes('id="balanceTransactionsBody"')
+    && salesContent.includes('id="balanceCustomersBody"')
+    && salesContent.includes('class="balance-transaction-table"')
+    && salesContent.includes('class="balance-customer-table"')
+    && salesContent.includes("fetch('/api/sales/balances')")
+    && salesContent.includes("if (balanceState.loaded) refreshes.push(loadBalanceView())")
+    && salesContent.includes('grid-template-columns: minmax(0, 1fr);')
+    && salesContent.includes('.balance-transaction-table th:nth-child(8) { width: 9%; }'),
+  'Balance API, customer/transaction tables, payment refresh, or responsive layout is missing'
+);
+
 const sidebarPageContents = [
   dashboardContent,
   customersContent,
