@@ -475,9 +475,11 @@ function checkAnyReportPermission() {
   return async (req, res, next) => {
     try {
       const permissions = await getReportPermissions(req);
-      if (Object.values(permissions).some(Boolean)) return next();
+      const reportsRights = req.authContext?.rightsMap?.Reports;
+      const hasReportsModuleAccess = reportsRights?.enabled === true || reportsRights?.can_read === true;
+      if (hasReportsModuleAccess || Object.values(permissions).some(Boolean)) return next();
       return res.status(403).json({
-        message: 'Access denied: You do not have permission to view any Reports module report.'
+        message: 'Access denied: You do not have access to the Reports module.'
       });
     } catch (err) {
       console.error('Report permission check error:', err);

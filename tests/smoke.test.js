@@ -1037,6 +1037,7 @@ assertTest(
     && indexContent.includes("employeeReportRoute(false, 'can_view_all_employees', 'All Employees')")
     && indexContent.includes("checkPermission('Reports', 'can_view_employee_job_history')")
     && indexContent.includes('const strictReportView = normalizedModule === \'Reports\' && isModuleViewPermission;')
+    && indexContent.includes('const hasReportsModuleAccess = reportsRights?.enabled === true || reportsRights?.can_read === true;')
     && indexContent.includes("supabase.rpc('rpt_employees'")
     && indexContent.includes("supabase.rpc('rpt_employee_job_history'")
     && indexContent.includes("from('v_report_product_master')")
