@@ -206,28 +206,42 @@ assertTest(
 
 assertTest(
   'SMK-012',
-  'Dashboard Customer Count Uses Permission-Checked Live Data',
+  'Dashboard Customer and Sales Counts Use Permission-Checked Live Data',
   dashboardContent.includes('id="customerCount">—</div>')
     && dashboardContent.includes("fetch('/api/customers?page=1&pageSize=1')")
-    && !dashboardContent.includes('<div class="val">82</div>'),
-  'Dashboard customer count is hardcoded or does not use the protected customer API'
+    && dashboardContent.includes('id="salesCount">—</div>')
+    && dashboardContent.includes("fetch('/api/sales?page=1&pageSize=1')")
+    && dashboardContent.includes('salesData.pagination.total')
+    && !dashboardContent.includes('<div class="val">124</div>')
+    && indexContent.includes("app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details')"),
+  'Dashboard customer/sales count is hardcoded or does not use the permission-checked list APIs'
 );
 
+const publicStatsRouteStart = indexContent.indexOf("app.get('/api/public/stats'");
+const publicStatsRouteEnd = indexContent.indexOf('async function getNextSalesTransNo()', publicStatsRouteStart);
+const publicStatsRoute = indexContent.slice(publicStatsRouteStart, publicStatsRouteEnd);
 assertTest(
   'SMK-013',
-  'Splash Customer and Employee Counts Use Live Supabase Data',
+  'Splash Customer, Employee, and Sales Counts Use Live Supabase Data',
   splashContent.includes('id="customerCount">—</div>')
     && splashContent.includes('id="employeeCount">—</div>')
+    && splashContent.includes('id="salesCount">—</div>')
     && splashContent.includes("fetch('/api/public/stats'")
     && splashContent.includes('data.employeeCount')
+    && splashContent.includes('data.salesCount')
+    && splashContent.includes("number.id !== 'salesCount'")
+    && !splashContent.includes('<div class="number">124</div>')
     && !splashContent.includes('<div class="number">82</div>')
     && !splashContent.includes('<div class="number">32</div>')
     && indexContent.includes("app.get('/api/public/stats'")
     && indexContent.includes(".select('custno', { count: 'exact', head: true })")
     && indexContent.includes(".select('empno', { count: 'exact', head: true })")
+    && publicStatsRoute.includes(".from('sales')")
+    && publicStatsRoute.includes(".select('transno', { count: 'exact', head: true })")
+    && publicStatsRoute.includes('salesCount: salesCount ?? 0')
     && indexContent.includes(".is('sepdate', null)")
     && indexContent.includes(".eq('is_deleted', false)"),
-  'Splash customer/employee counts are hardcoded or the live stats queries are missing'
+  'Splash customer/employee/sales counts are hardcoded or the live stats queries are missing'
 );
 
 assertTest(

@@ -970,7 +970,7 @@
                         <div class="lbl">Customers</div>
                     </div>
                     <div class="hero-stat-pill">
-                        <div class="val">124</div>
+                        <div class="val" id="salesCount">—</div>
                         <div class="lbl">Orders</div>
                     </div>
                 </div>
@@ -1162,6 +1162,29 @@
                 } catch (customerError) {
                     console.error('Failed to load dashboard customer count:', customerError);
                     document.getElementById('customerCount').closest('.hero-stat-pill')
+                        .classList.add('role-hidden');
+                }
+
+                try {
+                    const salesResponse = await fetch('/api/sales?page=1&pageSize=1');
+                    if (salesResponse.status === 401) {
+                        window.location.href = '/';
+                        return;
+                    }
+                    if (salesResponse.status === 403) {
+                        document.getElementById('salesCount').closest('.hero-stat-pill')
+                            .classList.add('role-hidden');
+                    } else if (!salesResponse.ok) {
+                        const errorData = await salesResponse.json().catch(() => ({}));
+                        throw new Error(errorData.message || 'Failed to load sales count.');
+                    } else {
+                        const salesData = await salesResponse.json();
+                        document.getElementById('salesCount').textContent =
+                            String(salesData.pagination.total);
+                    }
+                } catch (salesError) {
+                    console.error('Failed to load dashboard sales count:', salesError);
+                    document.getElementById('salesCount').closest('.hero-stat-pill')
                         .classList.add('role-hidden');
                 }
 

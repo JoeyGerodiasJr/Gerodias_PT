@@ -1309,7 +1309,8 @@ app.get('/api/public/stats', async (req, res) => {
   try {
     const [
       { count: customerCount, error: customerError },
-      { count: employeeCount, error: employeeError }
+      { count: employeeCount, error: employeeError },
+      { count: salesCount, error: salesError }
     ] = await Promise.all([
       supabase
         .from('customer')
@@ -1319,16 +1320,22 @@ app.get('/api/public/stats', async (req, res) => {
         .from('employee')
         .select('empno', { count: 'exact', head: true })
         .eq('is_deleted', false)
-        .is('sepdate', null)
+        .is('sepdate', null),
+      supabase
+        .from('sales')
+        .select('transno', { count: 'exact', head: true })
+        .eq('is_deleted', false)
     ]);
 
     if (customerError) throw customerError;
     if (employeeError) throw employeeError;
+    if (salesError) throw salesError;
 
     res.set('Cache-Control', 'no-store');
     res.json({
       customerCount: customerCount ?? 0,
-      employeeCount: employeeCount ?? 0
+      employeeCount: employeeCount ?? 0,
+      salesCount: salesCount ?? 0
     });
   } catch (err) {
     console.error('Public stats error:', err);
