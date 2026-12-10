@@ -1417,6 +1417,7 @@ app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_detai
     const direction = String(req.query.direction || 'desc').toLowerCase() === 'asc' ? 'asc' : 'desc';
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const pageSize = Math.min(20, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 10));
+    const includeDeleted = req.query.includeDeleted === 'true';
 
     let roleName = req.authContext?.roleName;
     if (!roleName) {
@@ -1451,6 +1452,91 @@ app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_detai
         salesRights?.can_delete_sale
         || salesRights?.granular_permission?.can_delete_sale
       ));
+    }
+
+    if (includeDeleted) {
+      if (!canDelete) {
+        return res.status(403).json({ message: 'Access denied: You do not have sale delete rights.' });
+      }
+      if (!['transno', 'salesdate'].includes(sort)) {
+        return res.status(400).json({ message: 'Deleted sales can only be sorted by transaction number or sale date.' });
+      }
+
+      const archiveSortColumn = sort;
+      let deletedQuery = supabase
+        .from('sales')
+        .select('transno, salesdate, custno, empno, is_deleted, stamp', { count: 'exact' })
+        .eq('is_deleted', true);
+
+      if (search) {
+        const escaped = search.replace(/[%_]/g, '\\$&');
+        const [{ data: matchingCustomers, error: matchingCustomersError }, { data: matchingEmployees, error: matchingEmployeesError }] = await Promise.all([
+          supabase.from('customer').select('custno').ilike('custname', `%${escaped}%`),
+          supabase.from('employee').select('empno').or(`firstname.ilike.%${escaped}%,lastname.ilike.%${escaped}%`)
+        ]);
+        if (matchingCustomersError) throw matchingCustomersError;
+        if (matchingEmployeesError) throw matchingEmployeesError;
+
+        const matchingCustNos = (matchingCustomers || [])
+          .map(customer => String(customer.custno || '').trim())
+          .filter(custno => /^[A-Za-z0-9]+$/.test(custno));
+        const matchingEmpNos = (matchingEmployees || [])
+          .map(employee => String(employee.empno || '').trim())
+          .filter(empno => /^[A-Za-z0-9]+$/.test(empno));
+        const searchConditions = [
+          `transno.ilike.%${escaped}%`,
+          `custno.ilike.%${escaped}%`,
+          `empno.ilike.%${escaped}%`
+        ];
+        if (matchingCustNos.length > 0) searchConditions.push(`custno.in.(${matchingCustNos.join(',')})`);
+        if (matchingEmpNos.length > 0) searchConditions.push(`empno.in.(${matchingEmpNos.join(',')})`);
+        deletedQuery = deletedQuery.or(searchConditions.join(','));
+      }
+
+      const from = (page - 1) * pageSize;
+      const to = from + pageSize - 1;
+      const { data: deletedRows, count: deletedCount, error: deletedError } = await deletedQuery
+        .order(archiveSortColumn, { ascending: direction === 'asc', nullsFirst: false })
+        .range(from, to);
+      if (deletedError) throw deletedError;
+
+      const rows = deletedRows || [];
+      const custNos = [...new Set(rows.map(row => row.custno).filter(Boolean))];
+      const empNos = [...new Set(rows.map(row => row.empno).filter(Boolean))];
+      const [customersResult, employeesResult] = await Promise.all([
+        custNos.length > 0
+          ? supabase.from('customer').select('custno, custname').in('custno', custNos)
+          : Promise.resolve({ data: [], error: null }),
+        empNos.length > 0
+          ? supabase.from('employee').select('empno, firstname, lastname').in('empno', empNos)
+          : Promise.resolve({ data: [], error: null })
+      ]);
+      if (customersResult.error) throw customersResult.error;
+      if (employeesResult.error) throw employeesResult.error;
+
+      const customerMap = new Map((customersResult.data || []).map(customer => [customer.custno, customer.custname]));
+      const employeeMap = new Map((employeesResult.data || []).map(employee => [
+        employee.empno,
+        `${employee.firstname || ''} ${employee.lastname || ''}`.trim() || employee.empno
+      ]));
+      const deletedSales = rows.map(row => ({
+        ...row,
+        custname: customerMap.get(row.custno) || row.custno,
+        salesperson_name: employeeMap.get(row.empno) || row.empno || '—',
+        line_count: null,
+        total_amount: null
+      }));
+      const total = deletedCount || 0;
+      return res.json({
+        sales: deletedSales,
+        pagination: {
+          page,
+          pageSize,
+          total,
+          totalPages: Math.max(1, Math.ceil(total / pageSize))
+        },
+        permissions: { canCreate, canEdit, canDelete }
+      });
     }
 
     const allowedSortColumns = new Set(['transno', 'salesdate', 'custname', 'total_amount']);
@@ -1492,6 +1578,17 @@ app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_detai
     if (error) throw error;
 
     const rows = data || [];
+    const salesMetadata = rows.length > 0
+      ? await supabase
+        .from('sales')
+        .select('transno, is_deleted, stamp')
+        .in('transno', rows.map(row => row.transno))
+      : { data: [], error: null };
+    if (salesMetadata.error) throw salesMetadata.error;
+    if ((salesMetadata.data || []).length !== rows.length) {
+      throw new Error('Failed to load audit status for each active sales transaction.');
+    }
+    const metadataByTransno = new Map((salesMetadata.data || []).map(row => [row.transno, row]));
     const empNos = [...new Set(rows.map((r) => r.empno).filter(Boolean))];
     const employeeMap = new Map();
     if (empNos.length > 0) {
@@ -1512,6 +1609,8 @@ app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_detai
 
     const sales = rows.map((row) => ({
       ...row,
+      is_deleted: metadataByTransno.get(row.transno).is_deleted,
+      stamp: metadataByTransno.get(row.transno).stamp,
       salesperson_name: employeeMap.get(row.empno) || row.empno || '—'
     }));
 
@@ -1893,12 +1992,12 @@ app.delete(
         .eq('transno', transno)
         .eq('prodcode', prodcode)
         .eq('is_deleted', false)
-        .select('transno, prodcode')
+        .select('transno, prodcode, is_deleted, stamp')
         .maybeSingle();
       if (error) throw error;
       if (!deleted) return res.status(404).json({ message: 'Sale detail was not found.' });
 
-      return res.json({ message: 'Sale detail removed.' });
+      return res.json({ detail: deleted, message: 'Sale detail removed.' });
     } catch (err) {
       return salesDetailMutationError(res, err, 'Delete sale detail error:');
     }
@@ -2106,7 +2205,113 @@ app.post(
   }
 );
 
-app.delete('/api/sales/:id', requireAuth, checkPermission('Sales', 'can_delete_sale'), async (req, res) => {});
+app.delete(
+  '/api/sales/:transno',
+  requireAuth,
+  checkPermission('Sales', 'can_delete_sale'),
+  async (req, res) => {
+    try {
+      const transno = String(req.params.transno || '').trim().toUpperCase();
+      if (!/^[A-Z0-9]{1,8}$/.test(transno)) {
+        return res.status(400).json({ message: 'Transaction number is invalid.' });
+      }
+
+      const { data: existing, error: existingError } = await supabase
+        .from('sales')
+        .select('transno, is_deleted')
+        .eq('transno', transno)
+        .maybeSingle();
+      if (existingError) throw existingError;
+      if (!existing) return res.status(404).json({ message: 'Sale transaction was not found.' });
+      if (existing.is_deleted) {
+        return res.status(409).json({ message: 'Sale transaction is already deleted.' });
+      }
+
+      const [{ count: detailCount, error: detailError }, { count: paymentCount, error: paymentError }] = await Promise.all([
+        supabase
+          .from('salesdetail')
+          .select('prodcode', { count: 'exact', head: true })
+          .eq('transno', transno)
+          .eq('is_deleted', false),
+        supabase
+          .from('payment')
+          .select('orno', { count: 'exact', head: true })
+          .eq('transno', transno)
+          .eq('is_deleted', false)
+      ]);
+      if (detailError) throw detailError;
+      if (paymentError) throw paymentError;
+      if ((detailCount || 0) > 0 || (paymentCount || 0) > 0) {
+        const blockers = [];
+        if ((detailCount || 0) > 0) blockers.push(`${detailCount} active sale detail${detailCount === 1 ? '' : 's'}`);
+        if ((paymentCount || 0) > 0) blockers.push(`${paymentCount} active payment${paymentCount === 1 ? '' : 's'}`);
+        return res.status(409).json({
+          message: `Cannot delete this sale because ${blockers.join(' and ')} exist. Resolve them before deleting the transaction.`
+        });
+      }
+
+      const { data, error } = await supabase
+        .from('sales')
+        .update({ is_deleted: true })
+        .eq('transno', transno)
+        .eq('is_deleted', false)
+        .select('transno, is_deleted, stamp')
+        .maybeSingle();
+      if (error) {
+        if (error.code === '23503' || error.code === 'P0001') {
+          return res.status(409).json({ message: error.message || 'This sale cannot be deleted while active related records exist.' });
+        }
+        throw error;
+      }
+      if (!data) return res.status(404).json({ message: 'Sale transaction was not found.' });
+
+      return res.json({ sale: data, message: 'Sale transaction deleted successfully.' });
+    } catch (err) {
+      console.error('Sales soft delete error:', err);
+      return res.status(500).json({ message: 'Failed to delete sale transaction.' });
+    }
+  }
+);
+
+app.patch(
+  '/api/sales/:transno/restore',
+  requireAuth,
+  checkPermission('Sales', 'can_delete_sale'),
+  async (req, res) => {
+    try {
+      const transno = String(req.params.transno || '').trim().toUpperCase();
+      if (!/^[A-Z0-9]{1,8}$/.test(transno)) {
+        return res.status(400).json({ message: 'Transaction number is invalid.' });
+      }
+
+      const { data: existing, error: existingError } = await supabase
+        .from('sales')
+        .select('transno, is_deleted')
+        .eq('transno', transno)
+        .maybeSingle();
+      if (existingError) throw existingError;
+      if (!existing) return res.status(404).json({ message: 'Sale transaction was not found.' });
+      if (!existing.is_deleted) {
+        return res.status(409).json({ message: 'Sale transaction is already active.' });
+      }
+
+      const { data, error } = await supabase
+        .from('sales')
+        .update({ is_deleted: false })
+        .eq('transno', transno)
+        .eq('is_deleted', true)
+        .select('transno, is_deleted, stamp')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ message: 'Sale transaction was not found.' });
+
+      return res.json({ sale: data, message: 'Sale transaction restored successfully.' });
+    } catch (err) {
+      console.error('Sales restore error:', err);
+      return res.status(500).json({ message: 'Failed to restore sale transaction.' });
+    }
+  }
+);
 
 function normalizeDepartmentCode(value) {
   const deptcode = typeof value === 'string' ? value.trim().toUpperCase() : '';

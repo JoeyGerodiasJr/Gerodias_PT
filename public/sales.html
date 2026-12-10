@@ -284,6 +284,10 @@
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; min-width: 820px; }
     th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    th.sales-actions-column, td.sales-actions-column { width: 160px; min-width: 160px; }
+    td.sales-actions-column { padding-right: 10px; padding-left: 10px; }
+    .sales-row-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+    .sales-row-actions .btn { padding: 8px 10px; white-space: nowrap; }
     th {
       color: var(--muted);
       font-size: 12px;
@@ -339,6 +343,15 @@
       white-space: nowrap;
     }
     .page-size-control select { width: auto; min-width: 72px; height: 38px; }
+    .archive-toggle { grid-column: 1 / -1; justify-self: start; width: max-content; }
+    .archive-toggle input[type="checkbox"] {
+      flex: 0 0 18px;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      padding: 0;
+      accent-color: var(--blue);
+    }
     .page-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .page-controls button { min-width: 38px; height: 38px; padding: 8px 10px; }
     .page-controls button.active {
@@ -732,6 +745,10 @@
             <option value="desc">Newest / Highest First</option>
             <option value="asc">Oldest / Lowest First</option>
           </select>
+          <label class="page-size-control archive-toggle" id="showDeletedSalesLabel" hidden>
+            <input type="checkbox" id="showDeletedSales">
+            Show deleted
+          </label>
         </div>
 
         <div class="table-wrap">
@@ -744,11 +761,13 @@
                 <th>Salesperson</th>
                 <th class="numeric">Items</th>
                 <th class="numeric">Total Amount</th>
-                <th>Details</th>
+                <th>Status</th>
+                <th>Last Action</th>
+                <th class="sales-actions-column">Actions</th>
               </tr>
             </thead>
             <tbody id="salesTableBody">
-              <tr><td colspan="7" class="empty-state">Loading sales transactions...</td></tr>
+              <tr><td colspan="9" class="empty-state">Loading sales transactions...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1090,6 +1109,7 @@
       page: 1,
       pageSize: 10,
       totalPages: 1,
+      showDeleted: false,
       permissions: { canCreate: false, canEdit: false, canDelete: false }
     };
     const balanceState = {
@@ -1111,6 +1131,8 @@
     const searchInput = document.getElementById('searchInput');
     const sortSelect = document.getElementById('sortSelect');
     const directionSelect = document.getElementById('directionSelect');
+    const showDeletedSales = document.getElementById('showDeletedSales');
+    const showDeletedSalesLabel = document.getElementById('showDeletedSalesLabel');
     const salesTableBody = document.getElementById('salesTableBody');
     const paginationSummary = document.getElementById('paginationSummary');
     const pageControls = document.getElementById('pageControls');
@@ -1279,10 +1301,11 @@
         sort: state.sort,
         direction: state.direction,
         page: String(state.page),
-        pageSize: String(state.pageSize)
+        pageSize: String(state.pageSize),
+        includeDeleted: String(state.showDeleted)
       });
 
-      salesTableBody.innerHTML = '<tr><td colspan="7" class="empty-state">Loading sales transactions...</td></tr>';
+      salesTableBody.innerHTML = '<tr><td colspan="9" class="empty-state">Loading sales transactions...</td></tr>';
 
       try {
         const res = await fetch(`/api/sales?${params.toString()}`);
@@ -1298,10 +1321,11 @@
         const data = await res.json();
         state.permissions = data.permissions || { canCreate: false, canEdit: false, canDelete: false };
         newSaleBtn.style.display = state.permissions.canCreate ? 'inline-flex' : 'none';
+        showDeletedSalesLabel.hidden = !state.permissions.canDelete;
 
         const rows = Array.isArray(data.sales) ? data.sales : [];
         if (rows.length === 0) {
-          salesTableBody.innerHTML = '<tr><td colspan="7" class="empty-state">No sales transactions found.</td></tr>';
+          salesTableBody.innerHTML = `<tr><td colspan="9" class="empty-state">${state.showDeleted ? 'No deleted sales transactions found.' : 'No sales transactions found.'}</td></tr>`;
         } else {
           salesTableBody.innerHTML = rows.map((sale) => `
             <tr>
@@ -1309,9 +1333,17 @@
               <td>${escapeHtml(sale.salesdate || '—')}</td>
               <td>${escapeHtml(sale.custname || sale.custno || '—')}</td>
               <td>${escapeHtml(sale.salesperson_name || sale.empno || '—')}</td>
-              <td class="numeric">${Number(sale.line_count || 0)}</td>
-              <td class="numeric">${formatCurrency(sale.total_amount)}</td>
-              <td><button type="button" class="btn" data-sale-details="${escapeHtml(sale.transno)}">Details</button></td>
+              <td class="numeric">${sale.is_deleted ? '—' : Number(sale.line_count || 0)}</td>
+              <td class="numeric">${sale.is_deleted ? '—' : formatCurrency(sale.total_amount)}</td>
+              <td><span class="balance-status${sale.is_deleted ? ' partial' : ''}">${sale.is_deleted ? 'Deleted' : 'Active'}</span></td>
+              <td>${escapeHtml(sale.stamp || '—')}</td>
+              <td class="sales-actions-column">
+                <div class="sales-row-actions">
+                ${sale.is_deleted
+                  ? (state.permissions.canDelete ? `<button type="button" class="btn" data-sale-restore="${escapeHtml(sale.transno)}">Restore</button>` : '')
+                  : `<button type="button" class="btn" data-sale-details="${escapeHtml(sale.transno)}">Details</button>${state.permissions.canDelete ? ` <button type="button" class="btn" data-sale-delete="${escapeHtml(sale.transno)}">Delete</button>` : ''}`}
+                </div>
+              </td>
             </tr>
           `).join('');
         }
@@ -1322,7 +1354,7 @@
         paginationSummary.textContent = `Showing ${rows.length} of ${pg.total || 0} transactions`;
         renderPageNumbers(state.totalPages);
       } catch (err) {
-        salesTableBody.innerHTML = `<tr><td colspan="7" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+        salesTableBody.innerHTML = `<tr><td colspan="9" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
         pageControls.innerHTML = '';
         showToast(err.message, 'error');
       }
@@ -1782,9 +1814,56 @@
       renderNewSaleItems();
       showToast('Item removed from the sale.', 'error');
     });
-    salesTableBody.addEventListener('click', (ev) => {
+    salesTableBody.addEventListener('click', async (ev) => {
       const button = ev.target.closest('[data-sale-details]');
-      if (button) openSaleDetails(button.dataset.saleDetails);
+      if (button) {
+        openSaleDetails(button.dataset.saleDetails);
+        return;
+      }
+
+      const deleteButton = ev.target.closest('[data-sale-delete]');
+      const restoreButton = ev.target.closest('[data-sale-restore]');
+      const actionButton = deleteButton || restoreButton;
+      if (!actionButton) return;
+
+      const transno = deleteButton?.dataset.saleDelete || restoreButton?.dataset.saleRestore;
+      const restoring = Boolean(restoreButton);
+      const prompt = restoring
+        ? `Restore sale ${transno}?`
+        : `Soft-delete sale ${transno}? Active sale details or payments will prevent deletion.`;
+      if (!window.confirm(prompt)) return;
+
+      actionButton.disabled = true;
+      try {
+        const res = await fetch(
+          restoring
+            ? `/api/sales/${encodeURIComponent(transno)}/restore`
+            : `/api/sales/${encodeURIComponent(transno)}`,
+          { method: restoring ? 'PATCH' : 'DELETE' }
+        );
+        if (res.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || `Failed to ${restoring ? 'restore' : 'delete'} sale.`);
+        showToast(data.message || `Sale ${restoring ? 'restored' : 'deleted'} successfully.`, restoring ? 'success' : 'error');
+        await loadSales();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+    showDeletedSales.addEventListener('change', () => {
+      state.showDeleted = showDeletedSales.checked;
+      Array.from(sortSelect.options).forEach(option => {
+        option.disabled = state.showDeleted && ['custname', 'total_amount'].includes(option.value);
+      });
+      if (state.showDeleted && ['custname', 'total_amount'].includes(state.sort)) {
+        state.sort = 'salesdate';
+        sortSelect.value = state.sort;
+      }
+      state.page = 1;
+      loadSales();
     });
     balanceTransactionsBody.addEventListener('click', (ev) => {
       const button = ev.target.closest('[data-sale-details]');
