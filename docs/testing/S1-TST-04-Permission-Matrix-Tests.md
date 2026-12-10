@@ -29,7 +29,7 @@ To verify that the system correctly enforces role-based access control for Super
 
 ## 4. Test Cases & 36-Right Catalogue Mapping
 
-Customer viewing is available to every authenticated user by default; the Customer Management checkbox controls only its selected action rights. Other module-level checkboxes grant view access for their module. Standalone view checkboxes are not shown; action-specific Add/Edit/Delete permissions remain independently selectable.
+Customer viewing is available to every authenticated user by default; the Customer Management checkbox controls only its selected action rights. Other module-level checkboxes grant view access for their module, except Reports: report access requires the matching per-report right. Standalone view checkboxes are not shown; action-specific Add/Edit/Delete permissions remain independently selectable.
 
 The 36 per-action rights spanning the 5 Hope, Inc. ERP modules were tested:
 - **Customer Management (3 rights):** Add Customer, Edit Customer, Delete Customer
@@ -43,6 +43,8 @@ The 36 per-action rights spanning the 5 Hope, Inc. ERP modules were tested:
 - Unauthorized modules must not appear in the dashboard/navbar.
 - Unauthorized action buttons must not be clickable or visible.
 - Direct API requests must reject unauthorized actions with HTTP 403.
+- Reports access must be checked against its specific report right; enabling the Reports module alone must not grant report access.
+- Employee salary fields in reports are visible only to Admins and Superadmins.
 - Authorized actions must work according to assigned permissions in `user_permission` / `user_rights`.
 - Permission restrictions must be consistently enforced on both frontend and backend.
 

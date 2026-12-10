@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hope, Inc. - Reports</title>
+  <link rel="icon" type="image/png" href="/hope-logo.png">
+  <style>
+    :root { --midnight:#02070a; --navy:#011626; --blue:#0297de; --orange:#fc734d; --text:#f5f8fb; --muted:rgba(255,255,255,.68); --border:rgba(2,151,222,.24); }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--text); background:radial-gradient(circle at 12% 10%,rgba(2,151,222,.16),transparent 38%),linear-gradient(135deg,var(--midnight),var(--navy)); }
+    a,button,input,select { font:inherit; }
+    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+    sidebar { width:78px; position:fixed; z-index:200; inset:0 auto 0 0; display:flex; flex-direction:column; justify-content:space-between; padding:22px 14px; overflow:hidden; white-space:nowrap; color:#fff; background:linear-gradient(180deg,var(--midnight) 0%,#010a10 100%); border-right:1px solid var(--border); box-shadow:6px 0 30px rgba(0,0,0,.45); transition:width .35s cubic-bezier(.4,0,.2,1); }
+    sidebar:hover,sidebar:focus-within { width:275px; }
+    .sidebar-top { display:flex; min-height:0; flex-direction:column; gap:22px; }
+    .sidebar-brand { display:flex; align-items:center; gap:14px; padding:4px; }
+    .brand-logo-box { min-width:42px; height:42px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--blue); color:var(--midnight); font-size:20px; font-weight:800; box-shadow:0 0 16px rgba(2,151,222,.5); }
+    .brand-text-wrap { opacity:0; transform:translateX(-10px); transition:.2s ease; }
+    sidebar:hover .brand-text-wrap,sidebar:focus-within .brand-text-wrap { opacity:1; transform:none; }
+    .brand-title { font-size:16px; font-weight:700; letter-spacing:-.3px; }
+    .brand-subtitle { color:var(--blue); font-size:11px; }
+    .sidebar-search { display:flex; align-items:center; gap:12px; height:42px; padding:10px 14px; overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:10px; background:rgba(255,255,255,.06); transition:border-color .2s ease,background .2s ease; }
+    .sidebar-search:focus-within { border-color:var(--blue); background:rgba(2,151,222,.1); }
+    .search-icon { min-width:20px; text-align:center; font-size:15px; opacity:.8; }
+    .sidebar-search input { width:170px; height:auto; padding:0; border:0; outline:0; opacity:0; background:transparent; color:#fff; font-size:13.5px; transition:opacity .25s ease; }
+    .sidebar-search input::placeholder { color:rgba(255,255,255,.45); }
+    sidebar:hover .sidebar-search input,sidebar:focus-within .sidebar-search input { opacity:1; }
+    .nav-menu { display:flex; min-height:0; overflow:hidden auto; flex-direction:column; gap:6px; scrollbar-width:none; }
+    .nav-section-title { padding:12px 10px 4px; color:rgba(255,255,255,.4); font-size:11px; letter-spacing:1px; text-transform:uppercase; opacity:0; }
+    sidebar:hover .nav-section-title,sidebar:focus-within .nav-section-title { opacity:1; }
+    .nav-section-title.role-hidden,.nav-item.role-hidden { display:none!important; }
+    .nav-item { display:flex; align-items:center; gap:14px; padding:11px 10px; border-radius:10px; border-left:3px solid transparent; color:rgba(255,255,255,.75); font-size:14px; font-weight:500; text-decoration:none; }
+    .nav-item:hover,.nav-item.active { background:rgba(2,151,222,.16); color:#fff; }
+    .nav-item.active { border-left-color:var(--orange); }
+    .nav-item .icon { display:grid; min-width:24px; height:24px; place-items:center; border-radius:7px; background:rgba(255,255,255,.06); }
+    .nav-label { opacity:0; transition:opacity .25s ease; }
+    sidebar:hover .nav-label,sidebar:focus-within .nav-label { opacity:1; }
+    .nav-group { display:flex; flex-direction:column; gap:4px; }
+    .nav-group-toggle { list-style:none; width:100%; justify-content:space-between; cursor:pointer; }
+    .nav-group-toggle::-webkit-details-marker { display:none; }
+    .nav-group-toggle-main { display:flex; align-items:center; gap:12px; }
+    .nav-group-chevron { font-size:11px; color:var(--muted); opacity:0; transition:transform .2s ease,opacity .2s ease; }
+    sidebar:hover .nav-group-chevron,sidebar:focus-within .nav-group-chevron { opacity:1; }
+    .nav-group[open]>.nav-group-toggle .nav-group-chevron { transform:rotate(90deg); }
+    .nav-submenu { display:flex; flex-direction:column; gap:4px; padding-left:0; transition:padding-left .2s ease; }
+    sidebar:hover .nav-submenu,sidebar:focus-within .nav-submenu { padding-left:16px; }
+    .sidebar-footer { display:flex; flex-direction:column; gap:12px; padding-top:16px; border-top:1px solid rgba(255,255,255,.1); }
+    .user-profile-card { display:flex; align-items:center; gap:12px; padding:6px; border:1px solid rgba(255,255,255,.08); border-radius:10px; background:rgba(255,255,255,.05); }
+    .user-avatar { min-width:36px; height:36px; display:grid; place-items:center; border-radius:8px; background:var(--blue); color:var(--midnight); font-size:13px; font-weight:bold; }
+    .user-info { min-width:0; overflow:hidden; opacity:0; transition:opacity .25s ease; }
+    sidebar:hover .user-info,sidebar:focus-within .user-info { opacity:1; }
+    .user-name { overflow:hidden; color:#fff; font-size:13px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+    .user-role { color:var(--blue); font-size:11px; }
+    .logout-btn { display:flex; align-items:center; gap:14px; width:100%; height:42px; padding:10px 13px; border:1px solid rgba(252,115,77,.28); border-radius:10px; background:rgba(252,115,77,.1); color:#ffad98; font-size:14px; font-weight:500; text-align:left; cursor:pointer; }
+    .logout-btn:hover { background:rgba(252,115,77,.18); }
+    .main-container { display:flex; justify-content:center; min-height:100vh; margin-left:78px; }
+    .shell { width:100%; max-width:1380px; padding:28px 22px 48px; }
+    .hero-banner { position:relative; display:flex; min-height:160px; align-items:center; justify-content:space-between; gap:24px; overflow:hidden; margin-bottom:24px; padding:30px 36px; border:1px solid rgba(2,151,222,.35); border-radius:20px; background:linear-gradient(135deg,#011a2c 0%,#05436e 55%,#0278b3 100%); box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 30px rgba(2,151,222,.12); color:#fff; }
+    .hero-banner::after { position:absolute; right:-80px; bottom:-170px; width:340px; height:340px; border-radius:50%; background:radial-gradient(circle,rgba(252,115,77,.28),transparent 70%); content:''; pointer-events:none; }
+    .hero-banner>* { position:relative; z-index:1; }
+    .hero-banner h1 { margin:0 0 7px; font-size:clamp(24px,3vw,32px); font-weight:800; letter-spacing:-.5px; }
+    .hero-banner p { margin:0; color:rgba(255,255,255,.82); font-size:14px; }
+    .card { overflow:hidden; border:1px solid var(--border); border-radius:16px; background:rgba(4,15,24,.84); box-shadow:0 18px 50px rgba(0,0,0,.28); }
+    .report-tabs { display:flex; gap:8px; overflow-x:auto; padding:16px 18px 0; border-bottom:1px solid var(--border); }
+    .report-tab { flex-shrink:0; padding:11px 14px; border:1px solid transparent; border-bottom:0; border-radius:10px 10px 0 0; background:transparent; color:var(--muted); cursor:pointer; }
+    .report-tab:hover,.report-tab.active { border-color:var(--border); background:rgba(2,151,222,.12); color:#fff; }
+    .report-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px; border-bottom:1px solid var(--border); }
+    .report-title { margin:0 0 5px; font-size:20px; }
+    .report-description { margin:0; color:var(--muted); font-size:13px; }
+    .report-actions { display:flex; align-items:flex-end; gap:10px; }
+    .report-filter { min-width:220px; }
+    label { display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:12px; font-weight:700; }
+    select { width:100%; height:42px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:#061823; color:var(--text); }
+    .btn { padding:10px 14px; border:1px solid var(--border); border-radius:9px; background:rgba(2,151,222,.12); color:var(--text); cursor:pointer; white-space:nowrap; }
+    .btn:hover { background:rgba(2,151,222,.22); }
+    .btn-primary { border-color:rgba(46,204,113,.35); background:rgba(46,204,113,.16); }
+    .btn:disabled { cursor:wait; opacity:.6; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; min-width:760px; }
+    th,td { padding:12px; border-bottom:1px solid rgba(255,255,255,.07); text-align:left; white-space:nowrap; }
+    th { background:rgba(255,255,255,.025); color:var(--muted); font-size:12px; letter-spacing:.5px; text-transform:uppercase; }
+    tbody tr:hover { background:rgba(2,151,222,.055); }
+    th:first-child,td:first-child { padding-left:22px; }
+    .table-empty { padding:48px 18px; color:var(--muted); text-align:center; }
+    .error { margin:18px; padding:14px; border:1px solid rgba(252,115,77,.45); border-radius:9px; background:rgba(252,115,77,.1); color:#ffad98; }
+    .app-toast { position:fixed; top:24px; left:50%; z-index:3000; display:flex; max-width:calc(100vw - 30px); align-items:center; gap:10px; padding:12px 20px; border:1px solid rgba(46,204,113,.4); border-radius:12px; background:rgba(4,15,24,.95); box-shadow:0 12px 30px rgba(0,0,0,.5); color:#5effa2; font-size:14px; font-weight:600; opacity:0; transform:translate(-50%,-30px); transition:transform .35s ease,opacity .35s ease; }
+    .app-toast.show { opacity:1; transform:translate(-50%,0); }
+    .app-toast::before { content:'✓'; font-size:17px; line-height:1; }
+    .app-toast-error { border-color:rgba(220,53,69,.65); color:#ff6b6b; }
+    .app-toast-error::before { content:'×'; }
+    .hidden { display:none!important; }
+    @media(max-width:760px) { sidebar { width:60px; padding-right:9px; padding-left:9px; } .main-container { margin-left:60px; } .shell { padding:20px 12px 36px; } .hero-banner { min-height:0; padding:26px 24px; } .report-toolbar { align-items:flex-start; flex-direction:column; } .report-actions { width:100%; flex-wrap:wrap; } .report-filter { width:100%; min-width:0; } }
+    @media print {
+      @page { margin:16mm; }
+      body { background:#fff!important; color:#111!important; }
+      sidebar,.hero-banner,.report-tabs,.report-actions,.app-toast { display:none!important; }
+      .main-container { display:block; margin:0; }
+      .shell { max-width:none; padding:0; }
+      .card { overflow:visible; border:0; background:#fff; box-shadow:none; }
+      .report-toolbar { padding:0 0 14px; border-bottom:1px solid #bbb; }
+      .report-title,.report-description { color:#111; }
+      .table-wrap { overflow:visible; }
+      table { min-width:0; font-size:10pt; }
+      th,td { padding:7px 8px; border-bottom:1px solid #ccc; color:#111; white-space:normal; }
+      th { background:#eee; }
+      tbody tr:hover { background:transparent; }
+      .table-empty { color:#333; }
+    }
+  </style>
+</head>
+<body>
+  <sidebar>
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <img class="brand-logo-box" src="/hope-logo.png" width="42" height="42" alt="" aria-hidden="true">
+        <div class="brand-text-wrap">
+          <div class="brand-title">Hope, Inc.</div>
+          <div class="brand-subtitle">Business Workspace</div>
+        </div>
+      </div>
+      <div class="sidebar-search">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="search" class="search-input" placeholder="Search database..." aria-label="Search navigation">
+      </div>
+      <nav class="nav-menu" aria-label="Main navigation">
+        <div class="nav-section-title">General</div>
+        <a href="/dashboard" class="nav-item">
+          <span class="icon">🏠</span>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <div class="nav-section-title">Modules</div>
+        <a href="/sales" class="nav-item">
+          <span class="icon">📊</span>
+          <span class="nav-label">Sales &amp; Orders</span>
+        </a>
+        <a href="/products" class="nav-item">
+          <span class="icon">📦</span>
+          <span class="nav-label">Products</span>
+        </a>
+        <a href="/customers" class="nav-item">
+          <span class="icon">👥</span>
+          <span class="nav-label">Customers</span>
+        </a>
+        <a href="/reports" class="nav-item active" aria-current="page">
+          <span class="icon">📄</span>
+          <span class="nav-label">Reports</span>
+        </a>
+        <div class="nav-section-title">Organization</div>
+        <details class="nav-group">
+          <summary class="nav-item nav-group-toggle">
+            <span class="nav-group-toggle-main">
+              <span class="icon">👨‍💼</span>
+              <span class="nav-label">Human Resources</span>
+            </span>
+            <span class="nav-group-chevron">▸</span>
+          </summary>
+          <div class="nav-submenu">
+            <a href="/employees" class="nav-item">
+              <span class="icon">👨‍💼</span>
+              <span class="nav-label">Employees</span>
+            </a>
+            <a href="/departments" class="nav-item">
+              <span class="icon">🏢</span>
+              <span class="nav-label">Departments</span>
+            </a>
+            <a href="/jobs" class="nav-item">
+              <span class="icon">💼</span>
+              <span class="nav-label">Jobs</span>
+            </a>
+          </div>
+        </details>
+        <a href="/users" class="nav-item role-admin-only role-hidden">
+          <span class="icon">🛡️</span>
+          <span class="nav-label">User Management</span>
+        </a>
+      </nav>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="user-avatar" id="userAvatar">U</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebarUserName">User</div>
+          <div class="user-role" id="sidebarUserRole">User</div>
+        </div>
+      </div>
+      <button id="logoutBtn" type="button" class="logout-btn">
+        <span class="icon" aria-hidden="true">🚪</span>
+        <span class="nav-label">Log out</span>
+      </button>
+    </div>
+  </sidebar>
+
+  <main class="main-container">
+    <div class="shell">
+      <header class="hero-banner">
+        <div>
+          <h1>Reports</h1>
+          <p>View and print product and employee reports assigned to your account.</p>
+        </div>
+      </header>
+
+      <section class="card" aria-label="Reports">
+        <div class="report-tabs" id="reportTabs" role="tablist" aria-label="Available reports"></div>
+        <div class="report-toolbar">
+          <div>
+            <h2 class="report-title" id="reportTitle">Loading reports...</h2>
+            <p class="report-description" id="reportDescription">Checking your report permissions.</p>
+          </div>
+          <div class="report-actions">
+            <label id="employeeFilter" class="report-filter hidden">
+              Employee
+              <select id="employeeSelect" aria-label="Filter job history by employee">
+                <option value="">All employees</option>
+              </select>
+            </label>
+            <button type="button" class="btn" id="refreshReportBtn">Refresh</button>
+            <button type="button" class="btn btn-primary" id="printReportBtn">Print / Save as PDF</button>
+          </div>
+        </div>
+        <div id="reportError" class="error hidden" role="alert"></div>
+        <div class="table-wrap">
+          <table>
+            <thead id="reportHead"></thead>
+            <tbody id="reportRows">
+              <tr><td class="table-empty">Loading reports...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script id="sidebarSectionVisibility">
+    (function () {
+      const navMenu = document.querySelector('.nav-menu');
+      if (!navMenu) return;
+
+      function isVisibleNavItem(item) {
+        return !item.hidden
+          && !item.closest('[hidden], .role-hidden, .search-hidden, .ss-hidden');
+      }
+
+      function updateSidebarSectionHeadings() {
+        navMenu.querySelectorAll('.nav-section-title').forEach(section => {
+          let sibling = section.nextElementSibling;
+          let hasVisibleItem = false;
+
+          while (sibling && !sibling.classList.contains('nav-section-title')) {
+            const navItems = sibling.matches('.nav-item')
+              ? [sibling]
+              : Array.from(sibling.querySelectorAll('.nav-item'));
+            if (navItems.some(isVisibleNavItem)) {
+              hasVisibleItem = true;
+              break;
+            }
+            sibling = sibling.nextElementSibling;
+          }
+
+          section.classList.toggle('role-hidden', !hasVisibleItem);
+        });
+      }
+
+      updateSidebarSectionHeadings();
+
+      const observer = new MutationObserver(updateSidebarSectionHeadings);
+      observer.observe(navMenu, {
+        attributes: true,
+        attributeFilter: ['class', 'hidden'],
+        subtree: true
+      });
+    })();
+  </script>
+  <script>
+    const reportDefinitions = {
+      productMasterList: {
+        permission: 'productMasterList',
+        title: 'Product Master List',
+        description: 'Active products with current pricing information.',
+        endpoint: '/api/reports/product-master-list'
+      },
+      activeEmployees: {
+        permission: 'activeEmployees',
+        title: 'Active Employees',
+        description: 'Current employees and their latest department and job assignments.',
+        endpoint: '/api/reports/active-employees'
+      },
+      allEmployees: {
+        permission: 'allEmployees',
+        title: 'All Employees',
+        description: 'All active and separated employees with their latest assignments.',
+        endpoint: '/api/reports/all-employees'
+      },
+      employeeJobHistory: {
+        permission: 'employeeJobHistory',
+        title: 'Employee Job History',
+        description: 'Employee department and job assignment history.',
+        endpoint: '/api/reports/employee-job-history'
+      }
+    };
+    const reportOrder = Object.keys(reportDefinitions);
+    const reportState = { permissions: {}, canViewSalary: false, activeReport: null, records: [] };
+    const reportTabs = document.getElementById('reportTabs');
+    const reportHead = document.getElementById('reportHead');
+    const reportRows = document.getElementById('reportRows');
+    const reportError = document.getElementById('reportError');
+    const employeeSelect = document.getElementById('employeeSelect');
+
+    function showToast(message, type = 'success') {
+      const isError = type === 'error' || type === 'delete' || type === 'remove';
+      const toast = document.createElement('div');
+      toast.className = `app-toast${isError ? ' app-toast-error' : ''}`;
+      toast.setAttribute('role', isError ? 'alert' : 'status');
+      toast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+      toast.textContent = String(message ?? '');
+      document.body.appendChild(toast);
+      window.requestAnimationFrame(() => toast.classList.add('show'));
+      window.setTimeout(() => {
+        toast.classList.remove('show');
+        window.setTimeout(() => toast.remove(), 350);
+      }, 3600);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[character]);
+    }
+
+    function formatDate(value) {
+      if (!value) return '—';
+      const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+      return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString();
+    }
+
+    function formatCurrency(value) {
+      if (value === null || value === undefined || value === '') return '—';
+      const amount = Number(value);
+      return Number.isFinite(amount)
+        ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount)
+        : '—';
+    }
+
+    function getColumns(reportKey) {
+      if (reportKey === 'productMasterList') {
+        return [
+          ['prodcode', 'Product Code'],
+          ['description', 'Description'],
+          ['unit', 'Unit'],
+          ['current_unit_price', 'Current Unit Price', formatCurrency],
+          ['price_effective_date', 'Price Effective Date', formatDate]
+        ];
+      }
+      if (reportKey === 'activeEmployees' || reportKey === 'allEmployees') {
+        const columns = [
+          ['empno', 'Emp No.'],
+          ['full_name', 'Full Name'],
+          ['gender', 'Gender'],
+          ['birthdate', 'Birth Date', formatDate],
+          ['hiredate', 'Hire Date', formatDate]
+        ];
+        if (reportKey === 'allEmployees') columns.push(['sepdate', 'Separation Date', formatDate]);
+        columns.push(
+          ['current_deptname', 'Department'],
+          ['current_jobdesc', 'Job Title'],
+          ['employment_status', 'Employment Status']
+        );
+        if (reportState.canViewSalary) columns.push(['current_salary', 'Current Salary', formatCurrency]);
+        return columns;
+      }
+
+      const columns = [
+        ['empno', 'Emp No.'],
+        ['full_name', 'Employee Name'],
+        ['effdate', 'Effective Date', formatDate],
+        ['deptname', 'Department'],
+        ['jobdesc', 'Job Title']
+      ];
+      if (reportState.canViewSalary) columns.push(['salary', 'Salary', formatCurrency]);
+      return columns;
+    }
+
+    function renderRecords(records) {
+      const columns = getColumns(reportState.activeReport);
+      reportHead.innerHTML = `<tr>${columns.map(([, label]) => `<th scope="col">${escapeHtml(label)}</th>`).join('')}</tr>`;
+      const visibleRecords = reportState.activeReport === 'employeeJobHistory' && employeeSelect.value
+        ? records.filter(record => record.empno === employeeSelect.value)
+        : records;
+      if (!visibleRecords.length) {
+        reportRows.innerHTML = `<tr><td class="table-empty" colspan="${columns.length}">No records found.</td></tr>`;
+        return;
+      }
+      reportRows.innerHTML = visibleRecords.map(record => `<tr>${columns.map(([key, , formatter]) => {
+        const value = formatter ? formatter(record[key]) : (record[key] || '—');
+        return `<td>${escapeHtml(value)}</td>`;
+      }).join('')}</tr>`).join('');
+    }
+
+    function renderEmployeeOptions(records) {
+      const selectedEmpno = employeeSelect.value;
+      const employees = new Map();
+      records.forEach(record => {
+        if (record.empno) employees.set(record.empno, record.full_name || record.empno);
+      });
+      const options = [...employees.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+      employeeSelect.innerHTML = '<option value="">All employees</option>' + options
+        .map(([empno, name]) => `<option value="${escapeHtml(empno)}">${escapeHtml(name)} (${escapeHtml(empno)})</option>`)
+        .join('');
+      if (employees.has(selectedEmpno)) employeeSelect.value = selectedEmpno;
+    }
+
+    function renderReportTabs() {
+      const authorizedReports = reportOrder.filter(key =>
+        reportState.permissions[reportDefinitions[key].permission] === true
+      );
+      reportTabs.innerHTML = authorizedReports.map((key, index) => {
+        const report = reportDefinitions[key];
+        return `<button type="button" class="report-tab${index === 0 ? ' active' : ''}" role="tab" aria-selected="${index === 0}" data-report="${key}">${escapeHtml(report.title)}</button>`;
+      }).join('');
+      reportTabs.querySelectorAll('[data-report]').forEach(button => {
+        button.addEventListener('click', () => selectReport(button.dataset.report));
+      });
+      if (!authorizedReports.length) {
+        document.getElementById('reportTitle').textContent = 'No reports available';
+        document.getElementById('reportDescription').textContent = 'Ask an administrator to grant access to one or more reports.';
+        reportHead.innerHTML = '';
+        reportRows.innerHTML = '<tr><td class="table-empty">You do not have permission to view any reports.</td></tr>';
+        showToast('You do not have permission to view any reports.', 'error');
+        return;
+      }
+      selectReport(authorizedReports[0]);
+    }
+
+    function selectReport(reportKey) {
+      reportState.activeReport = reportKey;
+      const report = reportDefinitions[reportKey];
+      document.getElementById('reportTitle').textContent = report.title;
+      document.getElementById('reportDescription').textContent = report.description;
+      document.getElementById('employeeFilter').classList.toggle('hidden', reportKey !== 'employeeJobHistory');
+      reportTabs.querySelectorAll('[data-report]').forEach(button => {
+        const isActive = button.dataset.report === reportKey;
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-selected', String(isActive));
+      });
+      loadReport();
+    }
+
+    async function loadReport() {
+      const report = reportDefinitions[reportState.activeReport];
+      if (!report) return;
+      reportError.classList.add('hidden');
+      reportRows.innerHTML = '<tr><td class="table-empty">Loading report...</td></tr>';
+      try {
+        const response = await fetch(report.endpoint);
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || `Failed to load ${report.title}.`);
+        reportState.records = Array.isArray(data.records) ? data.records : [];
+        if (reportState.activeReport === 'employeeJobHistory') renderEmployeeOptions(reportState.records);
+        renderRecords(reportState.records);
+      } catch (error) {
+        reportRows.innerHTML = '';
+        reportError.textContent = error.message || `Failed to load ${report.title}.`;
+        reportError.classList.remove('hidden');
+        showToast(reportError.textContent, 'error');
+      }
+    }
+
+    async function loadReportPermissions() {
+      try {
+        const response = await fetch('/api/reports/permissions');
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || 'Failed to load report permissions.');
+        reportState.permissions = data.permissions || {};
+        reportState.canViewSalary = data.canViewSalary === true;
+        renderReportTabs();
+      } catch (error) {
+        reportRows.innerHTML = '';
+        reportError.textContent = error.message || 'Failed to load report permissions.';
+        reportError.classList.remove('hidden');
+        document.getElementById('reportTitle').textContent = 'Reports unavailable';
+        document.getElementById('reportDescription').textContent = 'Your report access could not be verified.';
+        showToast(reportError.textContent, 'error');
+      }
+    }
+
+    async function loadCurrentUserProfile() {
+      try {
+        const response = await fetch('/api/auth/me');
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok || !data.user) throw new Error(data.message || 'Failed to load the current user profile.');
+
+        const user = data.user;
+        const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email || 'User';
+        const roleName = user.roleName || 'User';
+        const roleLabel = roleName.charAt(0).toUpperCase() + roleName.slice(1);
+        const normalizedRoleName = roleName.trim().toLowerCase();
+        const isAdmin = normalizedRoleName.includes('super')
+          || normalizedRoleName.includes('system admin')
+          || normalizedRoleName.includes('sysadmin')
+          || normalizedRoleName.includes('manager')
+          || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
+        document.querySelectorAll('.role-admin-only').forEach(item => item.classList.toggle('role-hidden', !isAdmin));
+        const initials = fullName.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
+        document.getElementById('userAvatar').textContent = initials || 'U';
+        document.getElementById('sidebarUserName').textContent = fullName;
+        document.getElementById('sidebarUserRole').textContent = roleLabel;
+      } catch (error) {
+        showToast(error.message || 'Failed to load the current user profile.', 'error');
+      }
+    }
+
+    document.getElementById('employeeSelect').addEventListener('change', () => renderRecords(reportState.records));
+    document.getElementById('refreshReportBtn').addEventListener('click', loadReport);
+    document.getElementById('printReportBtn').addEventListener('click', () => {
+      if (!reportState.activeReport) return;
+      showToast('Choose Print or Save as PDF in the print dialog.');
+      window.setTimeout(() => window.print(), 100);
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      const button = document.getElementById('logoutBtn');
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/auth/logout', { method: 'POST' });
+        if (!response.ok) throw new Error('Could not log out.');
+        window.location.href = '/?logout=1';
+      } catch (error) {
+        showToast(error.message || 'Could not log out.', 'error');
+        button.disabled = false;
+      }
+    });
+
+    const sidebarSearch = document.querySelector('.sidebar-search .search-input');
+    const navMenu = document.querySelector('.nav-menu');
+    const navKeywords = {
+      dashboard: 'home overview',
+      products: 'inventory pricing catalog items',
+      customers: 'clients accounts',
+      employees: 'staff workforce directory',
+      departments: 'department teams organization',
+      jobs: 'job titles roles positions',
+      reports: 'product master employee history print pdf',
+      users: 'rights roles permissions admin'
+    };
+    sidebarSearch.addEventListener('input', () => {
+      const query = sidebarSearch.value.trim().toLowerCase();
+      navMenu.querySelectorAll('.nav-item').forEach(item => {
+        const href = (item.getAttribute('href') || '').split('/').pop().toLowerCase();
+        const label = item.querySelector('.nav-label').textContent.toLowerCase();
+        item.classList.toggle('search-hidden', Boolean(query) && !`${label} ${navKeywords[href] || ''}`.includes(query));
+      });
+    });
+
+    loadCurrentUserProfile();
+    loadReportPermissions();
+  </script>
+</body>
+</html>

@@ -1258,6 +1258,10 @@ button:active:not(:disabled) {
         <span class="icon" aria-hidden="true">👥</span>
         <span class="nav-label">Customers</span>
       </a>
+      <a href="/reports" class="nav-item">
+        <span class="icon" aria-hidden="true">📄</span>
+        <span class="nav-label">Reports</span>
+      </a>
       <div class="nav-section-title">Organization</div>
       <details class="nav-group">
         <summary class="nav-item nav-group-toggle">
@@ -1548,7 +1552,12 @@ const RIGHTS_SCHEMA = [
   {
     moduleKey: 'Reports',
     label: 'Reports',
-    permissions: []
+    permissions: [
+      { key: 'can_view_product_master_list', label: 'Product Master List' },
+      { key: 'can_view_active_employees', label: 'Active Employees' },
+      { key: 'can_view_all_employees', label: 'All Employees' },
+      { key: 'can_view_employee_job_history', label: 'Employee Job History' }
+    ]
   }
 ];
 
