@@ -777,6 +777,20 @@ assertTest(
   'Employee profile details or chronological job timeline UI is missing'
 );
 
+assertTest(
+  'SMK-054',
+  'Job History Salary Visibility and Initial Assignment RBAC',
+  indexContent.includes('function canViewJobHistorySalary(req)')
+    && indexContent.includes("...(canViewJobHistorySalary(req) ? ['salary'] : [])")
+    && indexContent.includes('...(canViewJobHistorySalary(req) ? { salary: row.salary } : {})')
+    && indexContent.includes("requireHrAction('can_add_job_history'), async (req, res) =>")
+    && employeesContent.includes('canViewJobHistorySalary: false')
+    && employeesContent.includes('classList.toggle(\'hidden\', !state.canViewJobHistorySalary)')
+    && employeesContent.includes('state.canViewJobHistorySalary ?')
+    && employeesContent.includes('entry?.salary == null ? \'\' : String(entry.salary)'),
+  'Salary visibility is not restricted to administrators/managers or initial job history creation is not permission-gated'
+);
+
 const salesHtmlPath = path.join(ROOT_DIR, 'public', 'sales.html');
 const salesContent = fs.existsSync(salesHtmlPath)
   ? fs.readFileSync(salesHtmlPath, 'utf8')

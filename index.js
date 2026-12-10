@@ -429,6 +429,11 @@ function hasModuleActionPermission(req, moduleName, permissionKey) {
   );
 }
 
+function canViewJobHistorySalary(req) {
+  const roleName = req.authContext?.roleName;
+  return isSuperadminRole(roleName) || isManagerRole(roleName);
+}
+
 function hasProductActionPermission(req, permissionKey) {
   return hasModuleActionPermission(req, 'Product', permissionKey);
 }
@@ -2551,9 +2556,11 @@ app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_v
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const pageSize = Math.min(20, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 10));
 
-    const canCreate = hasModuleActionPermission(req, 'Human Resources', 'can_add_employee');
+    const canCreate = hasModuleActionPermission(req, 'Human Resources', 'can_add_employee')
+      && hasModuleActionPermission(req, 'Human Resources', 'can_add_job_history');
     const canEdit = hasModuleActionPermission(req, 'Human Resources', 'can_edit_employee');
     const canDelete = hasModuleActionPermission(req, 'Human Resources', 'can_delete_employee');
+    const canViewSalary = canViewJobHistorySalary(req);
     const canViewJobHistory = [
       'can_view_job_history',
       'can_add_job_history',
@@ -2614,6 +2621,7 @@ app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_v
         canCreate,
         canEdit,
         canDelete,
+        canViewJobHistorySalary: canViewSalary,
         canShowActions
       });
     }
@@ -2681,6 +2689,7 @@ app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_v
       canAddJobHistory,
       canEditJobHistory,
       canDeleteJobHistory,
+      canViewJobHistorySalary: canViewSalary,
       canShowActions
     });
   } catch (err) {
@@ -2789,7 +2798,7 @@ async function generateEmployeeNo() {
   return null;
 }
 
-app.post('/api/employees', requireAuth, checkPermission('Human Resources', 'can_add_employee'), async (req, res) => {
+app.post('/api/employees', requireAuth, checkPermission('Human Resources', 'can_add_employee'), requireHrAction('can_add_job_history'), async (req, res) => {
   try {
     const validated = validateEmployeeCreatePayload(req.body);
     if (validated.error) return res.status(400).json({ message: validated.error });
@@ -3090,9 +3099,20 @@ app.get(
       if (empError) throw empError;
       if (!employee) return res.status(404).json({ message: 'Employee not found.' });
 
+      const historyColumns = [
+        'empno',
+        'effdate',
+        'change_type',
+        'deptcode',
+        'jobcode',
+        ...(canViewJobHistorySalary(req) ? ['salary'] : []),
+        'is_deleted',
+        'department (deptname)',
+        'job (jobdesc)'
+      ].join(', ');
       const { data, error } = await supabase
         .from('jobhistory')
-        .select('empno, effdate, change_type, deptcode, jobcode, salary, is_deleted, department (deptname), job (jobdesc)')
+        .select(historyColumns)
         .eq('empno', empno)
         .order('effdate', { ascending: false });
       if (error) throw error;
@@ -3107,7 +3127,7 @@ app.get(
           deptname: row.department?.deptname || row.deptcode,
           jobcode: row.jobcode,
           jobdesc: row.job?.jobdesc || row.jobcode,
-          salary: row.salary,
+          ...(canViewJobHistorySalary(req) ? { salary: row.salary } : {}),
           is_deleted: row.is_deleted
         }))
       });
@@ -3155,7 +3175,7 @@ app.post(
       const { data, error } = await supabase
         .from('jobhistory')
         .insert({ empno, ...validated.value, is_deleted: false })
-        .select('empno, effdate, change_type, deptcode, jobcode, salary')
+        .select('empno, effdate, change_type, deptcode, jobcode')
         .single();
       if (error?.code === '23505') {
         return res.status(409).json({ message: 'A job history entry already exists for this effective date.' });
@@ -3219,7 +3239,7 @@ app.put(
         .eq('empno', empno)
         .eq('effdate', originalEffdate)
         .eq('is_deleted', false)
-        .select('empno, effdate, change_type, deptcode, jobcode, salary')
+        .select('empno, effdate, change_type, deptcode, jobcode')
         .maybeSingle();
       if (error?.code === '23505') {
         return res.status(409).json({ message: 'A job history entry already exists for this effective date.' });
@@ -3260,7 +3280,7 @@ app.delete(
         .eq('empno', empno)
         .eq('effdate', effdate)
         .eq('is_deleted', false)
-        .select('empno, effdate, deptcode, jobcode, salary')
+        .select('empno, effdate, deptcode, jobcode')
         .maybeSingle();
       if (error) throw error;
       if (!data) return res.status(404).json({ message: 'Job history entry not found.' });
@@ -3294,7 +3314,7 @@ app.patch(
         .eq('empno', empno)
         .eq('effdate', effdate)
         .eq('is_deleted', true)
-        .select('empno, effdate, change_type, deptcode, jobcode, salary, is_deleted')
+        .select('empno, effdate, change_type, deptcode, jobcode, is_deleted')
         .maybeSingle();
       if (error?.code === '23505') {
         return res.status(409).json({ message: 'A job history entry already exists for this effective date.' });
