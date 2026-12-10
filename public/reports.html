@@ -71,7 +71,8 @@
     .report-actions { display:flex; align-items:flex-end; gap:10px; }
     .report-filter { min-width:220px; }
     label { display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:12px; font-weight:700; }
-    select { width:100%; height:42px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:#061823; color:var(--text); }
+    select,input[type="date"],input[type="number"] { width:100%; height:42px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:#061823; color:var(--text); }
+    input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(1); cursor:pointer; }
     .btn { padding:10px 14px; border:1px solid var(--border); border-radius:9px; background:rgba(2,151,222,.12); color:var(--text); cursor:pointer; white-space:nowrap; }
     .btn:hover { background:rgba(2,151,222,.22); }
     .btn-primary { border-color:rgba(46,204,113,.35); background:rgba(46,204,113,.16); }
@@ -214,6 +215,18 @@
                 <option value="">All employees</option>
               </select>
             </label>
+            <label id="startDateFilter" class="report-filter hidden">
+              Start Date
+              <input type="date" id="startDateInput" aria-label="Report start date">
+            </label>
+            <label id="endDateFilter" class="report-filter hidden">
+              End Date
+              <input type="date" id="endDateInput" aria-label="Report end date">
+            </label>
+            <label id="topNFilter" class="report-filter hidden">
+              Top N
+              <input type="number" id="topNInput" min="1" max="100" step="1" value="10" aria-label="Maximum report records">
+            </label>
             <button type="button" class="btn" id="refreshReportBtn">Refresh</button>
             <button type="button" class="btn btn-primary" id="printReportBtn">Print / Save as PDF</button>
           </div>
@@ -296,6 +309,27 @@
         title: 'Employee Job History',
         description: 'Employee department and job assignment history.',
         endpoint: '/api/reports/employee-job-history'
+      },
+      topCustomers: {
+        permission: 'topCustomers',
+        title: 'Top Customers',
+        description: 'Customers ranked by sales within a selected date range.',
+        endpoint: '/api/reports/top-customers',
+        supportsRange: true
+      },
+      topProducts: {
+        permission: 'topProducts',
+        title: 'Top Products',
+        description: 'Products ranked by revenue and quantity within a selected date range.',
+        endpoint: '/api/reports/top-products',
+        supportsRange: true
+      },
+      topSales: {
+        permission: 'topSales',
+        title: 'Top Sales',
+        description: 'Highest-value sales transactions within a selected date range.',
+        endpoint: '/api/reports/top-sales',
+        supportsRange: true
       }
     };
     const reportOrder = Object.keys(reportDefinitions);
@@ -373,6 +407,32 @@
         return columns;
       }
 
+      if (reportKey === 'topCustomers') {
+        return [
+          ['custno', 'Customer No.'],
+          ['custname', 'Customer Name'],
+          ['transaction_count', 'Transactions'],
+          ['total_sales', 'Total Sales', formatCurrency]
+        ];
+      }
+      if (reportKey === 'topProducts') {
+        return [
+          ['prodcode', 'Product Code'],
+          ['product_name', 'Product'],
+          ['total_quantity', 'Quantity Sold'],
+          ['total_revenue', 'Total Revenue', formatCurrency]
+        ];
+      }
+      if (reportKey === 'topSales') {
+        return [
+          ['transno', 'Transaction No.'],
+          ['salesdate', 'Sales Date', formatDate],
+          ['custname', 'Customer'],
+          ['salesperson_name', 'Salesperson'],
+          ['total_amount', 'Total Amount', formatCurrency]
+        ];
+      }
+
       const columns = [
         ['empno', 'Emp No.'],
         ['full_name', 'Employee Name'],
@@ -441,6 +501,10 @@
       document.getElementById('reportTitle').textContent = report.title;
       document.getElementById('reportDescription').textContent = report.description;
       document.getElementById('employeeFilter').classList.toggle('hidden', reportKey !== 'employeeJobHistory');
+      const showRange = report.supportsRange === true;
+      document.getElementById('startDateFilter').classList.toggle('hidden', !showRange);
+      document.getElementById('endDateFilter').classList.toggle('hidden', !showRange);
+      document.getElementById('topNFilter').classList.toggle('hidden', !showRange);
       reportTabs.querySelectorAll('[data-report]').forEach(button => {
         const isActive = button.dataset.report === reportKey;
         button.classList.toggle('active', isActive);
@@ -455,7 +519,18 @@
       reportError.classList.add('hidden');
       reportRows.innerHTML = '<tr><td class="table-empty">Loading report...</td></tr>';
       try {
-        const response = await fetch(report.endpoint);
+        let endpoint = report.endpoint;
+        if (report.supportsRange) {
+          const params = new URLSearchParams();
+          const startDate = document.getElementById('startDateInput').value;
+          const endDate = document.getElementById('endDateInput').value;
+          const topN = document.getElementById('topNInput').value || '10';
+          if (startDate) params.set('startDate', startDate);
+          if (endDate) params.set('endDate', endDate);
+          params.set('topN', topN);
+          endpoint += `?${params.toString()}`;
+        }
+        const response = await fetch(endpoint);
         const data = await response.json().catch(() => ({}));
         if (response.status === 401) {
           window.location.href = '/';
@@ -526,6 +601,9 @@
     }
 
     document.getElementById('employeeSelect').addEventListener('change', () => renderRecords(reportState.records));
+    ['startDateInput', 'endDateInput', 'topNInput'].forEach(id => {
+      document.getElementById(id).addEventListener('change', loadReport);
+    });
     document.getElementById('refreshReportBtn').addEventListener('click', loadReport);
     document.getElementById('printReportBtn').addEventListener('click', () => {
       if (!reportState.activeReport) return;

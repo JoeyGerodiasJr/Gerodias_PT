@@ -1062,6 +1062,30 @@ assertTest(
   'Reports page, report-specific rights, protected data routes, print/PDF controls, or salary visibility guard is missing'
 );
 
+assertTest(
+  'SMK-056',
+  'Reports Part 2 Top Rankings, Date Range, Top N, and Per-Report Rights',
+  reportsContent.includes('Top Customers')
+    && reportsContent.includes('Top Products')
+    && reportsContent.includes('Top Sales')
+    && reportsContent.includes('id="startDateInput"')
+    && reportsContent.includes('id="endDateInput"')
+    && reportsContent.includes('id="topNInput"')
+    && usersContent.includes("{ key: 'can_view_top_customers', label: 'Top Customers' }")
+    && usersContent.includes("{ key: 'can_view_top_products', label: 'Top Products' }")
+    && usersContent.includes("{ key: 'can_view_top_sales', label: 'Top Sales' }")
+    && indexContent.includes("'can_view_top_customers'")
+    && indexContent.includes("'can_view_top_products'")
+    && indexContent.includes("'can_view_top_sales'")
+    && indexContent.includes("'rpt_top_customers'")
+    && indexContent.includes("'rpt_top_products'")
+    && indexContent.includes("'rpt_top_sales'")
+    && indexContent.includes("p_start_date")
+    && indexContent.includes("p_end_date")
+    && indexContent.includes("p_top_n"),
+  'Top Customer/Product/Sales report tabs, range/Top N controls, rights, or RPC routes are missing'
+);
+
 console.log('\n------------------------------------------------------');
 console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
 console.log('------------------------------------------------------\n');
