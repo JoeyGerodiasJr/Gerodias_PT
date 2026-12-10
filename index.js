@@ -1292,7 +1292,13 @@ async function getNextSalesTransNo() {
 
 app.get('/api/sales/form-options', requireAuth, checkPermission('Sales', 'can_add_sale'), async (req, res) => {
   try {
-    const [nextTransNo, customersRes, employeesRes] = await Promise.all([
+    const salesdate = typeof req.query.salesdate === 'string' ? req.query.salesdate.trim() : new Date().toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(salesdate)) {
+      return res.status(400).json({ message: 'Sale date must be in YYYY-MM-DD format.' });
+    }
+    const canAddSaleDetail = hasModuleActionPermission(req, 'Sales', 'can_add_sale_detail');
+
+    const [nextTransNo, customersRes, employeesRes, products] = await Promise.all([
       getNextSalesTransNo(),
       supabase
         .from('customer')
@@ -1304,7 +1310,8 @@ app.get('/api/sales/form-options', requireAuth, checkPermission('Sales', 'can_ad
         .select('empno, firstname, lastname')
         .eq('is_deleted', false)
         .is('sepdate', null)
-        .order('lastname', { ascending: true })
+        .order('lastname', { ascending: true }),
+      canAddSaleDetail ? getActiveProductsPricedAsOf(salesdate) : []
     ]);
 
     if (customersRes.error) throw customersRes.error;
@@ -1318,7 +1325,9 @@ app.get('/api/sales/form-options', requireAuth, checkPermission('Sales', 'can_ad
     return res.json({
       nextTransNo,
       customers: customersRes.data || [],
-      employees
+      employees,
+      products,
+      permissions: { canAddDetail: canAddSaleDetail }
     });
   } catch (err) {
     console.error('Sales form options error:', err);
@@ -1469,6 +1478,28 @@ app.post('/api/sales', requireAuth, checkPermission('Sales', 'can_add_sale'), as
       return res.status(400).json({ message: 'Salesperson is required.' });
     }
 
+    if (req.body?.details !== undefined && !Array.isArray(req.body.details)) {
+      return res.status(400).json({ message: 'Sale details must be provided as a list.' });
+    }
+    const detailPayloads = Array.isArray(req.body?.details) ? req.body.details : [];
+    if (detailPayloads.length > 0 && !hasModuleActionPermission(req, 'Sales', 'can_add_sale_detail')) {
+      return res.status(403).json({ message: 'Access denied: You do not have sale detail add rights.' });
+    }
+    const details = [];
+    const productCodes = new Set();
+    for (const payload of detailPayloads) {
+      const validatedDetail = validateSalesDetailPayload(payload);
+      if (validatedDetail.error) return res.status(400).json({ message: validatedDetail.error });
+      if (productCodes.has(validatedDetail.value.prodcode)) {
+        return res.status(400).json({ message: 'Each product may only appear once on a sale.' });
+      }
+
+      const productPrice = await getSalesDetailProductPrice(validatedDetail.value.prodcode, salesdate);
+      if (productPrice.error) return res.status(400).json({ message: productPrice.error });
+      productCodes.add(validatedDetail.value.prodcode);
+      details.push(validatedDetail.value);
+    }
+
     const [{ data: customer, error: custErr }, { data: employee, error: empErr }] = await Promise.all([
       supabase.from('customer').select('custno').eq('custno', custno).eq('is_deleted', false).maybeSingle(),
       supabase.from('employee').select('empno').eq('empno', empno).eq('is_deleted', false).is('sepdate', null).maybeSingle()
@@ -1499,8 +1530,29 @@ app.post('/api/sales', requireAuth, checkPermission('Sales', 'can_add_sale'), as
 
     if (insertError) throw insertError;
 
+    if (details.length > 0) {
+      const { error: detailsError } = await supabase
+        .from('salesdetail')
+        .insert(details.map(detail => ({ transno, ...detail, is_deleted: false })));
+
+      if (detailsError) {
+        const { error: archiveError } = await supabase
+          .from('sales')
+          .update({ is_deleted: true })
+          .eq('transno', transno)
+          .eq('is_deleted', false);
+        if (archiveError) {
+          console.error('Create sale rollback error:', archiveError);
+          return res.status(500).json({
+            message: 'Sale items could not be saved and the incomplete transaction could not be archived.'
+          });
+        }
+        throw detailsError;
+      }
+    }
+
     return res.status(201).json({
-      message: `Sale ${created.transno} created.`,
+      message: `Sale ${created.transno} created with ${details.length} line item${details.length === 1 ? '' : 's'}.`,
       sale: created
     });
   } catch (err) {
@@ -1508,6 +1560,275 @@ app.post('/api/sales', requireAuth, checkPermission('Sales', 'can_add_sale'), as
     return res.status(500).json({ message: 'Failed to create sale transaction.' });
   }
 });
+
+function validateSalesDetailPayload(payload) {
+  const prodcode = typeof payload?.prodcode === 'string' ? payload.prodcode.trim().toUpperCase() : '';
+  const rawQuantity = typeof payload?.quantity === 'string' || typeof payload?.quantity === 'number'
+    ? String(payload.quantity).trim()
+    : '';
+
+  if (!prodcode || prodcode.length > 6 || !/^[A-Z0-9]+$/.test(prodcode)) {
+    return { error: 'Select a valid product.' };
+  }
+  if (!/^\d{1,8}$/.test(rawQuantity) || Number(rawQuantity) <= 0) {
+    return { error: 'Quantity must be a whole number greater than zero.' };
+  }
+  return { value: { prodcode, quantity: Number(rawQuantity) } };
+}
+
+async function getActiveSaleForDetails(transno) {
+  const { data: sale, error } = await supabase
+    .from('sales')
+    .select('transno, salesdate')
+    .eq('transno', transno)
+    .eq('is_deleted', false)
+    .maybeSingle();
+
+  if (error) throw error;
+  return sale;
+}
+
+async function getSalesDetailProductPrice(prodcode, salesdate) {
+  const [{ data: product, error: productError }, { data: price, error: priceError }] = await Promise.all([
+    supabase
+      .from('product')
+      .select('prodcode')
+      .eq('prodcode', prodcode)
+      .eq('is_deleted', false)
+      .maybeSingle(),
+    supabase
+      .from('pricehist')
+      .select('unitprice, effdate')
+      .eq('prodcode', prodcode)
+      .eq('is_deleted', false)
+      .lte('effdate', salesdate)
+      .order('effdate', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+  ]);
+
+  if (productError) throw productError;
+  if (priceError) throw priceError;
+  if (!product) return { error: 'Selected product was not found or is inactive.' };
+  if (!price) return { error: 'No active unit price is available for this product as of the sale date.' };
+  return { price };
+}
+
+async function getActiveProductsPricedAsOf(salesdate) {
+  const { data: products, error: productsError } = await supabase
+    .from('product')
+    .select('prodcode, description, unit')
+    .eq('is_deleted', false)
+    .order('description', { ascending: true });
+  if (productsError) throw productsError;
+  if (!products?.length) return [];
+
+  const { data: prices, error: pricesError } = await supabase
+    .from('pricehist')
+    .select('prodcode, unitprice, effdate')
+    .in('prodcode', products.map(product => product.prodcode))
+    .eq('is_deleted', false)
+    .lte('effdate', salesdate)
+    .order('effdate', { ascending: false });
+  if (pricesError) throw pricesError;
+
+  const priceByProduct = new Map();
+  (prices || []).forEach(price => {
+    if (!priceByProduct.has(price.prodcode)) priceByProduct.set(price.prodcode, price);
+  });
+  return products.map(product => {
+    const price = priceByProduct.get(product.prodcode);
+    return {
+      ...product,
+      unit_price: price?.unitprice ?? null,
+      price_effdate: price?.effdate ?? null
+    };
+  });
+}
+
+function salesDetailMutationError(res, err, fallbackMessage) {
+  if (err?.code === '23503' || err?.code === '23505') {
+    return res.status(409).json({ message: err.message || 'This sale detail conflicts with an existing record.' });
+  }
+  console.error(fallbackMessage, err);
+  return res.status(500).json({ message: 'Failed to save sale detail changes.' });
+}
+
+app.get(
+  '/api/sales/:transno/details',
+  requireAuth,
+  checkPermission('Sales', 'can_view_sale_details'),
+  async (req, res) => {
+    try {
+      const transno = String(req.params.transno || '').trim().toUpperCase();
+      const sale = await getActiveSaleForDetails(transno);
+      if (!sale) return res.status(404).json({ message: 'Sale transaction was not found.' });
+
+      const permissions = {
+        canAdd: hasModuleActionPermission(req, 'Sales', 'can_add_sale_detail'),
+        canEdit: hasModuleActionPermission(req, 'Sales', 'can_edit_sale_detail'),
+        canDelete: hasModuleActionPermission(req, 'Sales', 'can_delete_sale_detail')
+      };
+      const [detailsRes, products] = await Promise.all([
+        supabase
+          .from('v_sales_line_amounts')
+          .select('transno, prodcode, product_name, quantity, unit_price, line_amount')
+          .eq('transno', transno)
+          .order('prodcode', { ascending: true }),
+        permissions.canAdd || permissions.canEdit ? getActiveProductsPricedAsOf(sale.salesdate) : []
+      ]);
+
+      if (detailsRes.error) throw detailsRes.error;
+
+      return res.json({
+        sale,
+        items: detailsRes.data || [],
+        products,
+        permissions
+      });
+    } catch (err) {
+      console.error('Sales detail list error:', err);
+      return res.status(500).json({ message: 'Failed to load sale details.' });
+    }
+  }
+);
+
+app.post(
+  '/api/sales/:transno/details',
+  requireAuth,
+  checkPermission('Sales', 'can_add_sale_detail'),
+  async (req, res) => {
+    try {
+      const transno = String(req.params.transno || '').trim().toUpperCase();
+      const validated = validateSalesDetailPayload(req.body);
+      if (validated.error) return res.status(400).json({ message: validated.error });
+
+      const sale = await getActiveSaleForDetails(transno);
+      if (!sale) return res.status(404).json({ message: 'Sale transaction was not found.' });
+
+      const productPrice = await getSalesDetailProductPrice(validated.value.prodcode, sale.salesdate);
+      if (productPrice.error) return res.status(400).json({ message: productPrice.error });
+
+      const { data: existing, error: existingError } = await supabase
+        .from('salesdetail')
+        .select('transno, prodcode, is_deleted')
+        .eq('transno', transno)
+        .eq('prodcode', validated.value.prodcode)
+        .maybeSingle();
+      if (existingError) throw existingError;
+      if (existing && !existing.is_deleted) {
+        return res.status(409).json({ message: 'This product is already on the sale.' });
+      }
+
+      const mutation = existing
+        ? supabase
+          .from('salesdetail')
+          .update({ quantity: validated.value.quantity, is_deleted: false })
+          .eq('transno', transno)
+          .eq('prodcode', validated.value.prodcode)
+        : supabase
+          .from('salesdetail')
+          .insert({ transno, ...validated.value, is_deleted: false });
+      const { error: saveError } = await mutation;
+      if (saveError) throw saveError;
+
+      return res.status(201).json({ message: 'Sale detail added.' });
+    } catch (err) {
+      return salesDetailMutationError(res, err, 'Create sale detail error:');
+    }
+  }
+);
+
+app.put(
+  '/api/sales/:transno/details/:prodcode',
+  requireAuth,
+  checkPermission('Sales', 'can_edit_sale_detail'),
+  async (req, res) => {
+    try {
+      const transno = String(req.params.transno || '').trim().toUpperCase();
+      const oldProdcode = String(req.params.prodcode || '').trim().toUpperCase();
+      const validated = validateSalesDetailPayload(req.body);
+      if (validated.error) return res.status(400).json({ message: validated.error });
+
+      const sale = await getActiveSaleForDetails(transno);
+      if (!sale) return res.status(404).json({ message: 'Sale transaction was not found.' });
+
+      const productPrice = await getSalesDetailProductPrice(validated.value.prodcode, sale.salesdate);
+      if (productPrice.error) return res.status(400).json({ message: productPrice.error });
+
+      const { data: current, error: currentError } = await supabase
+        .from('salesdetail')
+        .select('transno, prodcode')
+        .eq('transno', transno)
+        .eq('prodcode', oldProdcode)
+        .eq('is_deleted', false)
+        .maybeSingle();
+      if (currentError) throw currentError;
+      if (!current) return res.status(404).json({ message: 'Sale detail was not found.' });
+
+      if (validated.value.prodcode !== oldProdcode) {
+        const { data: target, error: targetError } = await supabase
+          .from('salesdetail')
+          .select('is_deleted')
+          .eq('transno', transno)
+          .eq('prodcode', validated.value.prodcode)
+          .maybeSingle();
+        if (targetError) throw targetError;
+        if (target) {
+          return res.status(409).json({
+            message: target.is_deleted
+              ? 'This product has a previously removed line in the sale. Remove this item before adding that product again.'
+              : 'This product is already on the sale.'
+          });
+        }
+      }
+
+      const { error: saveError } = await supabase
+        .from('salesdetail')
+        .update({
+          prodcode: validated.value.prodcode,
+          quantity: validated.value.quantity
+        })
+        .eq('transno', transno)
+        .eq('prodcode', oldProdcode)
+        .eq('is_deleted', false);
+      if (saveError) throw saveError;
+
+      return res.json({ message: 'Sale detail updated.' });
+    } catch (err) {
+      return salesDetailMutationError(res, err, 'Update sale detail error:');
+    }
+  }
+);
+
+app.delete(
+  '/api/sales/:transno/details/:prodcode',
+  requireAuth,
+  checkPermission('Sales', 'can_delete_sale_detail'),
+  async (req, res) => {
+    try {
+      const transno = String(req.params.transno || '').trim().toUpperCase();
+      const prodcode = String(req.params.prodcode || '').trim().toUpperCase();
+      const sale = await getActiveSaleForDetails(transno);
+      if (!sale) return res.status(404).json({ message: 'Sale transaction was not found.' });
+
+      const { data: deleted, error } = await supabase
+        .from('salesdetail')
+        .update({ is_deleted: true })
+        .eq('transno', transno)
+        .eq('prodcode', prodcode)
+        .eq('is_deleted', false)
+        .select('transno, prodcode')
+        .maybeSingle();
+      if (error) throw error;
+      if (!deleted) return res.status(404).json({ message: 'Sale detail was not found.' });
+
+      return res.json({ message: 'Sale detail removed.' });
+    } catch (err) {
+      return salesDetailMutationError(res, err, 'Delete sale detail error:');
+    }
+  }
+);
 
 app.delete('/api/sales/:id', requireAuth, checkPermission('Sales', 'can_delete_sale'), async (req, res) => {});
 

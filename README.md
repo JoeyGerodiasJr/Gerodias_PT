@@ -35,7 +35,7 @@ Every operational flow—from customer payment-term setup and point-in-time pric
 
 - **Authentication & User Governance:** Three-tier role hierarchy (Superadmin, Admin, User) with pending-account approval, last-Superadmin protection, and SHA-256 hashed single-use password reset tokens.
 - **Granular 36-Right RBAC:** Module- and action-level permissions (View, Add, Edit, Delete) enforced both in the browser UI and across Express API endpoints.
-- **Customers & Sales Operations:** Case-insensitive pg_trgm search, payment-term validation, auto-numbered sales headers, itemized line items, and balance tracking.
+- **Customers & Sales Operations:** Case-insensitive pg_trgm search, payment-term validation, auto-numbered sales headers, line-item add/edit/soft-delete with sale-date price history and live totals, and balance tracking.
 - **Products & Point-in-Time Pricing:** Catalog management paired with dated pricehist records resolved via get_product_price_as_of(prodcode, target_date).
 - **Human Resources & Job History:** Department, job role, and employee lifecycle tracking with automatic separation dates on soft-delete/restore and restricted salary visibility.
 - **Printable Reports & Audit Trail:** Operational summaries alongside before/after JSON change logs recorded automatically in audit_log.

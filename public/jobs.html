@@ -275,6 +275,9 @@
     .empty { padding:48px 18px; text-align:center; color:var(--muted); }
     .error { margin:18px; padding:14px; border:1px solid rgba(252,115,77,.45); border-radius:9px; background:rgba(252,115,77,.1); }
     .error.success { border-color:rgba(46,204,113,.38); background:rgba(46,204,113,.1); color:#82dfa7; }
+    .toast-container { position:fixed; top:12px; right:15px; z-index:2000; display:flex; flex-direction:column; gap:10px; }
+    .toast { width:325px; max-width:calc(100vw - 30px); padding:16px 20px; border-radius:12px; color:#fff; font-size:14px; font-weight:600; box-shadow:0 12px 28px rgba(0,0,0,.4); }
+    .toast.success { background:#198754; }
     .hidden { display:none!important; }
     .pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; color:var(--muted); font-size:13px; }
     .pagination-options { display:flex; align-items:center; gap:12px; }
@@ -313,6 +316,7 @@
 </style>
 </head>
 <body>
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
   <sidebar>
     <div class="sidebar-top">
       <div class="sidebar-brand">
@@ -532,6 +536,14 @@
     const statusFilterWrap = document.getElementById('statusFilterWrap');
     const rows = document.getElementById('jobRows');
     const errorBox = document.getElementById('errorBox');
+    const toastContainer = document.getElementById('toastContainer');
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'toast success';
+      toast.textContent = message;
+      toastContainer.appendChild(toast);
+      window.setTimeout(() => toast.remove(), 3500);
+    }
     const jobModal = document.getElementById('jobModal');
     const jobForm = document.getElementById('jobForm');
     const jobFormError = document.getElementById('jobFormError');
@@ -759,11 +771,8 @@
         if (!response.ok) throw new Error(data.message || `Failed to ${restore ? 'restore' : 'delete'} job.`);
         state.page = 1;
         await loadJobs();
-        if (errorBox.classList.contains('hidden')) {
-          errorBox.textContent = data.message || `Job ${restore ? 'restored' : 'deleted'} successfully.`;
-          errorBox.classList.add('success');
-          errorBox.classList.remove('hidden');
-        }
+        errorBox.classList.add('hidden');
+        showToast(data.message || `Job ${restore ? 'restored' : 'deleted'} successfully.`);
       } catch (error) {
         errorBox.textContent = error.message;
         errorBox.classList.remove('success');
@@ -819,9 +828,14 @@
         closeJobModal();
         state.page = 1;
         await loadJobs();
-        errorBox.textContent = data.message || (creating ? 'Job created successfully.' : 'Job updated successfully.');
-        errorBox.classList.add('success');
-        errorBox.classList.remove('hidden');
+        if (creating) {
+          errorBox.classList.add('hidden');
+          showToast(data.message || 'Job created successfully.');
+        } else {
+          errorBox.textContent = data.message || 'Job updated successfully.';
+          errorBox.classList.add('success');
+          errorBox.classList.remove('hidden');
+        }
       } catch (error) {
         errorBox.classList.remove('success');
         jobFormError.textContent = error.message;

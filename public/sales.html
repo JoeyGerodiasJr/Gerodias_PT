@@ -20,6 +20,7 @@
       --cantaloupe-orange: var(--orange);
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -271,11 +272,17 @@
       color: var(--text);
       padding: 0 12px;
     }
+    input[type="date"] { color-scheme: light; }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      opacity: 0.9;
+      cursor: pointer;
+    }
     input[readonly] { background: rgba(255, 255, 255, 0.04); color: #8bd0f7; font-weight: 700; }
     input::placeholder { color: rgba(255, 255, 255, 0.42); }
 
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    table { width: 100%; border-collapse: collapse; min-width: 820px; }
     th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
     th {
       color: var(--muted);
@@ -360,6 +367,109 @@
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
       overflow: hidden;
     }
+    .modal.sale-entry-modal {
+      max-width: 980px;
+      max-height: calc(100vh - 40px);
+      display: flex;
+      flex-direction: column;
+    }
+    .sale-entry-modal form { min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+    .sale-header-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .new-sale-items { display: flex; flex-direction: column; gap: 12px; }
+    .new-sale-items h3 { margin: 0; color: var(--text); font-size: 14px; text-transform: uppercase; }
+    .form-notice {
+      margin: 0;
+      padding: 10px 12px;
+      border: 1px solid rgba(252, 115, 77, 0.35);
+      border-radius: 9px;
+      background: rgba(252, 115, 77, 0.08);
+      color: #ffc0ad;
+      font-size: 13px;
+    }
+    .new-line-item-editor {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 100px 150px auto;
+      align-items: end;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(2, 151, 222, 0.06);
+    }
+    .new-line-item-editor .btn { height: 42px; white-space: nowrap; }
+    .quantity-stepper {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 24px;
+      height: 42px;
+    }
+    .quantity-stepper input {
+      height: 42px;
+      border-radius: 9px 0 0 9px;
+    }
+    .quantity-stepper input::-webkit-inner-spin-button,
+    .quantity-stepper input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      appearance: none;
+      margin: 0;
+    }
+    .quantity-stepper-buttons { display: grid; grid-template-rows: 1fr 1fr; }
+    .quantity-stepper-buttons button {
+      min-width: 24px;
+      padding: 0;
+      border: 1px solid var(--border);
+      background: rgba(2, 151, 222, 0.12);
+      color: #8bd0f7;
+      font-size: 9px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .quantity-stepper-buttons button:first-child { border-radius: 0 8px 0 0; }
+    .quantity-stepper-buttons button:last-child { border-top: 0; border-radius: 0 0 8px 0; }
+    .quantity-stepper-buttons button:hover { background: rgba(2, 151, 222, 0.28); }
+    .new-sale-items-table { min-width: 680px; }
+    .new-sale-items-table input { height: 38px; min-width: 90px; }
+    .new-sale-items-table .numeric { text-align: right; }
+    .new-sale-totals {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 12px 24px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .new-sale-totals strong { color: var(--text); }
+    .modal.details-modal { max-width: 980px; }
+    .details-modal .modal-body { gap: 18px; }
+    .details-summary { color: var(--muted); font-size: 13px; }
+    .details-editor {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 120px 150px 150px auto;
+      align-items: end;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(2, 151, 222, 0.06);
+    }
+    .details-editor .btn { height: 42px; white-space: nowrap; }
+    .details-table { min-width: 760px; }
+    .details-table input, .details-table select { min-width: 110px; height: 38px; }
+    .details-table td { vertical-align: middle; }
+    .detail-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .details-grand-total {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      font-weight: 700;
+    }
     .modal-header {
       padding: 18px 22px;
       border-bottom: 1px solid var(--border);
@@ -410,6 +520,14 @@
     @media (max-width: 860px) {
       .toolbar { grid-template-columns: 1fr; }
       .hero-banner { flex-direction: column; align-items: flex-start; }
+      .details-editor { grid-template-columns: 1fr 1fr; }
+      .details-editor label:first-child { grid-column: 1 / -1; }
+      .new-line-item-editor { grid-template-columns: minmax(0, 1fr) 100px; }
+    }
+    @media (max-width: 560px) {
+      .details-editor { grid-template-columns: 1fr; }
+      .details-editor label:first-child { grid-column: auto; }
+      .sale-header-grid, .new-line-item-editor { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -537,10 +655,11 @@
                 <th>Salesperson</th>
                 <th class="numeric">Items</th>
                 <th class="numeric">Total Amount</th>
+                <th>Details</th>
               </tr>
             </thead>
             <tbody id="salesTableBody">
-              <tr><td colspan="6" class="empty-state">Loading sales transactions...</td></tr>
+              <tr><td colspan="7" class="empty-state">Loading sales transactions...</td></tr>
             </tbody>
           </table>
         </div>
@@ -565,39 +684,146 @@
   </main>
 
   <div class="modal-backdrop" id="newSaleModal" role="dialog" aria-modal="true" aria-labelledby="newSaleModalTitle">
-    <div class="modal">
+    <div class="modal sale-entry-modal">
       <div class="modal-header">
-        <h2 id="newSaleModalTitle">New Sale Header</h2>
+        <h2 id="newSaleModalTitle">Record New Sale Transaction</h2>
         <button type="button" class="modal-close" id="closeModalBtn" aria-label="Close modal">&times;</button>
       </div>
       <form id="newSaleForm">
         <div class="modal-body">
-          <label>
-            Transaction # (Auto-numbered)
-            <input type="text" id="transNoInput" readonly placeholder="TR000001">
-          </label>
-          <label>
-            Sale Date
-            <input type="date" id="saleDateInput" required>
-          </label>
-          <label>
-            Customer
-            <select id="customerSelect" required>
-              <option value="">Select customer...</option>
-            </select>
-          </label>
-          <label>
-            Salesperson
-            <select id="salespersonSelect" required>
-              <option value="">Select salesperson...</option>
-            </select>
-          </label>
+          <div class="sale-header-grid">
+            <label>
+              Transaction Number (Auto-assigned)
+              <input type="text" id="transNoInput" readonly placeholder="TR000001">
+            </label>
+            <label>
+              Sales Date
+              <input type="date" id="saleDateInput" required>
+            </label>
+            <label>
+              Customer (Active only)
+              <select id="customerSelect" required>
+                <option value="">Select customer...</option>
+              </select>
+            </label>
+            <label>
+              Salesperson (Active only)
+              <select id="salespersonSelect" required>
+                <option value="">Select salesperson...</option>
+              </select>
+            </label>
+          </div>
+
+          <p class="form-notice" id="saleDetailPermissionNotice" hidden>You do not have permission to add sale details.</p>
+          <section class="new-sale-items" id="newSaleItemsSection" aria-labelledby="newSaleLineItemsTitle">
+            <h3 id="newSaleLineItemsTitle">Add Line Item</h3>
+            <p class="form-notice" id="noSaleProductsNotice" hidden>No active products have a price effective on this sales date.</p>
+            <div class="new-line-item-editor">
+              <label>
+                Active Product
+                <select id="newSaleProductSelect">
+                  <option value="">Select product...</option>
+                </select>
+              </label>
+              <label>
+                Qty
+                <div class="quantity-stepper">
+                  <input id="newSaleQuantity" type="number" min="1" step="1" value="1">
+                  <div class="quantity-stepper-buttons">
+                    <button type="button" data-quantity-step="1" aria-label="Increase quantity by one">▲</button>
+                    <button type="button" data-quantity-step="-1" aria-label="Decrease quantity by one">▼</button>
+                  </div>
+                </div>
+              </label>
+              <label>
+                Unit Price (as of sale date)
+                <input id="newSaleUnitPrice" type="text" readonly value="—">
+              </label>
+              <button type="button" class="btn btn-primary" id="addNewSaleItemBtn">Add item</button>
+            </div>
+            <div class="table-wrap">
+              <table class="new-sale-items-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th class="numeric">Unit Price (Snapshot)</th>
+                    <th class="numeric">Quantity</th>
+                    <th class="numeric">Line Total</th>
+                    <th class="numeric">Remove</th>
+                  </tr>
+                </thead>
+                <tbody id="newSaleItemsBody">
+                  <tr><td colspan="5" class="empty-state">No items added yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="new-sale-totals">
+              <span>Sale Total: <strong id="newSaleTotal">₱0.00</strong></span>
+              <span>Paid: <strong id="newSalePaid">₱0.00</strong></span>
+              <span>Remaining Balance: <strong id="newSaleBalance">₱0.00</strong></span>
+            </div>
+          </section>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn" id="cancelModalBtn">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="saveSaleBtn">Create Sale</button>
+          <button type="submit" class="btn btn-primary" id="saveSaleBtn">Save Transaction</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="saleDetailsModal" role="dialog" aria-modal="true" aria-labelledby="saleDetailsTitle">
+    <div class="modal details-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="saleDetailsTitle">Sale Details</h2>
+          <div class="details-summary" id="saleDetailsSummary"></div>
+        </div>
+        <button type="button" class="modal-close" id="closeDetailsModalBtn" aria-label="Close sale details">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form class="details-editor" id="newSaleDetailForm" hidden>
+          <label>
+            Product
+            <select id="newDetailProductSelect" required>
+              <option value="">Select product...</option>
+            </select>
+          </label>
+          <label>
+            Quantity
+            <input id="newDetailQuantity" type="number" min="1" step="1" required>
+          </label>
+          <label>
+            Unit price (as of sale date)
+            <input id="newDetailPrice" type="text" readonly value="—">
+          </label>
+          <label>
+            Subtotal
+            <input id="newDetailSubtotal" type="text" readonly value="—">
+          </label>
+          <button type="submit" class="btn btn-primary" id="addSaleDetailBtn">Add item</button>
+        </form>
+        <div class="table-wrap">
+          <table class="details-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th class="numeric">Quantity</th>
+                <th class="numeric">Unit Price</th>
+                <th class="numeric">Subtotal</th>
+                <th class="numeric">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="saleDetailsTableBody">
+              <tr><td colspan="5" class="empty-state">Loading sale details...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="details-grand-total">
+          <span>Grand total</span>
+          <span id="saleDetailsGrandTotal">₱0.00</span>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -653,6 +879,15 @@
       totalPages: 1,
       permissions: { canCreate: false, canEdit: false, canDelete: false }
     };
+    const saleDetailState = {
+      sale: null,
+      items: [],
+      products: [],
+      permissions: { canAdd: false, canEdit: false, canDelete: false }
+    };
+    let newSaleItems = [];
+    let newSaleProducts = [];
+    let canAddSaleDetails = false;
 
     const searchInput = document.getElementById('searchInput');
     const sortSelect = document.getElementById('sortSelect');
@@ -668,6 +903,22 @@
     const customerSelect = document.getElementById('customerSelect');
     const salespersonSelect = document.getElementById('salespersonSelect');
     const saveSaleBtn = document.getElementById('saveSaleBtn');
+    const newSaleProductSelect = document.getElementById('newSaleProductSelect');
+    const newSaleQuantity = document.getElementById('newSaleQuantity');
+    const newSaleUnitPrice = document.getElementById('newSaleUnitPrice');
+    const newSaleItemsBody = document.getElementById('newSaleItemsBody');
+    const newSaleItemsSection = document.getElementById('newSaleItemsSection');
+    const saleDetailPermissionNotice = document.getElementById('saleDetailPermissionNotice');
+    const noSaleProductsNotice = document.getElementById('noSaleProductsNotice');
+    const addNewSaleItemBtn = document.getElementById('addNewSaleItemBtn');
+    const saleDetailsModal = document.getElementById('saleDetailsModal');
+    const saleDetailsTableBody = document.getElementById('saleDetailsTableBody');
+    const newSaleDetailForm = document.getElementById('newSaleDetailForm');
+    const newDetailProductSelect = document.getElementById('newDetailProductSelect');
+    const newDetailQuantity = document.getElementById('newDetailQuantity');
+    const newDetailPrice = document.getElementById('newDetailPrice');
+    const newDetailSubtotal = document.getElementById('newDetailSubtotal');
+    const addSaleDetailBtn = document.getElementById('addSaleDetailBtn');
 
     function showToast(message, type = 'success') {
       const container = document.getElementById('toastContainer');
@@ -696,6 +947,15 @@
       }).format(num);
     }
 
+    function formatQuantity(quantity) {
+      const value = Number(quantity);
+      return Number.isInteger(value) ? String(value) : String(quantity ?? '');
+    }
+
+    function roundedAmount(amount) {
+      return Math.round((Number(amount) + Number.EPSILON) * 100) / 100;
+    }
+
     function formatLocalDate(date) {
       const year = date.getFullYear();
       const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -712,7 +972,7 @@
         pageSize: String(state.pageSize)
       });
 
-      salesTableBody.innerHTML = '<tr><td colspan="6" class="empty-state">Loading sales transactions...</td></tr>';
+      salesTableBody.innerHTML = '<tr><td colspan="7" class="empty-state">Loading sales transactions...</td></tr>';
 
       try {
         const res = await fetch(`/api/sales?${params.toString()}`);
@@ -731,7 +991,7 @@
 
         const rows = Array.isArray(data.sales) ? data.sales : [];
         if (rows.length === 0) {
-          salesTableBody.innerHTML = '<tr><td colspan="6" class="empty-state">No sales transactions found.</td></tr>';
+          salesTableBody.innerHTML = '<tr><td colspan="7" class="empty-state">No sales transactions found.</td></tr>';
         } else {
           salesTableBody.innerHTML = rows.map((sale) => `
             <tr>
@@ -741,6 +1001,7 @@
               <td>${escapeHtml(sale.salesperson_name || sale.empno || '—')}</td>
               <td class="numeric">${Number(sale.line_count || 0)}</td>
               <td class="numeric">${formatCurrency(sale.total_amount)}</td>
+              <td><button type="button" class="btn" data-sale-details="${escapeHtml(sale.transno)}">Details</button></td>
             </tr>
           `).join('');
         }
@@ -751,7 +1012,7 @@
         paginationSummary.textContent = `Showing ${rows.length} of ${pg.total || 0} transactions`;
         renderPageNumbers(state.totalPages);
       } catch (err) {
-        salesTableBody.innerHTML = `<tr><td colspan="6" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+        salesTableBody.innerHTML = `<tr><td colspan="7" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
         pageControls.innerHTML = '';
         showToast(err.message, 'error');
       }
@@ -779,29 +1040,111 @@
       `).join('');
     }
 
+    function updateNewSaleProductPrice() {
+      const product = newSaleProducts.find(item => item.prodcode === newSaleProductSelect.value);
+      const price = Number(product?.unit_price);
+      newSaleUnitPrice.value = product && Number.isFinite(price) ? formatCurrency(price) : '—';
+    }
+
+    function updateNewSaleTotals() {
+      const total = newSaleItems.reduce((sum, item) => {
+        const product = newSaleProducts.find(candidate => candidate.prodcode === item.prodcode);
+        const quantity = Number(item.quantity);
+        const unitPrice = Number(product?.unit_price);
+        return sum + (quantity > 0 && Number.isFinite(unitPrice) ? roundedAmount(quantity * unitPrice) : 0);
+      }, 0);
+      const formattedTotal = formatCurrency(roundedAmount(total));
+      document.getElementById('newSaleTotal').textContent = formattedTotal;
+      document.getElementById('newSaleBalance').textContent = formattedTotal;
+    }
+
+    function renderNewSaleItems() {
+      if (newSaleItems.length === 0) {
+        newSaleItemsBody.innerHTML = '<tr><td colspan="5" class="empty-state">No items added yet.</td></tr>';
+        updateNewSaleTotals();
+        return;
+      }
+
+      newSaleItemsBody.innerHTML = newSaleItems.map(item => {
+        const product = newSaleProducts.find(candidate => candidate.prodcode === item.prodcode);
+        const unitPrice = Number(product?.unit_price);
+        const quantity = Number(item.quantity);
+        const lineTotal = quantity > 0 && Number.isFinite(unitPrice)
+          ? formatCurrency(roundedAmount(quantity * unitPrice))
+          : '—';
+        return `
+          <tr data-new-sale-row="${escapeHtml(item.prodcode)}">
+            <td>${escapeHtml(product?.description || item.prodcode)} (${escapeHtml(item.prodcode)})</td>
+            <td class="numeric">${Number.isFinite(unitPrice) ? formatCurrency(unitPrice) : '—'}</td>
+            <td class="numeric"><input type="number" min="1" step="1" value="${escapeHtml(formatQuantity(item.quantity))}" data-new-sale-quantity aria-label="Quantity for ${escapeHtml(item.prodcode)}"></td>
+            <td class="numeric" data-new-sale-line-total>${lineTotal}</td>
+            <td class="numeric"><button type="button" class="btn" data-remove-new-sale-item="${escapeHtml(item.prodcode)}">Remove</button></td>
+          </tr>
+        `;
+      }).join('');
+      updateNewSaleTotals();
+    }
+
+    async function loadNewSaleFormOptions(preserveSelection) {
+      const selectedCustomer = preserveSelection ? customerSelect.value : '';
+      const selectedEmployee = preserveSelection ? salespersonSelect.value : '';
+      const params = new URLSearchParams({ salesdate: saleDateInput.value });
+      const res = await fetch(`/api/sales/form-options?${params.toString()}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Failed to load form options.');
+
+      transNoInput.value = data.nextTransNo || 'TR000001';
+      canAddSaleDetails = data.permissions?.canAddDetail === true;
+      newSaleItemsSection.hidden = !canAddSaleDetails;
+      saleDetailPermissionNotice.hidden = canAddSaleDetails;
+      const customers = Array.isArray(data.customers) ? data.customers : [];
+      customerSelect.innerHTML = `<option value="">${customers.length ? 'Select customer...' : 'No active customers available'}</option>` + customers
+        .map(customer => `<option value="${escapeHtml(customer.custno)}">${escapeHtml(customer.custname)} (${escapeHtml(customer.custno)})</option>`)
+        .join('');
+      const employees = Array.isArray(data.employees) ? data.employees : [];
+      salespersonSelect.innerHTML = `<option value="">${employees.length ? 'Select salesperson...' : 'No active salespeople available'}</option>` + employees
+        .map(employee => `<option value="${escapeHtml(employee.empno)}">${escapeHtml(employee.name)} (${escapeHtml(employee.empno)})</option>`)
+        .join('');
+      if (customers.some(customer => customer.custno === selectedCustomer)) customerSelect.value = selectedCustomer;
+      if (employees.some(employee => employee.empno === selectedEmployee)) salespersonSelect.value = selectedEmployee;
+
+      newSaleProducts = Array.isArray(data.products) ? data.products : [];
+      const hasPricedProducts = newSaleProducts.some(product => product.unit_price !== null && product.unit_price !== undefined);
+      noSaleProductsNotice.textContent = 'No active products have a price effective on this sales date.';
+      noSaleProductsNotice.hidden = !canAddSaleDetails || hasPricedProducts;
+      newSaleProductSelect.innerHTML = `<option value="">${newSaleProducts.length ? 'Select product...' : 'No active products available'}</option>` + newSaleProducts
+        .map(product => {
+          const noPrice = product.unit_price === null || product.unit_price === undefined;
+          return `<option value="${escapeHtml(product.prodcode)}" ${noPrice ? 'disabled' : ''}>${escapeHtml(productOptionText(product))}</option>`;
+        })
+        .join('');
+      newSaleProductSelect.disabled = !hasPricedProducts;
+      addNewSaleItemBtn.disabled = !hasPricedProducts;
+      renderNewSaleItems();
+      updateNewSaleProductPrice();
+    }
+
     async function openNewSaleModal() {
-      newSaleModal.classList.add('open');
-      saleDateInput.value = formatLocalDate(new Date());
+      newSaleForm.reset();
+      newSaleItems = [];
+      newSaleProducts = [];
+      canAddSaleDetails = false;
       transNoInput.value = 'Loading...';
+      saleDateInput.value = formatLocalDate(new Date());
+      newSaleQuantity.value = '1';
       customerSelect.innerHTML = '<option value="">Loading customers...</option>';
       salespersonSelect.innerHTML = '<option value="">Loading salespeople...</option>';
+      newSaleProductSelect.innerHTML = '<option value="">Loading products...</option>';
+      newSaleProductSelect.disabled = true;
+      newSaleItemsSection.hidden = true;
+      saleDetailPermissionNotice.hidden = true;
+      noSaleProductsNotice.hidden = true;
+      addNewSaleItemBtn.disabled = true;
+      renderNewSaleItems();
+      newSaleModal.classList.add('open');
 
       try {
-        const res = await fetch('/api/sales/form-options');
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Failed to load form options.');
-
-        transNoInput.value = data.nextTransNo || 'TR000001';
-
-        const customers = Array.isArray(data.customers) ? data.customers : [];
-        customerSelect.innerHTML = '<option value="">Select customer...</option>' + customers
-          .map((c) => `<option value="${escapeHtml(c.custno)}">${escapeHtml(c.custname)} (${escapeHtml(c.custno)})</option>`)
-          .join('');
-
-        const employees = Array.isArray(data.employees) ? data.employees : [];
-        salespersonSelect.innerHTML = '<option value="">Select salesperson...</option>' + employees
-          .map((e) => `<option value="${escapeHtml(e.empno)}">${escapeHtml(e.name)} (${escapeHtml(e.empno)})</option>`)
-          .join('');
+        await loadNewSaleFormOptions(false);
       } catch (err) {
         showToast(err.message, 'error');
         closeNewSaleModal();
@@ -811,6 +1154,180 @@
     function closeNewSaleModal() {
       newSaleModal.classList.remove('open');
       newSaleForm.reset();
+      newSaleItems = [];
+      newSaleProducts = [];
+      canAddSaleDetails = false;
+      newSaleItemsSection.hidden = true;
+      saleDetailPermissionNotice.hidden = true;
+      noSaleProductsNotice.hidden = true;
+      newSaleProductSelect.disabled = false;
+      addNewSaleItemBtn.disabled = false;
+      newSaleUnitPrice.value = '—';
+      newSaleQuantity.value = '1';
+      renderNewSaleItems();
+    }
+
+    function productOptionText(product) {
+      const price = product.unit_price === null || product.unit_price === undefined
+        ? 'No price for sale date'
+        : formatCurrency(product.unit_price);
+      return `${product.description || product.prodcode} (${product.prodcode}) — ${price}`;
+    }
+
+    function updateNewDetailPreview() {
+      const product = saleDetailState.products.find(item => item.prodcode === newDetailProductSelect.value);
+      const quantity = Number(newDetailQuantity.value);
+      const unitPrice = Number(product?.unit_price);
+      newDetailPrice.value = product && Number.isFinite(unitPrice) ? formatCurrency(unitPrice) : '—';
+      newDetailSubtotal.value = product && quantity > 0 && Number.isFinite(unitPrice)
+        ? formatCurrency(roundedAmount(quantity * unitPrice))
+        : '—';
+    }
+
+    function updateDetailRowPreview(row) {
+      const productSelect = row.querySelector('[data-detail-product]');
+      const quantityInput = row.querySelector('[data-detail-quantity]');
+      const selectedOption = productSelect?.selectedOptions?.[0];
+      const unitPrice = Number(selectedOption ? selectedOption.dataset.price : row.dataset.unitPrice);
+      const quantity = Number(quantityInput?.value);
+      row.querySelector('.detail-unit-price').textContent = Number.isFinite(unitPrice) ? formatCurrency(unitPrice) : '—';
+      row.querySelector('.detail-line-subtotal').textContent = quantity > 0 && Number.isFinite(unitPrice)
+        ? formatCurrency(roundedAmount(quantity * unitPrice))
+        : '—';
+      updateSaleDetailsGrandTotal();
+    }
+
+    function updateSaleDetailsGrandTotal() {
+      const total = Array.from(saleDetailsTableBody.querySelectorAll('[data-detail-row]'))
+        .reduce((sum, row) => {
+          const productSelect = row.querySelector('[data-detail-product]');
+          const selectedOption = productSelect?.selectedOptions?.[0];
+          const unitPrice = Number(selectedOption?.dataset.price || row.dataset.unitPrice);
+          const quantity = Number(row.querySelector('[data-detail-quantity]')?.value);
+          return sum + (quantity > 0 && Number.isFinite(unitPrice) ? roundedAmount(quantity * unitPrice) : 0);
+        }, 0);
+      document.getElementById('saleDetailsGrandTotal').textContent = formatCurrency(roundedAmount(total));
+    }
+
+    function renderSaleDetails() {
+      const { items, products, permissions } = saleDetailState;
+      const activeProductCodes = new Set(items.map(item => item.prodcode));
+      const allProducts = [...products];
+      items.forEach(item => {
+        if (!allProducts.some(product => product.prodcode === item.prodcode)) {
+          allProducts.push({
+            prodcode: item.prodcode,
+            description: item.product_name || item.prodcode,
+            unit_price: item.unit_price
+          });
+        }
+      });
+
+      newSaleDetailForm.hidden = !permissions.canAdd;
+      const addableProducts = products.filter(product =>
+        !activeProductCodes.has(product.prodcode)
+        && product.unit_price !== null
+        && product.unit_price !== undefined
+      );
+      newDetailProductSelect.innerHTML = '<option value="">Select product...</option>' + addableProducts
+        .map(product => `<option value="${escapeHtml(product.prodcode)}" data-price="${escapeHtml(product.unit_price)}">${escapeHtml(productOptionText(product))}</option>`)
+        .join('');
+      updateNewDetailPreview();
+
+      if (items.length === 0) {
+        saleDetailsTableBody.innerHTML = '<tr><td colspan="5" class="empty-state">No items have been added to this sale.</td></tr>';
+        updateSaleDetailsGrandTotal();
+        return;
+      }
+
+      saleDetailsTableBody.innerHTML = items.map(item => {
+        const options = allProducts.map(product => {
+          const alreadyUsed = activeProductCodes.has(product.prodcode) && product.prodcode !== item.prodcode;
+          const noPrice = product.unit_price === null || product.unit_price === undefined;
+          return `<option value="${escapeHtml(product.prodcode)}" data-price="${escapeHtml(product.unit_price ?? '')}" ${product.prodcode === item.prodcode ? 'selected' : ''} ${alreadyUsed || noPrice ? 'disabled' : ''}>${escapeHtml(productOptionText(product))}</option>`;
+        }).join('');
+        const productControl = permissions.canEdit
+          ? `<select data-detail-product aria-label="Product for ${escapeHtml(item.prodcode)}">${options}</select>`
+          : escapeHtml(item.product_name || item.prodcode);
+        const quantityControl = permissions.canEdit
+          ? `<input type="number" min="1" step="1" value="${escapeHtml(formatQuantity(item.quantity))}" data-detail-quantity aria-label="Quantity for ${escapeHtml(item.prodcode)}">`
+          : escapeHtml(formatQuantity(item.quantity));
+        const actions = [
+          permissions.canEdit ? '<button type="button" class="btn btn-primary" data-save-detail>Save</button>' : '',
+          permissions.canDelete ? '<button type="button" class="btn" data-delete-detail>Remove</button>' : ''
+        ].filter(Boolean).join('');
+        return `
+          <tr data-detail-row data-prodcode="${escapeHtml(item.prodcode)}" data-unit-price="${escapeHtml(item.unit_price)}">
+            <td>${productControl}</td>
+            <td class="numeric">${quantityControl}</td>
+            <td class="numeric detail-unit-price">${formatCurrency(item.unit_price)}</td>
+            <td class="numeric detail-line-subtotal">${formatCurrency(item.line_amount)}</td>
+            <td class="numeric"><div class="detail-actions">${actions || '—'}</div></td>
+          </tr>
+        `;
+      }).join('');
+
+      saleDetailsTableBody.querySelectorAll('[data-detail-row]').forEach(updateDetailRowPreview);
+    }
+
+    async function loadSaleDetails(transno) {
+      saleDetailsTableBody.innerHTML = '<tr><td colspan="5" class="empty-state">Loading sale details...</td></tr>';
+      try {
+        const res = await fetch(`/api/sales/${encodeURIComponent(transno)}/details`);
+        if (res.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Failed to load sale details.');
+
+        saleDetailState.sale = data.sale;
+        saleDetailState.items = Array.isArray(data.items) ? data.items : [];
+        saleDetailState.products = Array.isArray(data.products) ? data.products : [];
+        saleDetailState.permissions = data.permissions || { canAdd: false, canEdit: false, canDelete: false };
+        document.getElementById('saleDetailsTitle').textContent = `Sale ${data.sale.transno}`;
+        document.getElementById('saleDetailsSummary').textContent = `Prices are based on ${data.sale.salesdate}.`;
+        renderSaleDetails();
+      } catch (err) {
+        saleDetailsTableBody.innerHTML = `<tr><td colspan="5" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+        document.getElementById('saleDetailsGrandTotal').textContent = '—';
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function openSaleDetails(transno) {
+      saleDetailsModal.classList.add('open');
+      document.getElementById('saleDetailsTitle').textContent = `Sale ${transno}`;
+      saleDetailState.sale = { transno };
+      await loadSaleDetails(transno);
+    }
+
+    function closeSaleDetails() {
+      saleDetailsModal.classList.remove('open');
+      newSaleDetailForm.reset();
+      newDetailPrice.value = '—';
+      newDetailSubtotal.value = '—';
+    }
+
+    async function saveSaleDetail(url, method, payload, button) {
+      if (!saleDetailState.sale?.transno) return;
+      if (button) button.disabled = true;
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: payload ? JSON.stringify(payload) : undefined
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Failed to save sale detail.');
+        showToast(data.message || 'Sale details updated.');
+        await loadSaleDetails(saleDetailState.sale.transno);
+        await loadSales();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        if (button) button.disabled = false;
+      }
     }
 
     let searchTimer = null;
@@ -827,16 +1344,163 @@
     pageControls.addEventListener('click', (ev) => { const b = ev.target.closest('[data-page]'); if (!b) return; state.page = Number(b.dataset.page); loadSales(); });
     document.getElementById('pageSizeSelect').addEventListener('change', (ev) => { state.pageSize = Math.min(20, Math.max(5, Number(ev.target.value) || 10)); state.page = 1; loadSales(); });
     newSaleBtn.addEventListener('click', openNewSaleModal);
+    newSaleProductSelect.addEventListener('change', updateNewSaleProductPrice);
+    document.querySelector('.quantity-stepper-buttons').addEventListener('click', (ev) => {
+      const button = ev.target.closest('[data-quantity-step]');
+      if (!button) return;
+      const current = Number(newSaleQuantity.value);
+      const next = roundedAmount((Number.isFinite(current) ? current : 0) + Number(button.dataset.quantityStep));
+      newSaleQuantity.value = String(Math.max(1, next));
+      newSaleQuantity.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    saleDateInput.addEventListener('change', async () => {
+      newSaleProductSelect.disabled = true;
+      try {
+        await loadNewSaleFormOptions(true);
+      } catch (err) {
+        newSaleProducts = [];
+        newSaleProductSelect.innerHTML = '<option value="">Prices unavailable for this date</option>';
+        noSaleProductsNotice.textContent = 'Product prices could not be loaded for this date.';
+        noSaleProductsNotice.hidden = !canAddSaleDetails;
+        addNewSaleItemBtn.disabled = true;
+        renderNewSaleItems();
+        updateNewSaleProductPrice();
+        showToast(err.message, 'error');
+      } finally {
+        newSaleProductSelect.disabled = false;
+      }
+    });
+    document.getElementById('addNewSaleItemBtn').addEventListener('click', () => {
+      if (!canAddSaleDetails) return;
+      const prodcode = newSaleProductSelect.value;
+      const product = newSaleProducts.find(item => item.prodcode === prodcode);
+      const quantity = newSaleQuantity.value.trim();
+      if (!product || product.unit_price === null || product.unit_price === undefined) {
+        showToast('Select a product with a price on the selected sale date.', 'error');
+        return;
+      }
+      if (!/^\d{1,8}$/.test(quantity) || Number(quantity) <= 0) {
+        showToast('Quantity must be a whole number greater than zero.', 'error');
+        return;
+      }
+      if (newSaleItems.some(item => item.prodcode === prodcode)) {
+        showToast('This product is already on the sale.', 'error');
+        return;
+      }
+
+      newSaleItems.push({ prodcode, quantity });
+      newSaleProductSelect.value = '';
+      newSaleQuantity.value = '1';
+      updateNewSaleProductPrice();
+      renderNewSaleItems();
+    });
+    newSaleItemsBody.addEventListener('input', (ev) => {
+      const row = ev.target.closest('[data-new-sale-row]');
+      if (!row || !ev.target.matches('[data-new-sale-quantity]')) return;
+      const item = newSaleItems.find(line => line.prodcode === row.dataset.newSaleRow);
+      const product = newSaleProducts.find(candidate => candidate.prodcode === row.dataset.newSaleRow);
+      if (!item) return;
+      item.quantity = ev.target.value;
+      const quantity = Number(item.quantity);
+      const unitPrice = Number(product?.unit_price);
+      row.querySelector('[data-new-sale-line-total]').textContent = quantity > 0 && Number.isFinite(unitPrice)
+        ? formatCurrency(roundedAmount(quantity * unitPrice))
+        : '—';
+      updateNewSaleTotals();
+    });
+    newSaleItemsBody.addEventListener('click', (ev) => {
+      const button = ev.target.closest('[data-remove-new-sale-item]');
+      if (!button) return;
+      newSaleItems = newSaleItems.filter(item => item.prodcode !== button.dataset.removeNewSaleItem);
+      renderNewSaleItems();
+    });
+    salesTableBody.addEventListener('click', (ev) => {
+      const button = ev.target.closest('[data-sale-details]');
+      if (button) openSaleDetails(button.dataset.saleDetails);
+    });
     document.getElementById('closeModalBtn').addEventListener('click', closeNewSaleModal);
     document.getElementById('cancelModalBtn').addEventListener('click', closeNewSaleModal);
+    document.getElementById('closeDetailsModalBtn').addEventListener('click', closeSaleDetails);
+    newDetailProductSelect.addEventListener('change', updateNewDetailPreview);
+    newDetailQuantity.addEventListener('input', updateNewDetailPreview);
+    newSaleDetailForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const button = addSaleDetailBtn;
+      button.disabled = true;
+      button.textContent = 'Adding...';
+      await saveSaleDetail(
+        `/api/sales/${encodeURIComponent(saleDetailState.sale.transno)}/details`,
+        'POST',
+        { prodcode: newDetailProductSelect.value, quantity: newDetailQuantity.value },
+        button
+      );
+      button.textContent = 'Add item';
+      newSaleDetailForm.reset();
+      newDetailPrice.value = '—';
+      newDetailSubtotal.value = '—';
+      button.disabled = false;
+    });
+    saleDetailsTableBody.addEventListener('input', (ev) => {
+      const row = ev.target.closest('[data-detail-row]');
+      if (row && ev.target.matches('[data-detail-quantity]')) updateDetailRowPreview(row);
+    });
+    saleDetailsTableBody.addEventListener('change', (ev) => {
+      const row = ev.target.closest('[data-detail-row]');
+      if (row && ev.target.matches('[data-detail-product]')) updateDetailRowPreview(row);
+    });
+    saleDetailsTableBody.addEventListener('click', async (ev) => {
+      const row = ev.target.closest('[data-detail-row]');
+      if (!row) return;
+      const oldProdcode = row.dataset.prodcode;
+      if (ev.target.closest('[data-save-detail]')) {
+        const button = ev.target.closest('[data-save-detail]');
+        const quantity = row.querySelector('[data-detail-quantity]').value;
+        if (!/^\d{1,8}$/.test(quantity) || Number(quantity) <= 0) {
+          showToast('Quantity must be a whole number greater than zero.', 'error');
+          return;
+        }
+        await saveSaleDetail(
+          `/api/sales/${encodeURIComponent(saleDetailState.sale.transno)}/details/${encodeURIComponent(oldProdcode)}`,
+          'PUT',
+          {
+            prodcode: row.querySelector('[data-detail-product]').value,
+            quantity
+          },
+          button
+        );
+      }
+      if (ev.target.closest('[data-delete-detail]')) {
+        if (!window.confirm(`Remove ${oldProdcode} from sale ${saleDetailState.sale.transno}?`)) return;
+        const button = ev.target.closest('[data-delete-detail]');
+        await saveSaleDetail(
+          `/api/sales/${encodeURIComponent(saleDetailState.sale.transno)}/details/${encodeURIComponent(oldProdcode)}`,
+          'DELETE',
+          null,
+          button
+        );
+      }
+    });
     newSaleForm.addEventListener('submit', async (ev) => {
-      ev.preventDefault(); saveSaleBtn.disabled = true; saveSaleBtn.textContent = 'Creating...';
+      ev.preventDefault();
+      saveSaleBtn.disabled = true;
+      saveSaleBtn.textContent = 'Saving...';
       try {
-        const res = await fetch('/api/sales', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ salesdate: saleDateInput.value, custno: customerSelect.value, empno: salespersonSelect.value }) });
+        const res = await fetch('/api/sales', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            salesdate: saleDateInput.value,
+            custno: customerSelect.value,
+            empno: salespersonSelect.value,
+            details: canAddSaleDetails
+              ? newSaleItems.map(item => ({ prodcode: item.prodcode, quantity: item.quantity }))
+              : []
+          })
+        });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || 'Failed to create sale.');
         showToast(data.message || 'Sale created successfully.'); closeNewSaleModal(); state.page = 1; await loadSales();
-      } catch (err) { showToast(err.message, 'error'); } finally { saveSaleBtn.disabled = false; saveSaleBtn.textContent = 'Create Sale'; }
+      } catch (err) { showToast(err.message, 'error'); } finally { saveSaleBtn.disabled = false; saveSaleBtn.textContent = 'Save Transaction'; }
     });
     document.getElementById('logoutBtn').addEventListener('click', async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } finally { window.location.href = '/'; } });
     async function loadSessionUser() {

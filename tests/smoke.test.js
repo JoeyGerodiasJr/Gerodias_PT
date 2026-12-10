@@ -798,12 +798,12 @@ assertTest(
   'New Sale Header, Auto-Numbering, Dropdowns, and Add Permission',
   salesContent.includes('id="newSaleBtn"')
     && salesContent.includes('id="newSaleModal"')
-    && salesContent.includes('Transaction # (Auto-numbered)')
+    && salesContent.includes('Transaction Number (Auto-assigned)')
     && salesContent.includes('id="transNoInput" readonly')
     && salesContent.includes('id="customerSelect"')
     && salesContent.includes('id="salespersonSelect"')
     && salesContent.includes('function formatLocalDate(date)')
-    && salesContent.includes("fetch('/api/sales/form-options')")
+    && salesContent.includes('/api/sales/form-options?')
     && salesContent.includes("fetch('/api/sales'")
     && indexContent.includes('async function getNextSalesTransNo()')
     && indexContent.includes("app.get('/api/sales/form-options', requireAuth, checkPermission('Sales', 'can_add_sale')")
@@ -814,6 +814,69 @@ assertTest(
       indexContent.indexOf("app.post('/api/sales'")
     ).includes('salesRights?.can_create'),
   'New Sale modal, transaction number generation, customer/salesperson selectors, or Add permission is missing'
+);
+
+assertTest(
+  'SMK-049',
+  'New Sale Modal Includes Dated-Priced Line Items',
+  salesContent.includes('id="newSaleItemsBody"')
+    && salesContent.includes('id="newSaleProductSelect"')
+    && salesContent.includes('id="newSaleQuantity"')
+    && salesContent.includes('newSaleQuantity" type="number" min="1" step="1"')
+    && salesContent.includes('newDetailQuantity" type="number" min="1" step="1"')
+    && salesContent.includes('data-quantity-step="1"')
+    && salesContent.includes('data-quantity-step="-1"')
+    && salesContent.includes('Number(button.dataset.quantityStep)')
+    && salesContent.includes('id="newSaleTotal"')
+    && salesContent.includes('function formatQuantity(quantity)')
+    && salesContent.includes('[hidden] { display: none !important; }')
+    && salesContent.includes('id="saleDetailPermissionNotice"')
+    && salesContent.includes('id="noSaleProductsNotice"')
+    && salesContent.includes('newSaleItems.map(item => ({ prodcode: item.prodcode, quantity: item.quantity }))')
+    && indexContent.includes('function getActiveProductsPricedAsOf(salesdate)')
+    && indexContent.includes('canAddSaleDetail ? getActiveProductsPricedAsOf(salesdate) : []')
+    && indexContent.includes('const detailPayloads = Array.isArray(req.body?.details) ? req.body.details : [];')
+    && indexContent.includes('.insert(details.map(detail => ({ transno, ...detail, is_deleted: false })))'),
+  'New sale modal does not collect dated-price line items or create them with the transaction'
+);
+
+assertTest(
+  'SMK-050',
+  'Sales Detail Access Respects Admin Roles and User Rights',
+  indexContent.includes("return name.includes('super') || name.includes('system admin') || name.includes('sysadmin');")
+    && indexContent.includes("return name.includes('manager') || (name.includes('admin') && !name.includes('super'));")
+    && indexContent.includes('if (isSuperadminRole(roleName) || isManagerRole(roleName)) return true;')
+    && indexContent.includes('const moduleEnabled = moduleRights?.enabled === true || moduleRights?.can_read === true;')
+    && indexContent.includes("moduleRights?.granular_permission?.[permissionKey] === true")
+    && indexContent.includes("checkPermission('Sales', 'can_add_sale_detail')")
+    && indexContent.includes("checkPermission('Sales', 'can_edit_sale_detail')")
+    && indexContent.includes("checkPermission('Sales', 'can_delete_sale_detail')")
+    && indexContent.includes('if (detailPayloads.length > 0 && !hasModuleActionPermission(req, \'Sales\', \'can_add_sale_detail\'))'),
+  'Admin role bypass or per-action sale detail permission checks are missing'
+);
+
+const salesDetailDeleteRoutePath = indexContent.indexOf("'/api/sales/:transno/details/:prodcode',");
+const salesDetailDeleteRouteStart = indexContent.lastIndexOf('app.delete(', salesDetailDeleteRoutePath);
+const salesDetailDeleteRouteEnd = indexContent.indexOf("app.delete('/api/sales/:id'", salesDetailDeleteRouteStart);
+assertTest(
+  'SMK-048',
+  'Sale Detail CRUD, Point-in-Time Pricing, and Soft Delete',
+  salesContent.includes('id="saleDetailsModal"')
+    && salesContent.includes('id="newSaleDetailForm"')
+    && salesContent.includes('data-save-detail')
+    && salesContent.includes('data-delete-detail')
+    && salesContent.includes('saleDetailsGrandTotal')
+    && indexContent.includes('function validateSalesDetailPayload(payload)')
+    && indexContent.includes('Quantity must be a whole number greater than zero.')
+    && indexContent.includes("'/api/sales/:transno/details'")
+    && indexContent.includes("'/api/sales/:transno/details/:prodcode'")
+    && indexContent.includes(".lte('effdate', salesdate)")
+    && salesDetailDeleteRouteStart >= 0
+    && salesDetailDeleteRouteEnd > salesDetailDeleteRouteStart
+    && indexContent.slice(salesDetailDeleteRouteStart, salesDetailDeleteRouteEnd).includes(".update({ is_deleted: true })")
+    && /prodcode:\s*validated\.value\.prodcode,\s*quantity:\s*validated\.value\.quantity/.test(indexContent)
+    && indexContent.includes('This product is already on the sale.'),
+  'Sale detail editor, validation, price-as-of-sale-date lookup, granular API routes, soft delete, or product/quantity update is missing'
 );
 
 const sidebarPageContents = [
@@ -844,6 +907,37 @@ assertTest(
     && sidebarSectionsContent.includes("item.closest('[hidden], .role-hidden, .search-hidden, .ss-hidden')")
     && sidebarSectionsContent.includes('new MutationObserver(updateSidebarSectionHeadings)'),
   'Sidebar section headings should stay visible for users with visible links and hide only when all links are hidden'
+);
+
+const mutationToastPages = ['products', 'customers', 'departments', 'employees', 'jobs']
+  .map(page => fs.readFileSync(path.join(ROOT_DIR, 'public', `${page}.html`), 'utf8'));
+assertTest(
+  'SMK-051',
+  'Catalog Add and Remove Actions Use Matching Success Toasts',
+  mutationToastPages.every(content =>
+    content.includes('id="toastContainer"')
+    && content.includes('.toast.success { background:#198754; }')
+    && content.includes('function showToast(')
+    && content.includes('window.setTimeout')
+    && content.includes('showToast(data.message')
+  ),
+  'Products, customers, departments, employees, and jobs should show matching transient success toasts'
+);
+
+assertTest(
+  'SMK-052',
+  'New Products Can Start with an Effective-Today Price',
+  productsContent.includes('id="initialPriceField"')
+    && productsContent.includes('id="initialUnitPriceInput" name="initialUnitPrice" type="number"')
+    && productsContent.includes("Boolean(product)||!state.canAddPrice")
+    && productsContent.includes('const initialUnitPrice=initialUnitPriceInput.value.trim();')
+    && productsContent.includes('today.getFullYear()')
+    && productsContent.includes('JSON.stringify({effdate,unitprice:initialUnitPrice})')
+    && productsContent.includes('/prices')
+    && productsContent.includes('initial price could not be saved')
+    && productsContent.includes('created with initial price history.')
+    && indexContent.includes("requireProductAction('can_add_price')"),
+  'Product creation should optionally add an initial price history record using the existing permission-checked endpoint'
 );
 
 console.log('\n------------------------------------------------------');
