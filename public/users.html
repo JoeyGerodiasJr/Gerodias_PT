@@ -1217,7 +1217,12 @@ button:active:not(:disabled) {
     .nav-group[open] > .nav-group-toggle .nav-group-chevron { transform: rotate(90deg); }
     .nav-submenu { display: flex; flex-direction: column; gap: 4px; padding-left: 0; transition: padding-left 0.2s ease; }
     sidebar:hover .nav-submenu, sidebar:focus-within .nav-submenu { padding-left: 16px; }
-</style>
+    .app-toast { position:fixed; top:24px; left:50%; z-index:3000; display:flex; max-width:calc(100vw - 30px); align-items:center; gap:10px; padding:12px 20px; border:1px solid rgba(46,204,113,.4); border-radius:12px; background:rgba(4,15,24,.95); box-shadow:0 12px 30px rgba(0,0,0,.5); color:#5effa2; font-size:14px; font-weight:600; opacity:0; transform:translate(-50%,-30px); transition:transform .35s ease,opacity .35s ease; }
+    .app-toast.show { opacity:1; transform:translate(-50%,0); }
+    .app-toast::before { content:'✓'; font-size:17px; line-height:1; }
+    .app-toast-error { border-color:rgba(220,53,69,.65); color:#ff6b6b; }
+    .app-toast-error::before { content:'×'; }
+ </style>
 </head>
 <body>
 
@@ -1468,6 +1473,21 @@ button:active:not(:disabled) {
   })();
 </script>
 <script>
+function showToast(message, type = 'success') {
+  const isError = type === 'error' || type === 'delete' || type === 'remove';
+  const toast = document.createElement('div');
+  toast.className = `app-toast${isError ? ' app-toast-error' : ''}`;
+  toast.setAttribute('role', isError ? 'alert' : 'status');
+  toast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+  toast.textContent = String(message ?? '');
+  document.body.appendChild(toast);
+  window.requestAnimationFrame(() => toast.classList.add('show'));
+  window.setTimeout(() => {
+    toast.classList.remove('show');
+    window.setTimeout(() => toast.remove(), 350);
+  }, 3600);
+}
+
 let usersData = [];
 const APP_MODULES = ['Customer', 'Product', 'Human Resources', 'Sales', 'Reports'];
 
@@ -1783,8 +1803,10 @@ if (userForm) {
 
       userModal.classList.add('hidden');
       await loadUsers();
+      showToast(data.message || `User ${isEdit ? 'updated' : 'added'} successfully.`);
     } catch (err) {
       modalError.textContent = err.message;
+      showToast(err.message, 'error');
     }
   });
 }
@@ -2006,9 +2028,11 @@ if (rightsForm) {
       if (!res.ok) throw new Error(data.message || 'Failed to update rights.');
 
       rightsModal.classList.add('hidden');
+      showToast(data.message || 'User rights updated successfully.');
     } catch (err) {
       rightsAlert.textContent = err.message;
       rightsAlert.classList.remove('hidden');
+      showToast(err.message, 'error');
     } finally {
       saveBtn.disabled = false;
       saveBtn.textContent = 'Save Rights';
@@ -2023,8 +2047,9 @@ window.approveUser = async function(id) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Approval failed.');
     await loadUsers();
+    showToast(data.message || 'User approved successfully.');
   } catch (err) {
-    alert(err.message);
+    showToast(err.message, 'error');
   }
 };
 
@@ -2035,8 +2060,9 @@ window.rejectUser = async function(id) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Rejection failed.');
     await loadUsers();
+    showToast(data.message || 'User rejected.', 'error');
   } catch (err) {
-    alert(err.message);
+    showToast(err.message, 'error');
   }
 };
 
@@ -2051,8 +2077,9 @@ window.toggleBlock = async function(id, shouldBlock) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Block update failed.');
     await loadUsers();
+    showToast(data.message || `User ${shouldBlock ? 'blocked' : 'unblocked'} successfully.`, shouldBlock ? 'error' : 'success');
   } catch (err) {
-    alert(err.message);
+    showToast(err.message, 'error');
   }
 };
 
@@ -2066,8 +2093,9 @@ window.deleteUser = async function(id) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Delete failed.');
     await loadUsers();
+    showToast(data.message || 'User deleted successfully.', 'error');
   } catch (err) {
-    alert(err.message);
+    showToast(err.message, 'error');
   }
 };
 

@@ -261,7 +261,8 @@ assertTest(
     && splashContent.includes("sessionStorage.setItem('hopeLogin'")
     && dashboardContent.includes("params.get('login') !== '1'")
     && dashboardContent.includes("sessionStorage.getItem('hopeLogin'")
-    && dashboardContent.includes('✓ Logged in successfully')
+    && dashboardContent.includes("toast.textContent = 'Logged in successfully'")
+    && dashboardContent.includes(".app-toast::before { content: '✓'")
     && splashContent.includes("params.get('logout') !== '1' && !flagged")
     && usersContent.includes("window.location.href = '/?logout=1'")
     && customersContent.includes("window.location.href = '/?logout=1'"),
@@ -886,6 +887,34 @@ assertTest(
   'Sale detail editor, validation, price-as-of-sale-date lookup, granular API routes, soft delete, or product/quantity update is missing'
 );
 
+const paymentSchemaMigrationPath = path.join(
+  ROOT_DIR,
+  'supabase',
+  'migrations',
+  '20261210041230_s4_dba_09_payment_method_overpayment_guard.sql'
+);
+const paymentSchemaMigration = fs.existsSync(paymentSchemaMigrationPath)
+  ? fs.readFileSync(paymentSchemaMigrationPath, 'utf8')
+  : '';
+assertTest(
+  'SMK-053',
+  'Payment Recording Modal, Balance Validation, and Payment Add Permission',
+  salesContent.includes('id="paymentModal"')
+    && salesContent.includes('id="paymentDateInput"')
+    && salesContent.includes('id="paymentAmountInput" type="number" min="0.01" step="0.01"')
+    && salesContent.includes('id="paymentMethodInput"')
+    && salesContent.includes('/api/sales/${encodeURIComponent(transno)}/payments')
+    && indexContent.includes("'/api/sales/:transno/payments'")
+    && indexContent.includes("checkPermission('Reports', 'can_add_payment')")
+    && indexContent.includes("can_add_payment: ['CREATE_PAYMENT', 'can_add_payment']")
+    && indexContent.includes('Payment amount must be greater than zero and have at most two decimal places.')
+    && indexContent.includes("amount > balanceDue")
+    && indexContent.includes("from('v_payment_balance')")
+    && paymentSchemaMigration.includes('ADD COLUMN IF NOT EXISTS payment_method')
+    && paymentSchemaMigration.includes('trg_validate_payment_overpayment'),
+  'Payment modal, payment API, balance validation, Payment - Add permission, or DBA schema prerequisite is missing'
+);
+
 const sidebarPageContents = [
   dashboardContent,
   customersContent,
@@ -916,19 +945,39 @@ assertTest(
   'Sidebar section headings should stay visible for users with visible links and hide only when all links are hidden'
 );
 
-const mutationToastPages = ['products', 'customers', 'departments', 'employees', 'jobs']
-  .map(page => fs.readFileSync(path.join(ROOT_DIR, 'public', `${page}.html`), 'utf8'));
+const allToastPages = [
+  salesContent,
+  productsContent,
+  customersContent,
+  fs.readFileSync(path.join(ROOT_DIR, 'public', 'departments.html'), 'utf8'),
+  fs.readFileSync(path.join(ROOT_DIR, 'public', 'employees.html'), 'utf8'),
+  fs.readFileSync(path.join(ROOT_DIR, 'public', 'jobs.html'), 'utf8'),
+  usersContent,
+  dashboardContent,
+  splashContent
+];
 assertTest(
   'SMK-051',
-  'Catalog Add and Remove Actions Use Matching Success Toasts',
-  mutationToastPages.every(content =>
-    content.includes('id="toastContainer"')
-    && content.includes('.toast.success { background:#198754; }')
-    && content.includes('function showToast(')
-    && content.includes('window.setTimeout')
-    && content.includes('showToast(data.message')
-  ),
-  'Products, customers, departments, employees, and jobs should show matching transient success toasts'
+  'All Tabs Use the Green Success and Red Removal Toast Style',
+  allToastPages.every(content =>
+    content.includes('.app-toast')
+    && content.includes('.app-toast-error')
+    && content.includes('.app-toast.show')
+    && /color:\s*#5effa2/i.test(content)
+    && /color:\s*#ff6b6b/i.test(content)
+    && !content.includes('toast.css')
+    && !content.includes('toast.js')
+  )
+    && customersContent.includes("'Customer deleted successfully.', 'error'")
+    && productsContent.includes("restore?'success':'error'")
+    && productsContent.includes("showToast(data.message||'Price deleted successfully.','error')")
+    && fs.readFileSync(path.join(ROOT_DIR, 'public', 'departments.html'), 'utf8').includes("restore ? 'success' : 'error'")
+    && fs.readFileSync(path.join(ROOT_DIR, 'public', 'jobs.html'), 'utf8').includes("restore ? 'success' : 'error'")
+    && fs.readFileSync(path.join(ROOT_DIR, 'public', 'employees.html'), 'utf8').includes("restore ? 'success' : 'error'")
+    && salesContent.includes("method === 'DELETE' ? 'error' : 'success'")
+    && usersContent.includes("User deleted successfully.', 'error'")
+    && usersContent.includes("User rejected.', 'error'"),
+  'Toast appearance, red deletion/removal states, or in-page-only assets are inconsistent across app tabs'
 );
 
 assertTest(
