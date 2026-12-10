@@ -145,7 +145,10 @@ const REPORT_PERMISSION_KEYS = [
   'can_view_product_master_list',
   'can_view_active_employees',
   'can_view_all_employees',
-  'can_view_employee_job_history'
+  'can_view_employee_job_history',
+  'can_view_top_customers',
+  'can_view_top_products',
+  'can_view_top_sales'
 ];
 
 function hasOtpHashSecret() {
@@ -2772,7 +2775,10 @@ app.get('/api/reports/permissions', requireAuth, async (req, res) => {
         productMasterList: reportPermissions.can_view_product_master_list,
         activeEmployees: reportPermissions.can_view_active_employees,
         allEmployees: reportPermissions.can_view_all_employees,
-        employeeJobHistory: reportPermissions.can_view_employee_job_history
+        employeeJobHistory: reportPermissions.can_view_employee_job_history,
+        topCustomers: reportPermissions.can_view_top_customers,
+        topProducts: reportPermissions.can_view_top_products,
+        topSales: reportPermissions.can_view_top_sales
       },
       canViewSalary: canViewJobHistorySalary(req)
     });
@@ -2862,6 +2868,71 @@ app.get(
       res.status(500).json({ message: 'Failed to load Employee Job History.' });
     }
   }
+);
+
+function normalizeReportDate(value) {
+  const date = typeof value === 'string' ? value.trim() : '';
+  if (!date) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date
+    ? undefined
+    : date;
+}
+
+function getTopReportParams(req, res) {
+  const startDate = normalizeReportDate(req.query.startDate);
+  const endDate = normalizeReportDate(req.query.endDate);
+  const rawTopN = typeof req.query.topN === 'string' ? req.query.topN.trim() : '';
+  const topN = rawTopN ? Number(rawTopN) : 10;
+
+  if (startDate === undefined || endDate === undefined) {
+    res.status(400).json({ message: 'Date filters must use a valid YYYY-MM-DD format.' });
+    return null;
+  }
+  if (startDate && endDate && startDate > endDate) {
+    res.status(400).json({ message: 'Start date cannot be after end date.' });
+    return null;
+  }
+  if (!Number.isInteger(topN) || topN < 1 || topN > 100) {
+    res.status(400).json({ message: 'Top N must be a whole number from 1 to 100.' });
+    return null;
+  }
+  return { p_start_date: startDate, p_end_date: endDate, p_top_n: topN };
+}
+
+function topReportRoute(rpcName, permissionKey, reportLabel) {
+  return [
+    requireAuth,
+    checkPermission('Reports', permissionKey),
+    async (req, res) => {
+      try {
+        const params = getTopReportParams(req, res);
+        if (!params) return;
+        const { data, error } = await supabase.rpc(rpcName, params);
+        if (error) throw error;
+        res.json({ records: data || [] });
+      } catch (err) {
+        console.error(`${reportLabel} report error:`, err);
+        res.status(500).json({ message: `Failed to load ${reportLabel}.` });
+      }
+    }
+  ];
+}
+
+app.get(
+  '/api/reports/top-customers',
+  ...topReportRoute('rpt_top_customers', 'can_view_top_customers', 'Top Customers')
+);
+
+app.get(
+  '/api/reports/top-products',
+  ...topReportRoute('rpt_top_products', 'can_view_top_products', 'Top Products')
+);
+
+app.get(
+  '/api/reports/top-sales',
+  ...topReportRoute('rpt_top_sales', 'can_view_top_sales', 'Top Sales')
 );
 
 function normalizeEmployeeNo(value) {
