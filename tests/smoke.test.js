@@ -739,6 +739,10 @@ assertTest(
     && indexContent.includes("requireHrAction('can_add_job_history')")
     && indexContent.includes("requireHrAction('can_edit_job_history')")
     && indexContent.includes("requireHrAction('can_delete_job_history')")
+    && indexContent.includes("'/api/employees/:empno/job-history/:effdate/restore'")
+    && indexContent.includes(".update({ is_deleted: false })")
+    && indexContent.includes(".eq('is_deleted', true)")
+    && indexContent.includes('is_deleted: row.is_deleted')
     && indexContent.includes('function requireJobHistoryAccess')
     && indexContent.includes('function validateJobHistoryPayload(payload, employee)')
     && indexContent.includes("change_type: 'Hire'")
@@ -748,7 +752,10 @@ assertTest(
     && employeesContent.includes('id="jobHistoryForm"')
     && employeesContent.includes('data-view-job-history')
     && employeesContent.includes('data-edit-job-history')
-    && employeesContent.includes('data-delete-job-history'),
+    && employeesContent.includes('data-delete-job-history')
+    && employeesContent.includes('data-restore-job-history')
+    && employeesContent.includes('No active job history records found.')
+    && employeesContent.includes('<th>Status</th>'),
   'Job history CRUD endpoints, per-action RBAC, validation, or modal controls are missing'
 );
 

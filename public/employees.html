@@ -297,13 +297,22 @@
     .row-actions { display:flex; gap:8px; white-space:nowrap; }
     .modal-backdrop { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72); }
     .employee-modal { width:min(580px,100%); max-height:calc(100vh - 40px); overflow-y:auto; background:#061823; border:1px solid var(--border); border-radius:16px; box-shadow:0 24px 70px rgba(0,0,0,.55); }
-    .employee-modal.history-modal { width:min(780px,100%); }
+    .employee-modal.history-modal { width:min(1080px,100%); }
     .history-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px; }
     .history-toolbar-copy { min-width:0; }
     .history-description { margin:4px 0 0; color:var(--muted); font-size:12px; line-height:1.4; }
-    .history-table-wrap { overflow-x:auto; padding:0 18px; }
-    .history-table { min-width:680px; }
-    .history-table th,.history-table td { padding:12px; }
+    .history-table-wrap { overflow-x:auto; padding:0 12px; }
+    .history-table { width:100%; min-width:0; table-layout:fixed; }
+    .history-table th,.history-table td { padding:9px 7px; white-space:normal; }
+    .history-table th:nth-child(1) { width:15%; }
+    .history-table th:nth-child(2) { width:11%; }
+    .history-table th:nth-child(3) { width:17%; }
+    .history-table th:nth-child(4) { width:15%; }
+    .history-table th:nth-child(5) { width:12%; }
+    .history-table th:nth-child(6) { width:12%; }
+    .history-table th:nth-child(7) { width:18%; }
+    .history-table .row-actions { flex-wrap:nowrap; gap:4px; }
+    .history-table .btn-small { padding:6px 8px; font-size:11px; }
     .profile-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:18px; border-bottom:1px solid var(--border); }
     .profile-detail { min-width:0; padding:12px; border:1px solid rgba(255,255,255,.08); border-radius:10px; background:rgba(255,255,255,.035); }
     .profile-detail-label { display:block; margin-bottom:5px; color:var(--muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
@@ -341,6 +350,7 @@
     .close-btn { display:inline-flex; width:38px; height:38px; align-items:center; justify-content:center; padding:0 0 4px; font-size:24px; line-height:1; }
     input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(1); cursor:pointer; opacity:.9; }
     @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.hero-banner{min-height:0;align-items:flex-start;flex-direction:column;padding:26px 24px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}.employee-form,.assignment-section{grid-template-columns:1fr}.profile-grid{grid-template-columns:1fr 1fr}.timeline-entry{grid-template-columns:96px 20px minmax(0,1fr)}}
+    @media(max-width:640px){.history-table{min-width:680px}}
     @media(max-width:480px){.profile-grid{grid-template-columns:1fr}.history-toolbar{align-items:flex-start;flex-direction:column}.timeline-entry{grid-template-columns:82px 18px minmax(0,1fr);gap:8px}.timeline-date{font-size:11px}}
       .nav-group { display: flex; flex-direction: column; gap: 4px; }
     .nav-group-toggle { list-style: none; width: 100%; justify-content: space-between; }
@@ -593,7 +603,7 @@
       </details>
       <div class="history-table-wrap">
         <table class="history-table">
-          <thead><tr><th>Effective Date</th><th>Type</th><th>Department</th><th>Job Title</th><th>Salary</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Effective Date</th><th>Type</th><th>Department</th><th>Job Title</th><th>Salary</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody id="jobHistoryRows"></tbody>
         </table>
       </div>
@@ -1075,11 +1085,12 @@
         jobHistoryByDate.clear();
         data.history.forEach(entry => jobHistoryByDate.set(String(entry.effdate).slice(0, 10), entry));
         if (!data.history.length) {
-          jobHistoryRows.innerHTML = '<tr><td colspan="6" class="empty">No job history records found.</td></tr>';
+          jobHistoryRows.innerHTML = '<tr><td colspan="7" class="empty">No job history records found.</td></tr>';
           document.getElementById('employeeJobTimeline').innerHTML = '<div class="timeline-empty">No job history records found.</div>';
           return;
         }
-        document.getElementById('employeeJobTimeline').innerHTML = data.history.map(entry => {
+        const activeHistory = data.history.filter(entry => !entry.is_deleted);
+        document.getElementById('employeeJobTimeline').innerHTML = activeHistory.length ? activeHistory.map(entry => {
           const effdate = String(entry.effdate).slice(0, 10);
           const salaryText = Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           return `
@@ -1093,20 +1104,25 @@
               </div>
             </article>
           `;
-        }).join('');
+        }).join('') : '<div class="timeline-empty">No active job history records found.</div>';
         jobHistoryRows.innerHTML = data.history.map(entry => {
           const effdate = String(entry.effdate).slice(0, 10);
           const changeType = entry.change_type || 'Legacy';
           const salaryText = Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           const actions = [
-            state.canEditJobHistory
+            state.canEditJobHistory && !entry.is_deleted
               ? `<button class="btn btn-small" type="button" data-edit-job-history="${escapeHtml(effdate)}">Edit</button>`
               : '',
             state.canDeleteJobHistory
-              ? `<button class="btn btn-small btn-danger" type="button" data-delete-job-history="${escapeHtml(effdate)}">Delete</button>`
+              ? (entry.is_deleted
+                ? `<button class="btn btn-small btn-restored" type="button" data-restore-job-history="${escapeHtml(effdate)}">Restore</button>`
+                : `<button class="btn btn-small btn-danger" type="button" data-delete-job-history="${escapeHtml(effdate)}">Delete</button>`)
               : ''
           ].join('');
-          return `<tr><td>${escapeHtml(effdate)}</td><td>${escapeHtml(changeType)}</td><td>${escapeHtml(entry.deptname || entry.deptcode)}</td><td>${escapeHtml(entry.jobdesc || entry.jobcode)}</td><td>$${escapeHtml(salaryText)}</td><td><div class="row-actions">${actions}</div></td></tr>`;
+          const status = entry.is_deleted
+            ? '<span class="status inactive">Inactive</span>'
+            : '<span class="status">Active</span>';
+          return `<tr><td>${escapeHtml(effdate)}</td><td>${escapeHtml(changeType)}</td><td>${escapeHtml(entry.deptname || entry.deptcode)}</td><td>${escapeHtml(entry.jobdesc || entry.jobcode)}</td><td>$${escapeHtml(salaryText)}</td><td>${status}</td><td><div class="row-actions">${actions}</div></td></tr>`;
         }).join('');
       } catch (error) {
         jobHistoryRows.innerHTML = '';
@@ -1132,34 +1148,44 @@
         if (entry) openJobHistoryForm(entry);
         return;
       }
+      const restoreButton = event.target.closest('[data-restore-job-history]');
+      if (restoreButton) {
+        changeJobHistoryStatus(restoreButton.dataset.restoreJobHistory, true, restoreButton);
+        return;
+      }
       const deleteButton = event.target.closest('[data-delete-job-history]');
       if (!deleteButton) return;
       const effdate = deleteButton.dataset.deleteJobHistory;
       if (!window.confirm(`Delete job history entry effective ${effdate}?`)) return;
-      deleteButton.disabled = true;
+      await changeJobHistoryStatus(effdate, false, deleteButton);
+    });
+
+    async function changeJobHistoryStatus(effdate, restore, button) {
+      button.disabled = true;
       try {
         const response = await fetch(
-          `/api/employees/${encodeURIComponent(state.historyEmpno)}/job-history/${encodeURIComponent(effdate)}`,
-          { method: 'DELETE' }
+          `/api/employees/${encodeURIComponent(state.historyEmpno)}/job-history/${encodeURIComponent(effdate)}${restore ? '/restore' : ''}`,
+          { method: restore ? 'PATCH' : 'DELETE' }
         );
         const data = await response.json().catch(() => ({}));
         if (response.status === 401) {
           window.location.href = '/';
           return;
         }
-        if (!response.ok) throw new Error(data.message || 'Failed to delete job history entry.');
+        if (!response.ok) throw new Error(data.message || `Failed to ${restore ? 'restore' : 'delete'} job history entry.`);
         await loadJobHistory();
         await loadEmployees();
         jobHistoryError.classList.add('hidden');
-        showToast(data.message || 'Job history entry deleted successfully.');
+        showToast(data.message || `Job history entry ${restore ? 'restored' : 'deleted'} successfully.`, restore ? 'success' : 'error');
       } catch (error) {
         jobHistoryError.textContent = error.message;
         jobHistoryError.classList.remove('success');
         jobHistoryError.classList.remove('hidden');
+        showToast(error.message, 'error');
       } finally {
-        deleteButton.disabled = false;
+        button.disabled = false;
       }
-    });
+    }
 
     jobHistoryForm.addEventListener('submit', async event => {
       event.preventDefault();
