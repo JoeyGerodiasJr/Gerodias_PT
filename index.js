@@ -2947,9 +2947,8 @@ app.get(
 
       const { data, error } = await supabase
         .from('jobhistory')
-        .select('empno, effdate, change_type, deptcode, jobcode, salary, department (deptname), job (jobdesc)')
+        .select('empno, effdate, change_type, deptcode, jobcode, salary, is_deleted, department (deptname), job (jobdesc)')
         .eq('empno', empno)
-        .eq('is_deleted', false)
         .order('effdate', { ascending: false });
       if (error) throw error;
 
@@ -2963,7 +2962,8 @@ app.get(
           deptname: row.department?.deptname || row.deptcode,
           jobcode: row.jobcode,
           jobdesc: row.job?.jobdesc || row.jobcode,
-          salary: row.salary
+          salary: row.salary,
+          is_deleted: row.is_deleted
         }))
       });
     } catch (err) {
@@ -3124,6 +3124,43 @@ app.delete(
     } catch (err) {
       console.error('Job history soft delete error:', err);
       return res.status(500).json({ message: 'Failed to delete job history entry.' });
+    }
+  }
+);
+
+
+app.patch(
+  '/api/employees/:empno/job-history/:effdate/restore',
+  requireAuth,
+  checkPermission('Human Resources', 'can_view_employee'),
+  requireHrAction('can_delete_job_history'),
+  async (req, res) => {
+    try {
+      const empno = normalizeEmployeeNo(req.params.empno);
+      if (!empno) return res.status(400).json({ message: 'Employee number must be 1 to 5 alphanumeric characters.' });
+      const effdate = String(req.params.effdate || '').trim();
+      if (!isValidIsoDate(effdate)) {
+        return res.status(400).json({ message: 'Effective date must be in YYYY-MM-DD format.' });
+      }
+
+      const { data, error } = await supabase
+        .from('jobhistory')
+        .update({ is_deleted: false })
+        .eq('empno', empno)
+        .eq('effdate', effdate)
+        .eq('is_deleted', true)
+        .select('empno, effdate, change_type, deptcode, jobcode, salary, is_deleted')
+        .maybeSingle();
+      if (error?.code === '23505') {
+        return res.status(409).json({ message: 'A job history entry already exists for this effective date.' });
+      }
+      if (error) throw error;
+      if (!data) return res.status(404).json({ message: 'Inactive job history entry not found.' });
+
+      return res.json({ entry: data, message: 'Job history entry restored successfully.' });
+    } catch (err) {
+      console.error('Job history restore error:', err);
+      return res.status(500).json({ message: 'Failed to restore job history entry.' });
     }
   }
 );
