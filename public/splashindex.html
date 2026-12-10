@@ -786,7 +786,7 @@
                     <div class="label">Customers</div>
                 </div>
                 <div class="stat-box">
-                    <div class="number">124</div>
+                    <div class="number" id="salesCount">—</div>
                     <div class="label">Sales</div>
                 </div>
                 <div class="stat-box">
@@ -1454,7 +1454,9 @@
             const heroCard = document.querySelector('.hero-card');
             const numbers = Array.from(document.querySelectorAll('.stat-box .number'))
                 .filter(function (number) {
-                    return number.id !== 'customerCount' && number.id !== 'employeeCount';
+                    return number.id !== 'customerCount'
+                        && number.id !== 'employeeCount'
+                        && number.id !== 'salesCount';
                 });
             if (heroCard && numbers.length && 'IntersectionObserver' in window && !reduceMotion) {
                 const targets = Array.from(numbers).map(function (n) {
@@ -1483,6 +1485,7 @@
 
             const customerCount = document.getElementById('customerCount');
             const employeeCount = document.getElementById('employeeCount');
+            const salesCount = document.getElementById('salesCount');
             async function refreshPublicStats() {
                 try {
                     const response = await fetch('/api/public/stats', { cache: 'no-store' });
@@ -1496,12 +1499,17 @@
                     if (!Number.isInteger(data.employeeCount) || data.employeeCount < 0) {
                         throw new Error('The employee count response was invalid.');
                     }
+                    if (!Number.isInteger(data.salesCount) || data.salesCount < 0) {
+                        throw new Error('The sales count response was invalid.');
+                    }
                     customerCount.textContent = String(data.customerCount);
                     employeeCount.textContent = String(data.employeeCount);
+                    salesCount.textContent = String(data.salesCount);
                 } catch (error) {
                     console.error('Failed to refresh splash statistics:', error);
                     customerCount.textContent = '—';
                     employeeCount.textContent = '—';
+                    salesCount.textContent = '—';
                 }
             }
             refreshPublicStats();

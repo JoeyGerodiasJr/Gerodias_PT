@@ -206,28 +206,42 @@ assertTest(
 
 assertTest(
   'SMK-012',
-  'Dashboard Customer Count Uses Permission-Checked Live Data',
+  'Dashboard Customer and Sales Counts Use Permission-Checked Live Data',
   dashboardContent.includes('id="customerCount">—</div>')
     && dashboardContent.includes("fetch('/api/customers?page=1&pageSize=1')")
-    && !dashboardContent.includes('<div class="val">82</div>'),
-  'Dashboard customer count is hardcoded or does not use the protected customer API'
+    && dashboardContent.includes('id="salesCount">—</div>')
+    && dashboardContent.includes("fetch('/api/sales?page=1&pageSize=1')")
+    && dashboardContent.includes('salesData.pagination.total')
+    && !dashboardContent.includes('<div class="val">124</div>')
+    && indexContent.includes("app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details')"),
+  'Dashboard customer/sales count is hardcoded or does not use the permission-checked list APIs'
 );
 
+const publicStatsRouteStart = indexContent.indexOf("app.get('/api/public/stats'");
+const publicStatsRouteEnd = indexContent.indexOf('async function getNextSalesTransNo()', publicStatsRouteStart);
+const publicStatsRoute = indexContent.slice(publicStatsRouteStart, publicStatsRouteEnd);
 assertTest(
   'SMK-013',
-  'Splash Customer and Employee Counts Use Live Supabase Data',
+  'Splash Customer, Employee, and Sales Counts Use Live Supabase Data',
   splashContent.includes('id="customerCount">—</div>')
     && splashContent.includes('id="employeeCount">—</div>')
+    && splashContent.includes('id="salesCount">—</div>')
     && splashContent.includes("fetch('/api/public/stats'")
     && splashContent.includes('data.employeeCount')
+    && splashContent.includes('data.salesCount')
+    && splashContent.includes("number.id !== 'salesCount'")
+    && !splashContent.includes('<div class="number">124</div>')
     && !splashContent.includes('<div class="number">82</div>')
     && !splashContent.includes('<div class="number">32</div>')
     && indexContent.includes("app.get('/api/public/stats'")
     && indexContent.includes(".select('custno', { count: 'exact', head: true })")
     && indexContent.includes(".select('empno', { count: 'exact', head: true })")
+    && publicStatsRoute.includes(".from('sales')")
+    && publicStatsRoute.includes(".select('transno', { count: 'exact', head: true })")
+    && publicStatsRoute.includes('salesCount: salesCount ?? 0')
     && indexContent.includes(".is('sepdate', null)")
     && indexContent.includes(".eq('is_deleted', false)"),
-  'Splash customer/employee counts are hardcoded or the live stats queries are missing'
+  'Splash customer/employee/sales counts are hardcoded or the live stats queries are missing'
 );
 
 assertTest(
@@ -778,7 +792,7 @@ assertTest(
 );
 
 assertTest(
-  'SMK-054',
+  'SMK-055',
   'Job History Salary Visibility and Initial Assignment RBAC',
   indexContent.includes('function canViewJobHistorySalary(req)')
     && indexContent.includes("...(canViewJobHistorySalary(req) ? ['salary'] : [])")
@@ -938,7 +952,8 @@ const sidebarPageContents = [
   jobsContent,
   productsContent,
   salesContent,
-  usersContent
+  usersContent,
+  fs.readFileSync(path.join(ROOT_DIR, 'public', 'reports.html'), 'utf8')
 ];
 const sidebarSectionScriptBodies = sidebarPageContents.map(content =>
   content.match(/<script id="sidebarSectionVisibility">([\s\S]*?)<\/script>/)?.[1] || ''
@@ -969,7 +984,8 @@ const allToastPages = [
   fs.readFileSync(path.join(ROOT_DIR, 'public', 'jobs.html'), 'utf8'),
   usersContent,
   dashboardContent,
-  splashContent
+  splashContent,
+  fs.readFileSync(path.join(ROOT_DIR, 'public', 'reports.html'), 'utf8')
 ];
 assertTest(
   'SMK-051',
@@ -1010,6 +1026,40 @@ assertTest(
     && productsContent.includes('created with initial price history.')
     && indexContent.includes("requireProductAction('can_add_price')"),
   'Product creation should optionally add an initial price history record using the existing permission-checked endpoint'
+);
+
+const reportsHtmlPath = path.join(ROOT_DIR, 'public', 'reports.html');
+const reportsContent = fs.existsSync(reportsHtmlPath)
+  ? fs.readFileSync(reportsHtmlPath, 'utf8')
+  : '';
+assertTest(
+  'SMK-054',
+  'Reports Part 1, Per-Report Rights, and Print Layout',
+  fs.existsSync(reportsHtmlPath)
+    && reportsContent.includes('Product Master List')
+    && reportsContent.includes('Active Employees')
+    && reportsContent.includes('All Employees')
+    && reportsContent.includes('Employee Job History')
+    && reportsContent.includes('Print / Save as PDF')
+    && reportsContent.includes("fetch('/api/reports/permissions')")
+    && usersContent.includes("{ key: 'can_view_product_master_list', label: 'Product Master List' }")
+    && usersContent.includes("{ key: 'can_view_active_employees', label: 'Active Employees' }")
+    && usersContent.includes("{ key: 'can_view_all_employees', label: 'All Employees' }")
+    && usersContent.includes("{ key: 'can_view_employee_job_history', label: 'Employee Job History' }")
+    && indexContent.includes("checkPermission('Reports', 'can_view_product_master_list')")
+    && indexContent.includes("employeeReportRoute(true, 'can_view_active_employees', 'Active Employees')")
+    && indexContent.includes("employeeReportRoute(false, 'can_view_all_employees', 'All Employees')")
+    && indexContent.includes("checkPermission('Reports', 'can_view_employee_job_history')")
+    && indexContent.includes('const strictReportView = normalizedModule === \'Reports\' && isModuleViewPermission;')
+    && indexContent.includes('const hasReportsModuleAccess = reportsRights?.enabled === true || reportsRights?.can_read === true;')
+    && indexContent.includes("supabase.rpc('rpt_employees'")
+    && indexContent.includes("supabase.rpc('rpt_employee_job_history'")
+    && indexContent.includes("from('v_report_product_master')")
+    && indexContent.includes("const { current_salary, ...safeRecord } = record;")
+    && indexContent.includes("const { salary, ...safeRecord } = record;")
+    && [dashboardContent, customersContent, departmentsContent, employeesContent, jobsContent, productsContent, salesContent, usersContent]
+      .every(content => content.includes('href="/reports" class="nav-item"')),
+  'Reports page, report-specific rights, protected data routes, print/PDF controls, or salary visibility guard is missing'
 );
 
 console.log('\n------------------------------------------------------');

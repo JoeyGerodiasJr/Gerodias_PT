@@ -72,6 +72,9 @@ app.get('/employees.html', requireAuth, checkPermission('Human Resources', 'can_
 app.get('/sales.html', requireAuth, checkPermission('Sales', 'can_view_sale_details'), (req, res) =>
   res.redirect(308, '/sales')
 );
+app.get('/reports.html', requireAuth, checkAnyReportPermission(), (req, res) =>
+  res.redirect(308, '/reports')
+);
 
 // Serve static frontend files from 'public'
 app.use(express.static(path.join(__dirname, "public"), { maxAge: '5m', etag: true }));
@@ -132,11 +135,18 @@ const ACTION_CODE_MAP = {
   can_view_top_customers: ['can_view_top_customers'],
   can_view_product_master_list: ['can_view_product_master_list'],
   can_view_top_products: ['can_view_top_products'],
-  can_view_active_employees: ['VIEW_EMPLOYEES', 'can_view_active_employees'],
+  can_view_active_employees: ['can_view_active_employees'],
   can_view_all_employees: ['can_view_all_employees'],
   can_view_employee_job_history: ['can_view_employee_job_history'],
   can_view_top_sales: ['VIEW_FIN_REPORTS', 'can_view_top_sales']
 };
+
+const REPORT_PERMISSION_KEYS = [
+  'can_view_product_master_list',
+  'can_view_active_employees',
+  'can_view_all_employees',
+  'can_view_employee_job_history'
+];
 
 function hasOtpHashSecret() {
   const secret = process.env.EMAIL_OTP_SECRET || process.env.SESSION_SECRET;
@@ -396,7 +406,8 @@ function checkPermission(moduleName, permissionKey) {
       }) || moduleName;
       const moduleRights = rightsMap[normalizedModule];
       const isModuleViewPermission = permissionKey.startsWith('can_view_');
-      const permissionGranted = (isModuleViewPermission
+      const strictReportView = normalizedModule === 'Reports' && isModuleViewPermission;
+      const permissionGranted = (isModuleViewPermission && !strictReportView
         && (moduleRights?.enabled === true || moduleRights?.can_read === true))
         || moduleRights?.granular_permission?.[permissionKey] === true
         || moduleRights?.[permissionKey] === true;
@@ -426,6 +437,55 @@ function hasModuleActionPermission(req, moduleName, permissionKey) {
     moduleRights?.granular_permission?.[permissionKey] === true
     || moduleRights?.[permissionKey] === true
   );
+}
+
+async function getReportPermissions(req) {
+  const userId = req.session?.user?.id;
+  if (!userId) throw new Error('Authenticated user is required to load report permissions.');
+
+  let roleName = req.authContext?.roleName || req.session.user.roleName;
+  if (!roleName) {
+    const { data: userRecord, error } = await supabase
+      .from('app_user')
+      .select('role (role_name)')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) throw error;
+    roleName = userRecord?.role?.role_name;
+  }
+
+  const hasFullAccess = isSuperadminRole(roleName) || isManagerRole(roleName);
+  const rightsMap = req.authContext?.rightsMap || (
+    hasFullAccess ? {} : await getUserRightsMap(userId)
+  );
+  req.authContext = { ...(req.authContext || {}), roleName, rightsMap };
+  const reportsRights = rightsMap.Reports;
+  const moduleEnabled = reportsRights?.enabled === true || reportsRights?.can_read === true;
+
+  return Object.fromEntries(REPORT_PERMISSION_KEYS.map(permissionKey => [
+    permissionKey,
+    hasFullAccess || (moduleEnabled && (
+      reportsRights?.granular_permission?.[permissionKey] === true
+      || reportsRights?.[permissionKey] === true
+    ))
+  ]));
+}
+
+function checkAnyReportPermission() {
+  return async (req, res, next) => {
+    try {
+      const permissions = await getReportPermissions(req);
+      const reportsRights = req.authContext?.rightsMap?.Reports;
+      const hasReportsModuleAccess = reportsRights?.enabled === true || reportsRights?.can_read === true;
+      if (hasReportsModuleAccess || Object.values(permissions).some(Boolean)) return next();
+      return res.status(403).json({
+        message: 'Access denied: You do not have access to the Reports module.'
+      });
+    } catch (err) {
+      console.error('Report permission check error:', err);
+      return res.status(500).json({ message: 'Server error checking report rights.' });
+    }
+  };
 }
 
 function canViewJobHistorySalary(req) {
@@ -1249,7 +1309,8 @@ app.get('/api/public/stats', async (req, res) => {
   try {
     const [
       { count: customerCount, error: customerError },
-      { count: employeeCount, error: employeeError }
+      { count: employeeCount, error: employeeError },
+      { count: salesCount, error: salesError }
     ] = await Promise.all([
       supabase
         .from('customer')
@@ -1259,16 +1320,22 @@ app.get('/api/public/stats', async (req, res) => {
         .from('employee')
         .select('empno', { count: 'exact', head: true })
         .eq('is_deleted', false)
-        .is('sepdate', null)
+        .is('sepdate', null),
+      supabase
+        .from('sales')
+        .select('transno', { count: 'exact', head: true })
+        .eq('is_deleted', false)
     ]);
 
     if (customerError) throw customerError;
     if (employeeError) throw employeeError;
+    if (salesError) throw salesError;
 
     res.set('Cache-Control', 'no-store');
     res.json({
       customerCount: customerCount ?? 0,
-      employeeCount: employeeCount ?? 0
+      employeeCount: employeeCount ?? 0,
+      salesCount: salesCount ?? 0
     });
   } catch (err) {
     console.error('Public stats error:', err);
@@ -2697,6 +2764,106 @@ app.get('/api/employees', requireAuth, checkPermission('Human Resources', 'can_v
   }
 });
 
+app.get('/api/reports/permissions', requireAuth, async (req, res) => {
+  try {
+    const reportPermissions = await getReportPermissions(req);
+    res.json({
+      permissions: {
+        productMasterList: reportPermissions.can_view_product_master_list,
+        activeEmployees: reportPermissions.can_view_active_employees,
+        allEmployees: reportPermissions.can_view_all_employees,
+        employeeJobHistory: reportPermissions.can_view_employee_job_history
+      },
+      canViewSalary: canViewJobHistorySalary(req)
+    });
+  } catch (err) {
+    console.error('Report permissions error:', err);
+    res.status(500).json({ message: 'Failed to load report permissions.' });
+  }
+});
+
+app.get(
+  '/api/reports/product-master-list',
+  requireAuth,
+  checkPermission('Reports', 'can_view_product_master_list'),
+  async (req, res) => {
+    try {
+      const { data, error } = await supabase
+        .from('v_report_product_master')
+        .select('prodcode, description, unit, current_unit_price, price_effective_date')
+        .order('prodcode', { ascending: true });
+      if (error) throw error;
+      res.json({ records: data || [] });
+    } catch (err) {
+      console.error('Product master report error:', err);
+      res.status(500).json({ message: 'Failed to load Product Master List.' });
+    }
+  }
+);
+
+function employeeReportRoute(activeOnly, permissionKey, errorLabel) {
+  return [
+    requireAuth,
+    checkPermission('Reports', permissionKey),
+    async (req, res) => {
+      try {
+        const { data, error } = await supabase.rpc('rpt_employees', {
+          p_active_only: activeOnly
+        });
+        if (error) throw error;
+        const records = (data || []).map(record => {
+          if (canViewJobHistorySalary(req)) return record;
+          const { current_salary, ...safeRecord } = record;
+          return safeRecord;
+        });
+        res.json({ records });
+      } catch (err) {
+        console.error(`${errorLabel} report error:`, err);
+        res.status(500).json({ message: `Failed to load ${errorLabel}.` });
+      }
+    }
+  ];
+}
+
+app.get(
+  '/api/reports/active-employees',
+  ...employeeReportRoute(true, 'can_view_active_employees', 'Active Employees')
+);
+
+app.get(
+  '/api/reports/all-employees',
+  ...employeeReportRoute(false, 'can_view_all_employees', 'All Employees')
+);
+
+app.get(
+  '/api/reports/employee-job-history',
+  requireAuth,
+  checkPermission('Reports', 'can_view_employee_job_history'),
+  async (req, res) => {
+    try {
+      const requestedEmpno = typeof req.query.empno === 'string' ? req.query.empno.trim() : '';
+      const empno = requestedEmpno ? normalizeEmployeeNo(requestedEmpno) : null;
+      if (requestedEmpno && !empno) {
+        return res.status(400).json({ message: 'Employee number is invalid.' });
+      }
+
+      const { data, error } = await supabase.rpc('rpt_employee_job_history', {
+        p_empno: empno
+      });
+      if (error) throw error;
+      const records = (data || []).map(record => {
+        if (canViewJobHistorySalary(req)) return record;
+        const { salary, ...safeRecord } = record;
+        return safeRecord;
+      });
+      res.json({ records });
+    } catch (err) {
+      console.error('Employee job history report error:', err);
+      res.status(500).json({ message: 'Failed to load Employee Job History.' });
+    }
+  }
+);
+
 function normalizeEmployeeNo(value) {
   const empno = typeof value === 'string' ? value.trim().toUpperCase() : '';
   if (!empno || empno.length > 5 || !/^[A-Z0-9]{1,5}$/.test(empno)) {
@@ -3466,6 +3633,10 @@ app.get('/employees', requireAuth, checkPermission('Human Resources', 'can_view_
 
 app.get('/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details'), (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'sales.html'))
+);
+
+app.get('/reports', requireAuth, checkAnyReportPermission(), (req, res) =>
+  res.sendFile(path.join(__dirname, 'public', 'reports.html'))
 );
 
 // Auth API Endpoints
