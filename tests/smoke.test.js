@@ -983,10 +983,7 @@ assertTest(
     && !content.includes('toast.css')
     && !content.includes('toast.js')
   )
-<<<<<<< HEAD
     && salesContent.includes('.app-toast.app-toast-error { background:rgba(4,15,24,.95);')
-=======
->>>>>>> fef62a545b38671cb1ba6421624507a154e0a95f
     && customersContent.includes("'Customer deleted successfully.', 'error'")
     && productsContent.includes("restore?'success':'error'")
     && productsContent.includes("showToast(data.message||'Price deleted successfully.','error')")
