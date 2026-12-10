@@ -604,7 +604,7 @@
       </details>
       <div class="history-table-wrap">
         <table class="history-table">
-          <thead><tr><th>Effective Date</th><th>Type</th><th>Department</th><th>Job Title</th><th>Salary</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Effective Date</th><th>Type</th><th>Department</th><th>Job Title</th><th id="jobHistorySalaryHeader">Salary</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody id="jobHistoryRows"></tbody>
         </table>
       </div>
@@ -707,6 +707,7 @@
       canEdit: false,
       canDelete: false,
       canViewJobHistory: false,
+      canViewJobHistorySalary: false,
       canAddJobHistory: false,
       canEditJobHistory: false,
       canDeleteJobHistory: false,
@@ -896,6 +897,7 @@
         state.canEdit = data.canEdit === true;
         state.canDelete = data.canDelete === true;
         state.canViewJobHistory = data.canViewJobHistory === true;
+        state.canViewJobHistorySalary = data.canViewJobHistorySalary === true;
         state.canAddJobHistory = data.canAddJobHistory === true;
         state.canEditJobHistory = data.canEditJobHistory === true;
         state.canDeleteJobHistory = data.canDeleteJobHistory === true;
@@ -1055,7 +1057,7 @@
       jhEffdateInput.value = entry ? state.editingJobHistoryEffdate : today;
       jhDeptInput.value = entry?.deptcode || '';
       jhJobInput.value = entry?.jobcode || '';
-      jhSalaryInput.value = entry ? String(entry.salary) : '';
+      jhSalaryInput.value = entry?.salary == null ? '' : String(entry.salary);
       document.getElementById('jobHistoryFormTitle').textContent = entry ? 'Edit job history entry' : 'Add job history entry';
       document.getElementById('saveJobHistoryBtn').textContent = entry ? 'Save Changes' : 'Add Entry';
       jobHistoryForm.classList.remove('hidden');
@@ -1065,7 +1067,8 @@
     async function loadJobHistory() {
       jobHistoryError.classList.add('hidden');
       jobHistoryError.classList.remove('success');
-      jobHistoryRows.innerHTML = '<tr><td colspan="6" class="empty">Loading job history...</td></tr>';
+      document.getElementById('jobHistorySalaryHeader').classList.toggle('hidden', !state.canViewJobHistorySalary);
+      jobHistoryRows.innerHTML = `<tr><td colspan="${state.canViewJobHistorySalary ? 7 : 6}" class="empty">Loading job history...</td></tr>`;
       document.getElementById('employeeJobTimeline').innerHTML = '<div class="timeline-empty">Loading job timeline...</div>';
       try {
         const response = await fetch(`/api/employees/${encodeURIComponent(state.historyEmpno)}/job-history`);
@@ -1092,14 +1095,13 @@
         jobHistoryByDate.clear();
         data.history.forEach(entry => jobHistoryByDate.set(String(entry.effdate).slice(0, 10), entry));
         if (!data.history.length) {
-          jobHistoryRows.innerHTML = '<tr><td colspan="7" class="empty">No job history records found.</td></tr>';
+          jobHistoryRows.innerHTML = `<tr><td colspan="${state.canViewJobHistorySalary ? 7 : 6}" class="empty">No job history records found.</td></tr>`;
           document.getElementById('employeeJobTimeline').innerHTML = '<div class="timeline-empty">No job history records found.</div>';
           return;
         }
         const activeHistory = data.history.filter(entry => !entry.is_deleted);
         document.getElementById('employeeJobTimeline').innerHTML = activeHistory.length ? activeHistory.map(entry => {
           const effdate = String(entry.effdate).slice(0, 10);
-          const salaryText = Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           return `
             <article class="timeline-entry">
               <time class="timeline-date" datetime="${escapeHtml(effdate)}">${escapeHtml(formatDate(effdate))}</time>
@@ -1107,7 +1109,7 @@
               <div class="timeline-card">
                 <strong>${escapeHtml(entry.change_type || 'Legacy')} — ${escapeHtml(entry.jobdesc || entry.jobcode)}</strong>
                 <p>${escapeHtml(entry.deptname || entry.deptcode)}</p>
-                <p>Salary: $${escapeHtml(salaryText)}</p>
+                ${state.canViewJobHistorySalary ? `<p>Salary: $${escapeHtml(Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}</p>` : ''}
               </div>
             </article>
           `;
@@ -1115,7 +1117,9 @@
         jobHistoryRows.innerHTML = data.history.map(entry => {
           const effdate = String(entry.effdate).slice(0, 10);
           const changeType = entry.change_type || 'Legacy';
-          const salaryText = Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const salaryCell = state.canViewJobHistorySalary
+            ? `<td>$${escapeHtml(Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}</td>`
+            : '';
           const actions = [
             state.canEditJobHistory && !entry.is_deleted
               ? `<button class="btn btn-small" type="button" data-edit-job-history="${escapeHtml(effdate)}">Edit</button>`
@@ -1129,7 +1133,7 @@
           const status = entry.is_deleted
             ? '<span class="status inactive">Inactive</span>'
             : '<span class="status">Active</span>';
-          return `<tr><td>${escapeHtml(effdate)}</td><td>${escapeHtml(changeType)}</td><td>${escapeHtml(entry.deptname || entry.deptcode)}</td><td>${escapeHtml(entry.jobdesc || entry.jobcode)}</td><td>$${escapeHtml(salaryText)}</td><td>${status}</td><td><div class="row-actions">${actions}</div></td></tr>`;
+          return `<tr><td>${escapeHtml(effdate)}</td><td>${escapeHtml(changeType)}</td><td>${escapeHtml(entry.deptname || entry.deptcode)}</td><td>${escapeHtml(entry.jobdesc || entry.jobcode)}</td>${salaryCell}<td>${status}</td><td><div class="row-actions">${actions}</div></td></tr>`;
         }).join('');
       } catch (error) {
         jobHistoryRows.innerHTML = '';

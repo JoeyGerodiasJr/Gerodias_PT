@@ -527,7 +527,7 @@
     .app-toast { position:fixed; top:24px; left:50%; z-index:3000; display:flex; max-width:calc(100vw - 30px); align-items:center; gap:10px; padding:12px 20px; border:1px solid rgba(46,204,113,.4); border-radius:12px; background:rgba(4,15,24,.95); box-shadow:0 12px 30px rgba(0,0,0,.5); color:#5effa2; font-size:14px; font-weight:600; opacity:0; transform:translate(-50%,-30px); transition:transform .35s ease,opacity .35s ease; }
     .app-toast.show { opacity:1; transform:translate(-50%,0); }
     .app-toast::before { content:'✓'; font-size:17px; line-height:1; }
-    .app-toast-error { border-color:rgba(220,53,69,.65); color:#ff6b6b; }
+    .app-toast.app-toast-error { background:rgba(4,15,24,.95); border-color:rgba(220,53,69,.65); color:#ff6b6b; }
     .app-toast-error::before { content:'×'; }
 
     @media (max-width: 860px) {

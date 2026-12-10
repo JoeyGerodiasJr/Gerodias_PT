@@ -777,13 +777,27 @@ assertTest(
   'Employee profile details or chronological job timeline UI is missing'
 );
 
+assertTest(
+  'SMK-054',
+  'Job History Salary Visibility and Initial Assignment RBAC',
+  indexContent.includes('function canViewJobHistorySalary(req)')
+    && indexContent.includes("...(canViewJobHistorySalary(req) ? ['salary'] : [])")
+    && indexContent.includes('...(canViewJobHistorySalary(req) ? { salary: row.salary } : {})')
+    && indexContent.includes("requireHrAction('can_add_job_history'), async (req, res) =>")
+    && employeesContent.includes('canViewJobHistorySalary: false')
+    && employeesContent.includes('classList.toggle(\'hidden\', !state.canViewJobHistorySalary)')
+    && employeesContent.includes('state.canViewJobHistorySalary ?')
+    && employeesContent.includes('entry?.salary == null ? \'\' : String(entry.salary)'),
+  'Salary visibility is not restricted to administrators/managers or initial job history creation is not permission-gated'
+);
+
 const salesHtmlPath = path.join(ROOT_DIR, 'public', 'sales.html');
 const salesContent = fs.existsSync(salesHtmlPath)
   ? fs.readFileSync(salesHtmlPath, 'utf8')
   : '';
 assertTest(
   'SMK-045',
-  'Sales List Search and Explicit View Permission',
+  'Sales List Search and Module-Based Visibility',
   fs.existsSync(salesHtmlPath)
     && salesContent.includes('id="searchInput"')
     && salesContent.includes('<th>Sale Date</th>')
@@ -792,13 +806,14 @@ assertTest(
     && salesContent.includes('<th class="numeric">Total Amount</th>')
     && indexContent.includes("app.get('/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details')")
     && indexContent.includes("app.get('/api/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details')")
-    && indexContent.includes("const requiresExplicitSalesView = moduleName === 'Sales' && permissionKey === 'can_view_sale_details';")
+    && indexContent.includes("const isModuleViewPermission = permissionKey.startsWith('can_view_');")
+    && indexContent.includes('can_read: isEnabled')
     && indexContent.includes(".or(`firstname.ilike.%${escaped}%,lastname.ilike.%${escaped}%`)")
     && indexContent.includes("searchConditions.push(`empno.in.(${matchingEmpNos.join(',')})`)")
     && [dashboardContent, customersContent, departmentsContent, employeesContent, jobsContent, productsContent, usersContent]
       .every(content => content.includes('href="/sales" class="nav-item"'))
-    && usersContent.includes("{ key: 'can_view_sale_details', label: 'View Sale' }"),
-  'Sales list/search (including salesperson names), view route guards, or assignable Sale View right is missing'
+    && !usersContent.includes("{ key: 'can_view_sale_details', label: 'View Sale' }"),
+  'Sales list/search or module-based visibility is missing, or the redundant View Sale checkbox remains'
 );
 
 assertTest(
@@ -968,6 +983,7 @@ assertTest(
     && !content.includes('toast.css')
     && !content.includes('toast.js')
   )
+    && salesContent.includes('.app-toast.app-toast-error { background:rgba(4,15,24,.95);')
     && customersContent.includes("'Customer deleted successfully.', 'error'")
     && productsContent.includes("restore?'success':'error'")
     && productsContent.includes("showToast(data.message||'Price deleted successfully.','error')")
