@@ -892,9 +892,9 @@ assertTest(
   'Admin role bypass or per-action sale detail permission checks are missing'
 );
 
-const salesDetailDeleteRoutePath = indexContent.indexOf("'/api/sales/:transno/details/:prodcode',");
-const salesDetailDeleteRouteStart = indexContent.lastIndexOf('app.delete(', salesDetailDeleteRoutePath);
-const salesDetailDeleteRouteEnd = indexContent.indexOf("app.delete('/api/sales/:id'", salesDetailDeleteRouteStart);
+const salesDetailDeletePermissionPosition = indexContent.indexOf("checkPermission('Sales', 'can_delete_sale_detail')");
+const salesDetailDeleteRouteStart = indexContent.lastIndexOf('app.delete(', salesDetailDeletePermissionPosition);
+const salesDetailDeleteRouteEnd = indexContent.indexOf('async function getNextPaymentOrNo()', salesDetailDeleteRouteStart);
 assertTest(
   'SMK-048',
   'Sale Detail CRUD, Point-in-Time Pricing, and Soft Delete',
@@ -914,6 +914,38 @@ assertTest(
     && /prodcode:\s*validated\.value\.prodcode,\s*quantity:\s*validated\.value\.quantity/.test(indexContent)
     && indexContent.includes('This product is already on the sale.'),
   'Sale detail editor, validation, price-as-of-sale-date lookup, granular API routes, soft delete, or product/quantity update is missing'
+);
+
+const salesDeleteRoutePath = indexContent.indexOf("'/api/sales/:transno',");
+const salesDeleteRouteStart = indexContent.lastIndexOf('app.delete(', salesDeleteRoutePath);
+const salesRestoreRoutePath = indexContent.indexOf("'/api/sales/:transno/restore',");
+const salesRestoreRouteStart = indexContent.lastIndexOf('app.patch(', salesRestoreRoutePath);
+const salesRestoreRouteEnd = indexContent.indexOf('function normalizeDepartmentCode', salesRestoreRouteStart);
+assertTest(
+  'SMK-058',
+  'Sales Soft Delete, Restore, Audit Stamp, and Delete Rights',
+  salesDeleteRouteStart >= 0
+    && salesRestoreRouteStart > salesDeleteRouteStart
+    && salesRestoreRouteEnd > salesRestoreRouteStart
+    && indexContent.slice(salesDeleteRouteStart, salesRestoreRouteStart).includes("checkPermission('Sales', 'can_delete_sale')")
+    && indexContent.slice(salesDeleteRouteStart, salesRestoreRouteStart).includes(".update({ is_deleted: true })")
+    && indexContent.slice(salesDeleteRouteStart, salesRestoreRouteStart).includes(".select('transno, is_deleted, stamp')")
+    && indexContent.slice(salesDeleteRouteStart, salesRestoreRouteStart).includes(".from('salesdetail')")
+    && indexContent.slice(salesDeleteRouteStart, salesRestoreRouteStart).includes(".from('payment')")
+    && indexContent.slice(salesRestoreRouteStart, salesRestoreRouteEnd).includes("checkPermission('Sales', 'can_delete_sale')")
+    && indexContent.slice(salesRestoreRouteStart, salesRestoreRouteEnd).includes(".update({ is_deleted: false })")
+    && indexContent.slice(salesRestoreRouteStart, salesRestoreRouteEnd).includes(".select('transno, is_deleted, stamp')")
+    && salesContent.includes('id="showDeletedSales"')
+    && salesContent.includes('data-sale-delete')
+    && salesContent.includes('data-sale-restore')
+    && salesContent.includes('sale.stamp')
+    && salesContent.includes('.sales-row-actions { display: flex;')
+    && salesContent.includes('.archive-toggle input[type="checkbox"]')
+    && salesContent.includes("option.disabled = state.showDeleted && ['custname', 'total_amount'].includes(option.value)")
+    && indexContent.slice(indexContent.lastIndexOf('app.get(', indexContent.indexOf("'/api/sales',")), salesDeleteRouteStart)
+      .includes('Deleted sales can only be sorted by transaction number or sale date.')
+    && indexContent.includes("checkPermission('Sales', 'can_delete_sale_detail')"),
+  'Sales delete/restore APIs, status and stamp display, child-record checks, or separate delete rights are missing'
 );
 
 const paymentSchemaMigrationPath = path.join(
