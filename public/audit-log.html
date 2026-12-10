@@ -29,6 +29,15 @@
     .nav-item .icon { display:grid; min-width:24px; height:24px; place-items:center; border-radius:7px; background:rgba(255,255,255,.06); }
     .nav-label { opacity:0; transition:opacity .25s ease; }
     sidebar:hover .nav-label,sidebar:focus-within .nav-label { opacity:1; }
+    .nav-group { display:flex; flex-direction:column; gap:4px; }
+    .nav-group-toggle { list-style:none; width:100%; justify-content:space-between; cursor:pointer; }
+    .nav-group-toggle::-webkit-details-marker { display:none; }
+    .nav-group-toggle-main { display:flex; align-items:center; gap:12px; }
+    .nav-group-chevron { color:var(--muted); font-size:11px; opacity:0; transition:transform .2s ease,opacity .2s ease; }
+    sidebar:hover .nav-group-chevron,sidebar:focus-within .nav-group-chevron { opacity:1; }
+    .nav-group[open]>.nav-group-toggle .nav-group-chevron { transform:rotate(90deg); }
+    .nav-submenu { display:flex; flex-direction:column; gap:4px; padding-left:0; transition:padding-left .2s ease; }
+    sidebar:hover .nav-submenu,sidebar:focus-within .nav-submenu { padding-left:16px; }
     .sidebar-footer { display:flex; flex-direction:column; gap:12px; padding-top:16px; border-top:1px solid rgba(255,255,255,.1); }
     .user-profile-card { display:flex; align-items:center; gap:12px; padding:6px; border:1px solid rgba(255,255,255,.08); border-radius:10px; background:rgba(255,255,255,.05); }
     .user-avatar { min-width:36px; height:36px; display:grid; place-items:center; border-radius:8px; background:var(--blue); color:var(--midnight); font-size:13px; font-weight:bold; }
@@ -89,7 +98,25 @@
         <div class="nav-section-title">General</div>
         <a href="/dashboard" class="nav-item"><span class="icon">🏠</span><span class="nav-label">Dashboard</span></a>
         <div class="nav-section-title">Modules</div>
+        <a href="/sales" class="nav-item"><span class="icon">📊</span><span class="nav-label">Sales &amp; Orders</span></a>
+        <a href="/products" class="nav-item"><span class="icon">📦</span><span class="nav-label">Products</span></a>
+        <a href="/customers" class="nav-item"><span class="icon">👥</span><span class="nav-label">Customers</span></a>
         <a href="/reports" class="nav-item"><span class="icon">📄</span><span class="nav-label">Reports</span></a>
+        <div class="nav-section-title">Organization</div>
+        <details class="nav-group">
+          <summary class="nav-item nav-group-toggle">
+            <span class="nav-group-toggle-main">
+              <span class="icon">👨‍💼</span>
+              <span class="nav-label">Human Resources</span>
+            </span>
+            <span class="nav-group-chevron">▸</span>
+          </summary>
+          <div class="nav-submenu">
+            <a href="/employees" class="nav-item"><span class="icon">👨‍💼</span><span class="nav-label">Employees</span></a>
+            <a href="/departments" class="nav-item"><span class="icon">🏢</span><span class="nav-label">Departments</span></a>
+            <a href="/jobs" class="nav-item"><span class="icon">💼</span><span class="nav-label">Jobs</span></a>
+          </div>
+        </details>
         <a href="/users" class="nav-item"><span class="icon">🛡️</span><span class="nav-label">User Management</span></a>
         <a href="/audit-log" class="nav-item active" aria-current="page"><span class="icon">🧾</span><span class="nav-label">Audit Log</span></a>
       </nav>

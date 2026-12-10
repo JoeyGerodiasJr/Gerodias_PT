@@ -1155,6 +1155,8 @@ assertTest(
     && auditLogContent.includes('id="auditActorFilter"')
     && auditLogContent.includes('id="auditStartDate"')
     && auditLogContent.includes('id="auditEndDate"')
+    && ['/sales', '/products', '/customers', '/reports', '/employees', '/departments', '/jobs', '/users']
+      .every(href => auditLogContent.includes(`href="${href}"`))
     && auditLogContent.includes('old_values')
     && auditLogContent.includes('new_values')
     && auditLogContent.includes("fetch(`/api/audit-log?${params.toString()}`)")
