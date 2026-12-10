@@ -395,8 +395,7 @@ function checkPermission(moduleName, permissionKey) {
           String(alias).trim().toLowerCase() === String(moduleName || '').trim().toLowerCase());
       }) || moduleName;
       const moduleRights = rightsMap[normalizedModule];
-      const requiresExplicitSalesView = moduleName === 'Sales' && permissionKey === 'can_view_sale_details';
-      const isModuleViewPermission = permissionKey.startsWith('can_view_') && !requiresExplicitSalesView;
+      const isModuleViewPermission = permissionKey.startsWith('can_view_');
       const permissionGranted = (isModuleViewPermission
         && (moduleRights?.enabled === true || moduleRights?.can_read === true))
         || moduleRights?.granular_permission?.[permissionKey] === true
