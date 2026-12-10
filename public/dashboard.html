@@ -782,12 +782,13 @@
             * { transition: none !important; animation: none !important; }
         }
 
-        .auth-toast {
+        .app-toast {
             position: fixed;
             top: 24px;
             left: 50%;
             z-index: 3000;
             display: flex;
+            max-width: calc(100vw - 30px);
             align-items: center;
             gap: 10px;
             padding: 12px 20px;
@@ -803,10 +804,13 @@
             transition: transform 0.35s ease, opacity 0.35s ease;
         }
 
-        .auth-toast.show {
+        .app-toast.show {
             opacity: 1;
             transform: translate(-50%, 0);
         }
+        .app-toast::before { content: '✓'; font-size: 17px; line-height: 1; }
+        .app-toast-error { border-color: rgba(220, 53, 69, 0.65); color: #ff6b6b; }
+        .app-toast-error::before { content: '×'; }
         .nav-group { display: flex; flex-direction: column; gap: 4px; }
         .nav-group-toggle { list-style: none; width: 100%; justify-content: space-between; }
         .nav-group-toggle::-webkit-details-marker { display: none; }
@@ -1202,14 +1206,17 @@
       if (params.get('login') !== '1' && !loginFlagged) return;
 
       const toast = document.createElement('div');
-      toast.className = 'auth-toast';
+      toast.className = 'app-toast';
       toast.setAttribute('role', 'status');
-      toast.textContent = '✓ Logged in successfully';
+      toast.setAttribute('aria-live', 'polite');
+      toast.textContent = 'Logged in successfully';
       document.body.appendChild(toast);
 
-      window.setTimeout(() => toast.classList.add('show'), 100);
-      window.setTimeout(() => toast.classList.remove('show'), 3600);
-      window.setTimeout(() => toast.remove(), 4200);
+      window.requestAnimationFrame(() => toast.classList.add('show'));
+      window.setTimeout(() => {
+        toast.classList.remove('show');
+        window.setTimeout(() => toast.remove(), 350);
+      }, 3600);
 
       try {
         window.history.replaceState(null, '', window.location.pathname);

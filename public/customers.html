@@ -106,9 +106,11 @@
       background:rgba(46,204,113,.1);
       color:#82dfa7;
     }
-    .toast-container { position:fixed; top:12px; right:15px; z-index:2000; display:flex; flex-direction:column; gap:10px; }
-    .toast { width:325px; max-width:calc(100vw - 30px); padding:16px 20px; border-radius:12px; color:#fff; font-size:14px; font-weight:600; box-shadow:0 12px 28px rgba(0,0,0,.4); }
-    .toast.success { background:#198754; }
+    .app-toast { position:fixed; top:24px; left:50%; z-index:3000; display:flex; max-width:calc(100vw - 30px); align-items:center; gap:10px; padding:12px 20px; border:1px solid rgba(46,204,113,.4); border-radius:12px; background:rgba(4,15,24,.95); box-shadow:0 12px 30px rgba(0,0,0,.5); color:#5effa2; font-size:14px; font-weight:600; opacity:0; transform:translate(-50%,-30px); transition:transform .35s ease,opacity .35s ease; }
+    .app-toast.show { opacity:1; transform:translate(-50%,0); }
+    .app-toast::before { content:'✓'; font-size:17px; line-height:1; }
+    .app-toast-error { border-color:rgba(220,53,69,.65); color:#ff6b6b; }
+    .app-toast-error::before { content:'×'; }
     .pagination {
       display:flex; align-items:center; justify-content:space-between; gap:12px;
       padding:14px 18px; color:var(--muted); font-size:13px;
@@ -295,7 +297,6 @@
   </style>
 </head>
 <body>
-  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
   <sidebar>
     <div class="sidebar-top">
       <div class="sidebar-brand">
@@ -542,13 +543,19 @@
     const statusHeader = document.getElementById('statusHeader');
     const rows = document.getElementById('customerRows');
     const errorBox = document.getElementById('errorBox');
-    const toastContainer = document.getElementById('toastContainer');
-    function showToast(message) {
+    function showToast(message, type = 'success') {
+      const isError = type === 'error' || type === 'delete' || type === 'remove';
       const toast = document.createElement('div');
-      toast.className = 'toast success';
-      toast.textContent = message;
-      toastContainer.appendChild(toast);
-      window.setTimeout(() => toast.remove(), 3500);
+      toast.className = `app-toast${isError ? ' app-toast-error' : ''}`;
+      toast.setAttribute('role', isError ? 'alert' : 'status');
+      toast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+      toast.textContent = String(message ?? '');
+      document.body.appendChild(toast);
+      window.requestAnimationFrame(() => toast.classList.add('show'));
+      window.setTimeout(() => {
+        toast.classList.remove('show');
+        window.setTimeout(() => toast.remove(), 350);
+      }, 3600);
     }
     const customerModal = document.getElementById('customerModal');
     const customerForm = document.getElementById('customerForm');
@@ -636,7 +643,7 @@
         );
         await loadCustomers();
         errorBox.classList.add('hidden');
-        showToast(data.message || 'Customer deleted successfully.');
+        showToast(data.message || 'Customer deleted successfully.', 'error');
       } catch (error) {
         errorBox.textContent = error.message;
         errorBox.classList.remove('success');
@@ -877,6 +884,9 @@
         if (creating) {
           errorBox.classList.add('hidden');
           showToast(`Customer created successfully. Customer ID: ${data.customer.custno}`);
+        } else {
+          errorBox.classList.add('hidden');
+          showToast(data.message || 'Customer updated successfully.');
         }
       } catch (error) {
         errorBox.classList.remove('success');

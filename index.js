@@ -128,6 +128,7 @@ const ACTION_CODE_MAP = {
   can_add_sale_detail: ['can_add_sale_detail'],
   can_edit_sale_detail: ['can_edit_sale_detail'],
   can_delete_sale_detail: ['can_delete_sale_detail'],
+  can_add_payment: ['CREATE_PAYMENT', 'can_add_payment'],
   can_view_top_customers: ['can_view_top_customers'],
   can_view_product_master_list: ['can_view_product_master_list'],
   can_view_top_products: ['can_view_top_products'],
@@ -1826,6 +1827,150 @@ app.delete(
       return res.json({ message: 'Sale detail removed.' });
     } catch (err) {
       return salesDetailMutationError(res, err, 'Delete sale detail error:');
+    }
+  }
+);
+
+async function getNextPaymentOrNo() {
+  const { data, error } = await supabase
+    .from('payment')
+    .select('orno')
+    .order('orno', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+
+  const match = String(data?.orno || '').trim().match(/^OR(\d+)$/i);
+  const maxNum = match ? Number.parseInt(match[1], 10) || 0 : 0;
+  return `OR${String(maxNum + 1).padStart(6, '0')}`;
+}
+
+async function getPaymentBalance(transno) {
+  const { data, error } = await supabase
+    .from('v_payment_balance')
+    .select('transno, gross_amount, payment_count, total_paid, balance_due, payment_status, last_payment_date')
+    .eq('transno', transno)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+app.get(
+  '/api/sales/:transno/payments',
+  requireAuth,
+  checkPermission('Sales', 'can_view_sale_details'),
+  async (req, res) => {
+    try {
+      const transno = String(req.params.transno || '').trim().toUpperCase();
+      const sale = await getActiveSaleForDetails(transno);
+      if (!sale) return res.status(404).json({ message: 'Sale transaction was not found.' });
+
+      const [balance, paymentsRes] = await Promise.all([
+        getPaymentBalance(transno),
+        supabase
+          .from('payment')
+          .select('orno, paydate, amount, payment_method')
+          .eq('transno', transno)
+          .eq('is_deleted', false)
+          .order('paydate', { ascending: false })
+          .order('orno', { ascending: false })
+      ]);
+      if (paymentsRes.error) throw paymentsRes.error;
+
+      return res.json({
+        payments: paymentsRes.data || [],
+        balance,
+        permissions: {
+          canAdd: hasModuleActionPermission(req, 'Reports', 'can_add_payment')
+        }
+      });
+    } catch (err) {
+      console.error('List payments error:', err);
+      return res.status(500).json({ message: 'Failed to load payment information.' });
+    }
+  }
+);
+
+app.post(
+  '/api/sales/:transno/payments',
+  requireAuth,
+  checkPermission('Reports', 'can_add_payment'),
+  async (req, res) => {
+    try {
+      const transno = String(req.params.transno || '').trim().toUpperCase();
+      const paydate = typeof req.body?.paydate === 'string' ? req.body.paydate.trim() : '';
+      const rawAmount = typeof req.body?.amount === 'string' || typeof req.body?.amount === 'number'
+        ? String(req.body.amount).trim()
+        : '';
+      const paymentMethod = typeof req.body?.payment_method === 'string'
+        ? req.body.payment_method.trim().toUpperCase()
+        : '';
+      const allowedMethods = new Set(['CASH', 'CHECK', 'GCASH', 'BANK_TRANSFER', 'CARD', 'OTHER']);
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(paydate)
+        || Number.isNaN(Date.parse(`${paydate}T00:00:00Z`))
+        || new Date(`${paydate}T00:00:00Z`).toISOString().slice(0, 10) !== paydate) {
+        return res.status(400).json({ message: 'Payment date must be a valid date in YYYY-MM-DD format.' });
+      }
+      if (!/^\d+(?:\.\d{1,2})?$/.test(rawAmount)
+        || !Number.isFinite(Number(rawAmount))
+        || Number(rawAmount) <= 0
+        || Number(rawAmount) > 99999999.99) {
+        return res.status(400).json({ message: 'Payment amount must be greater than zero and have at most two decimal places.' });
+      }
+      if (!allowedMethods.has(paymentMethod)) {
+        return res.status(400).json({ message: 'Select a valid payment method.' });
+      }
+
+      const sale = await getActiveSaleForDetails(transno);
+      if (!sale) return res.status(404).json({ message: 'Sale transaction was not found.' });
+
+      const balance = await getPaymentBalance(transno);
+      if (!balance) return res.status(404).json({ message: 'Transaction balance was not found.' });
+      const amount = Math.round((Number(rawAmount) + Number.EPSILON) * 100) / 100;
+      const balanceDue = Math.round((Number(balance.balance_due) + Number.EPSILON) * 100) / 100;
+      if (amount > balanceDue) {
+        return res.status(400).json({
+          message: `Payment amount exceeds the outstanding balance of ₱${balanceDue.toFixed(2)}.`
+        });
+      }
+
+      const orno = await getNextPaymentOrNo();
+      const { data: payment, error } = await supabase
+        .from('payment')
+        .insert({
+          orno,
+          paydate,
+          amount,
+          transno,
+          payment_method: paymentMethod,
+          is_deleted: false
+        })
+        .select('orno, paydate, amount, transno, payment_method, stamp')
+        .single();
+      if (error) {
+        if (error.code === '23505') {
+          return res.status(409).json({ message: 'A payment with this receipt number already exists. Please try again.' });
+        }
+        if (error.code === '23503') {
+          return res.status(404).json({ message: error.message || 'Sale transaction was not found.' });
+        }
+        if (error.code === 'P0001') {
+          return res.status(400).json({ message: error.message || 'Payment amount exceeds the outstanding balance.' });
+        }
+        if (error.code === '22023') {
+          return res.status(400).json({ message: error.message || 'Payment amount must be greater than zero.' });
+        }
+        throw error;
+      }
+
+      return res.status(201).json({
+        message: `Payment ${payment.orno} recorded successfully.`,
+        payment
+      });
+    } catch (err) {
+      console.error('Record payment error:', err);
+      return res.status(500).json({ message: 'Failed to record payment.' });
     }
   }
 );

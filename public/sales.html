@@ -470,6 +470,34 @@
       border-top: 1px solid var(--border);
       font-weight: 700;
     }
+    .payment-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .payment-summary-card {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(2, 151, 222, 0.06);
+    }
+    .payment-summary-card span { display: block; color: var(--muted); font-size: 11px; }
+    .payment-summary-card strong { display: block; margin-top: 4px; font-size: 15px; }
+    .payment-editor {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+      align-items: end;
+      gap: 12px;
+    }
+    .payment-editor .btn { height: 42px; white-space: nowrap; }
+    .payments-table { min-width: 620px; }
+    .modal.payment-modal {
+      max-width: 900px;
+      max-height: calc(100vh - 40px);
+      display: flex;
+      flex-direction: column;
+    }
+    .payment-modal .modal-body { min-height: 0; overflow-y: auto; }
     .modal-header {
       padding: 18px 22px;
       border-bottom: 1px solid var(--border);
@@ -496,26 +524,11 @@
       background: rgba(255, 255, 255, 0.02);
     }
 
-    .toast-container {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      z-index: 200;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .toast {
-      min-width: 260px;
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #fff;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
-    }
-    .toast.success { background: #198754; }
-    .toast.error { background: #dc3545; }
+    .app-toast { position:fixed; top:24px; left:50%; z-index:3000; display:flex; max-width:calc(100vw - 30px); align-items:center; gap:10px; padding:12px 20px; border:1px solid rgba(46,204,113,.4); border-radius:12px; background:rgba(4,15,24,.95); box-shadow:0 12px 30px rgba(0,0,0,.5); color:#5effa2; font-size:14px; font-weight:600; opacity:0; transform:translate(-50%,-30px); transition:transform .35s ease,opacity .35s ease; }
+    .app-toast.show { opacity:1; transform:translate(-50%,0); }
+    .app-toast::before { content:'✓'; font-size:17px; line-height:1; }
+    .app-toast-error { border-color:rgba(220,53,69,.65); color:#ff6b6b; }
+    .app-toast-error::before { content:'×'; }
 
     @media (max-width: 860px) {
       .toolbar { grid-template-columns: 1fr; }
@@ -523,11 +536,14 @@
       .details-editor { grid-template-columns: 1fr 1fr; }
       .details-editor label:first-child { grid-column: 1 / -1; }
       .new-line-item-editor { grid-template-columns: minmax(0, 1fr) 100px; }
+      .payment-editor { grid-template-columns: 1fr 1fr; }
+      .payment-summary-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 560px) {
       .details-editor { grid-template-columns: 1fr; }
       .details-editor label:first-child { grid-column: auto; }
       .sale-header-grid, .new-line-item-editor { grid-template-columns: 1fr; }
+      .payment-editor { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -822,12 +838,68 @@
         <div class="details-grand-total">
           <span>Grand total</span>
           <span id="saleDetailsGrandTotal">₱0.00</span>
+          <button type="button" class="btn btn-primary" id="openPaymentModalBtn" hidden>Record Payment</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="modal-backdrop" id="paymentModal" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
+    <div class="modal payment-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="paymentModalTitle">Record Payment</h2>
+          <div class="details-summary" id="paymentTransactionSummary"></div>
+        </div>
+        <button type="button" class="modal-close" id="closePaymentModalBtn" aria-label="Close payment modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="payment-summary-grid">
+          <div class="payment-summary-card"><span>Gross amount</span><strong id="paymentGrossAmount">₱0.00</strong></div>
+          <div class="payment-summary-card"><span>Total paid</span><strong id="paymentTotalPaid">₱0.00</strong></div>
+          <div class="payment-summary-card"><span>Outstanding balance</span><strong id="paymentBalanceDue">₱0.00</strong></div>
+        </div>
+        <form class="payment-editor" id="paymentForm">
+          <label>
+            Payment date
+            <input id="paymentDateInput" type="date" required>
+          </label>
+          <label>
+            Amount
+            <input id="paymentAmountInput" type="number" min="0.01" step="0.01" required>
+          </label>
+          <label>
+            Payment method
+            <select id="paymentMethodInput" required>
+              <option value="">Select method...</option>
+              <option value="CASH">Cash</option>
+              <option value="CHECK">Check</option>
+              <option value="GCASH">GCash</option>
+              <option value="BANK_TRANSFER">Bank transfer</option>
+              <option value="CARD">Card</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary" id="savePaymentBtn">Record payment</button>
+        </form>
+        <div class="table-wrap">
+          <table class="payments-table">
+            <thead>
+              <tr>
+                <th>OR Number</th>
+                <th>Payment Date</th>
+                <th>Method</th>
+                <th class="numeric">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="paymentsTableBody">
+              <tr><td colspan="4" class="empty-state">Loading payments...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script id="sidebarSectionVisibility">
     (function () {
@@ -919,14 +991,23 @@
     const newDetailPrice = document.getElementById('newDetailPrice');
     const newDetailSubtotal = document.getElementById('newDetailSubtotal');
     const addSaleDetailBtn = document.getElementById('addSaleDetailBtn');
+    const paymentModal = document.getElementById('paymentModal');
+    const paymentForm = document.getElementById('paymentForm');
+    const paymentAmountInput = document.getElementById('paymentAmountInput');
 
     function showToast(message, type = 'success') {
-      const container = document.getElementById('toastContainer');
       const toast = document.createElement('div');
-      toast.className = `toast ${type}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => toast.remove(), 3500);
+      const isError = type === 'error' || type === 'delete' || type === 'remove';
+      toast.className = `app-toast${isError ? ' app-toast-error' : ''}`;
+      toast.setAttribute('role', isError ? 'alert' : 'status');
+      toast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+      toast.textContent = String(message ?? '');
+      document.body.appendChild(toast);
+      window.requestAnimationFrame(() => toast.classList.add('show'));
+      window.setTimeout(() => {
+        toast.classList.remove('show');
+        window.setTimeout(() => toast.remove(), 350);
+      }, 3600);
     }
 
     function escapeHtml(value) {
@@ -1295,11 +1376,62 @@
       }
     }
 
+    async function loadPayments(transno) {
+      const paymentsTableBody = document.getElementById('paymentsTableBody');
+      paymentsTableBody.innerHTML = '<tr><td colspan="4" class="empty-state">Loading payments...</td></tr>';
+      try {
+        const res = await fetch(`/api/sales/${encodeURIComponent(transno)}/payments`);
+        if (res.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Failed to load payment information.');
+
+        const balance = data.balance || {};
+        document.getElementById('paymentGrossAmount').textContent = formatCurrency(balance.gross_amount);
+        document.getElementById('paymentTotalPaid').textContent = formatCurrency(balance.total_paid);
+        document.getElementById('paymentBalanceDue').textContent = formatCurrency(balance.balance_due);
+        document.getElementById('paymentTransactionSummary').textContent =
+          `${transno} · ${balance.payment_status || 'UNPAID'} · ${balance.payment_count || 0} payment(s)`;
+
+        const payments = Array.isArray(data.payments) ? data.payments : [];
+        paymentsTableBody.innerHTML = payments.length
+          ? payments.map(payment => `
+              <tr>
+                <td><span class="code-pill">${escapeHtml(payment.orno)}</span></td>
+                <td>${escapeHtml(payment.paydate || '—')}</td>
+                <td>${escapeHtml(String(payment.payment_method || 'CASH').replace(/_/g, ' '))}</td>
+                <td class="numeric">${formatCurrency(payment.amount)}</td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="4" class="empty-state">No payments recorded.</td></tr>';
+
+        document.getElementById('savePaymentBtn').disabled =
+          !data.permissions?.canAdd || Number(balance.balance_due || 0) <= 0;
+        paymentAmountInput.max = String(Number(balance.balance_due || 0));
+        document.getElementById('openPaymentModalBtn').hidden = !data.permissions?.canAdd;
+      } catch (err) {
+        paymentsTableBody.innerHTML = `<tr><td colspan="4" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function openPaymentModal() {
+      const transno = saleDetailState.sale?.transno;
+      if (!transno) return;
+      paymentForm.reset();
+      document.getElementById('paymentDateInput').value = formatLocalDate(new Date());
+      document.getElementById('paymentModalTitle').textContent = `Record Payment — ${transno}`;
+      paymentModal.classList.add('open');
+      await loadPayments(transno);
+    }
+
     async function openSaleDetails(transno) {
       saleDetailsModal.classList.add('open');
       document.getElementById('saleDetailsTitle').textContent = `Sale ${transno}`;
       saleDetailState.sale = { transno };
-      await loadSaleDetails(transno);
+      await Promise.all([loadSaleDetails(transno), loadPayments(transno)]);
     }
 
     function closeSaleDetails() {
@@ -1307,6 +1439,11 @@
       newSaleDetailForm.reset();
       newDetailPrice.value = '—';
       newDetailSubtotal.value = '—';
+    }
+
+    function closePaymentModal() {
+      paymentModal.classList.remove('open');
+      paymentForm.reset();
     }
 
     async function saveSaleDetail(url, method, payload, button) {
@@ -1320,7 +1457,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || 'Failed to save sale detail.');
-        showToast(data.message || 'Sale details updated.');
+        showToast(data.message || 'Sale details updated.', method === 'DELETE' ? 'error' : 'success');
         await loadSaleDetails(saleDetailState.sale.transno);
         await loadSales();
       } catch (err) {
@@ -1393,6 +1530,7 @@
       newSaleQuantity.value = '1';
       updateNewSaleProductPrice();
       renderNewSaleItems();
+      showToast('Item added to the sale.');
     });
     newSaleItemsBody.addEventListener('input', (ev) => {
       const row = ev.target.closest('[data-new-sale-row]');
@@ -1413,6 +1551,7 @@
       if (!button) return;
       newSaleItems = newSaleItems.filter(item => item.prodcode !== button.dataset.removeNewSaleItem);
       renderNewSaleItems();
+      showToast('Item removed from the sale.', 'error');
     });
     salesTableBody.addEventListener('click', (ev) => {
       const button = ev.target.closest('[data-sale-details]');
@@ -1421,6 +1560,48 @@
     document.getElementById('closeModalBtn').addEventListener('click', closeNewSaleModal);
     document.getElementById('cancelModalBtn').addEventListener('click', closeNewSaleModal);
     document.getElementById('closeDetailsModalBtn').addEventListener('click', closeSaleDetails);
+    document.getElementById('closePaymentModalBtn').addEventListener('click', closePaymentModal);
+    document.getElementById('openPaymentModalBtn').addEventListener('click', openPaymentModal);
+    paymentAmountInput.addEventListener('invalid', (ev) => {
+      if (!ev.target.validity.rangeOverflow) return;
+      ev.preventDefault();
+      showToast(
+        `Payment amount cannot exceed the outstanding balance of ${formatCurrency(ev.target.max)}.`,
+        'error'
+      );
+    });
+    paymentForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const button = document.getElementById('savePaymentBtn');
+      const transno = saleDetailState.sale?.transno;
+      if (!transno) return;
+
+      button.disabled = true;
+      let saved = false;
+      try {
+        const res = await fetch(`/api/sales/${encodeURIComponent(transno)}/payments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            paydate: document.getElementById('paymentDateInput').value,
+            amount: document.getElementById('paymentAmountInput').value,
+            payment_method: document.getElementById('paymentMethodInput').value
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Failed to record payment.');
+
+        saved = true;
+        paymentForm.reset();
+        document.getElementById('paymentDateInput').value = formatLocalDate(new Date());
+        showToast(data.message || 'Payment recorded successfully.');
+        await Promise.all([loadPayments(transno), loadSales()]);
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        if (!saved) button.disabled = false;
+      }
+    });
     newDetailProductSelect.addEventListener('change', updateNewDetailPreview);
     newDetailQuantity.addEventListener('input', updateNewDetailPreview);
     newSaleDetailForm.addEventListener('submit', async (ev) => {

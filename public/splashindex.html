@@ -668,32 +668,35 @@
             header { margin: 15px; padding: 15px 20px; }
         }
 
-        /* Logout success message */
-        .logout-toast {
+        .app-toast {
             position: fixed;
             top: 24px;
             left: 50%;
-            transform: translate(-50%, -30px);
-            opacity: 0;
+            z-index: 3000;
             display: flex;
+            max-width: calc(100vw - 30px);
             align-items: center;
             gap: 10px;
             padding: 12px 20px;
-            border-radius: 12px;
-            z-index: 2000;
-            background: rgba(4, 15, 24, 0.95);
             border: 1px solid rgba(46, 204, 113, 0.4);
+            border-radius: 12px;
+            background: rgba(4, 15, 24, 0.95);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
             color: #5effa2;
             font-size: 14px;
             font-weight: 600;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            transform: translate(-50%, -30px);
             transition: transform 0.35s ease, opacity 0.35s ease;
         }
 
-        .logout-toast.show {
-            transform: translate(-50%, 0);
+        .app-toast.show {
             opacity: 1;
+            transform: translate(-50%, 0);
         }
+        .app-toast::before { content: '✓'; font-size: 17px; line-height: 1; }
+        .app-toast-error { border-color: rgba(220, 53, 69, 0.65); color: #ff6b6b; }
+        .app-toast-error::before { content: '×'; }
 
         /* --- UI upgrades: password eye, strength bar, spinner, shake, scroll reveal --- */
         .pw-wrap { position: relative; }
@@ -1524,14 +1527,17 @@
             if (params.get('logout') !== '1' && !flagged) return;
 
             const toast = document.createElement('div');
-            toast.className = 'logout-toast';
+            toast.className = 'app-toast';
             toast.setAttribute('role', 'status');
-            toast.textContent = '✓ Logged out successfully';
+            toast.setAttribute('aria-live', 'polite');
+            toast.textContent = 'Logged out successfully';
             document.body.appendChild(toast);
 
-            setTimeout(() => toast.classList.add('show'), 100);
-            setTimeout(() => toast.classList.remove('show'), 3600);
-            setTimeout(() => toast.remove(), 4200);
+            window.requestAnimationFrame(() => toast.classList.add('show'));
+            window.setTimeout(() => {
+                toast.classList.remove('show');
+                window.setTimeout(() => toast.remove(), 350);
+            }, 3600);
 
             // Remove ?logout=1 from the address so a refresh won't show the message again
             try { window.history.replaceState(null, '', window.location.pathname); } catch (err) { /* some browsers block this on local files */ }
