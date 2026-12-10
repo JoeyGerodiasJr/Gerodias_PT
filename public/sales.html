@@ -181,7 +181,7 @@
       position: relative;
       z-index: 1;
     }
-    .shell { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 22px 48px; }
+    .shell { width: 100%; max-width: 1360px; margin: 0 auto; padding: 28px 22px 48px; }
     .hero-banner {
       position: relative;
       display: flex;
@@ -483,6 +483,71 @@
     }
     .payment-summary-card span { display: block; color: var(--muted); font-size: 11px; }
     .payment-summary-card strong { display: block; margin-top: 4px; font-size: 15px; }
+    .balance-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 18px;
+    }
+    .balance-summary-card {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(2, 151, 222, 0.06);
+    }
+    .balance-summary-card span { display: block; color: var(--muted); font-size: 12px; }
+    .balance-summary-card strong { display: block; margin-top: 6px; font-size: 20px; }
+    .balance-table-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      padding: 0 18px 18px;
+    }
+    .balance-table-grid > section { min-width: 0; }
+    .balance-table-grid h2 { margin: 0; padding: 16px 18px; font-size: 16px; }
+    .balance-table-grid table { table-layout: fixed; }
+    .balance-transaction-table { min-width: 820px; }
+    .balance-transaction-table th:nth-child(1) { width: 13%; }
+    .balance-transaction-table th:nth-child(2) { width: 18%; }
+    .balance-transaction-table th:nth-child(3) { width: 12%; }
+    .balance-transaction-table th:nth-child(4) { width: 13%; }
+    .balance-transaction-table th:nth-child(5) { width: 12%; }
+    .balance-transaction-table th:nth-child(6) { width: 13%; }
+    .balance-transaction-table th:nth-child(7) { width: 10%; }
+    .balance-transaction-table th:nth-child(8) { width: 9%; }
+    .balance-customer-table { min-width: 720px; }
+    .balance-customer-table th:nth-child(1) { width: 14%; }
+    .balance-customer-table th:nth-child(2) { width: 27%; }
+    .balance-customer-table th:nth-child(3) { width: 17%; }
+    .balance-customer-table th:nth-child(4) { width: 21%; }
+    .balance-customer-table th:nth-child(5) { width: 21%; }
+    .balance-transaction-table td,
+    .balance-customer-table td { overflow-wrap: anywhere; }
+    .balance-transaction-table th:nth-child(n+4):nth-child(-n+6),
+    .balance-customer-table th:nth-child(n+3),
+    .balance-transaction-table td:nth-child(n+4):nth-child(-n+6),
+    .balance-customer-table td:nth-child(n+3) { white-space: nowrap; }
+    .balance-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .balance-toolbar input { width: min(100%, 340px); }
+    .balance-toolbar p { margin: 0; color: var(--muted); font-size: 13px; }
+    .balance-toolbar-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .balance-status {
+      display: inline-flex;
+      padding: 4px 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: #8bd0f7;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .balance-status.partial { border-color: rgba(252, 115, 77, 0.45); color: #ffc0ad; }
     .payment-editor {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
@@ -538,12 +603,15 @@
       .new-line-item-editor { grid-template-columns: minmax(0, 1fr) 100px; }
       .payment-editor { grid-template-columns: 1fr 1fr; }
       .payment-summary-grid { grid-template-columns: 1fr; }
+      .balance-toolbar input { max-width: 100%; }
     }
     @media (max-width: 560px) {
       .details-editor { grid-template-columns: 1fr; }
       .details-editor label:first-child { grid-column: auto; }
       .sale-header-grid, .new-line-item-editor { grid-template-columns: 1fr; }
       .payment-editor { grid-template-columns: 1fr; }
+      .balance-summary-grid { grid-template-columns: 1fr; }
+      .balance-toolbar { align-items: flex-start; flex-direction: column; }
     }
   </style>
 </head>
@@ -642,10 +710,11 @@
         </div>
         <div class="hero-actions">
           <button type="button" class="btn" id="newSaleBtn" style="display: none;">+ New Sale</button>
+          <button type="button" class="btn" id="balanceViewBtn">Outstanding Balances</button>
         </div>
       </section>
 
-      <section class="card">
+      <section class="card" id="salesView">
         <div class="toolbar">
           <input
             type="search"
@@ -698,6 +767,74 @@
             </label>
             <div id="pageControls" class="page-controls" aria-label="Pagination"></div>
           </div>
+        </div>
+      </section>
+
+      <section class="card" id="balanceView" hidden>
+        <div class="balance-toolbar">
+          <p>Current receivables by transaction and customer.</p>
+          <input type="search" id="balanceSearchInput" placeholder="Search transactions or customers..." aria-label="Search outstanding balances">
+          <div class="balance-toolbar-actions">
+            <button type="button" class="btn" id="returnToSalesBtn">Back to Sales</button>
+            <button type="button" class="btn btn-primary" id="refreshBalancesBtn">Refresh</button>
+          </div>
+        </div>
+        <div class="balance-summary-grid" aria-live="polite">
+          <div class="balance-summary-card">
+            <span>Total outstanding</span>
+            <strong id="balanceOutstandingTotal">₱0.00</strong>
+          </div>
+          <div class="balance-summary-card">
+            <span>Open transactions</span>
+            <strong id="balanceTransactionCount">0</strong>
+          </div>
+          <div class="balance-summary-card">
+            <span>Customers with balances</span>
+            <strong id="balanceCustomerCount">0</strong>
+          </div>
+        </div>
+        <div class="balance-table-grid">
+          <section>
+            <h2>By transaction</h2>
+            <div class="table-wrap">
+              <table class="balance-transaction-table">
+                <thead>
+                  <tr>
+                    <th>Transaction</th>
+                    <th>Customer</th>
+                    <th>Sale date</th>
+                    <th class="numeric">Sale total</th>
+                    <th class="numeric">Paid</th>
+                    <th class="numeric">Balance</th>
+                    <th>Status</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="balanceTransactionsBody">
+                  <tr><td colspan="8" class="empty-state">Open the balance view to load current receivables.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section>
+            <h2>By customer</h2>
+            <div class="table-wrap">
+              <table class="balance-customer-table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Name</th>
+                    <th class="numeric">Transactions</th>
+                    <th class="numeric">Lifetime sales</th>
+                    <th class="numeric">Outstanding</th>
+                  </tr>
+                </thead>
+                <tbody id="balanceCustomersBody">
+                  <tr><td colspan="5" class="empty-state">Open the balance view to load customer balances.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       </section>
     </div>
@@ -955,6 +1092,12 @@
       totalPages: 1,
       permissions: { canCreate: false, canEdit: false, canDelete: false }
     };
+    const balanceState = {
+      transactions: [],
+      customers: [],
+      search: '',
+      loaded: false
+    };
     const saleDetailState = {
       sale: null,
       items: [],
@@ -972,6 +1115,12 @@
     const paginationSummary = document.getElementById('paginationSummary');
     const pageControls = document.getElementById('pageControls');
     const newSaleBtn = document.getElementById('newSaleBtn');
+    const balanceViewBtn = document.getElementById('balanceViewBtn');
+    const balanceView = document.getElementById('balanceView');
+    const salesView = document.getElementById('salesView');
+    const balanceSearchInput = document.getElementById('balanceSearchInput');
+    const balanceTransactionsBody = document.getElementById('balanceTransactionsBody');
+    const balanceCustomersBody = document.getElementById('balanceCustomersBody');
     const newSaleModal = document.getElementById('newSaleModal');
     const newSaleForm = document.getElementById('newSaleForm');
     const transNoInput = document.getElementById('transNoInput');
@@ -1046,6 +1195,82 @@
       const month = String(date.getMonth() + 1).padStart(2, '0');
       const day = String(date.getDate()).padStart(2, '0');
       return `${year}-${month}-${day}`;
+    }
+
+    function renderBalanceView() {
+      const search = balanceState.search.toLowerCase();
+      const transactions = balanceState.transactions.filter(transaction =>
+        [transaction.transno, transaction.custno, transaction.custname]
+          .some(value => String(value || '').toLowerCase().includes(search))
+      );
+      const customers = balanceState.customers.filter(customer =>
+        [customer.custno, customer.custname]
+          .some(value => String(value || '').toLowerCase().includes(search))
+      );
+
+      balanceTransactionsBody.innerHTML = transactions.length
+        ? transactions.map(transaction => `
+            <tr>
+              <td><span class="code-pill">${escapeHtml(transaction.transno)}</span></td>
+              <td>${escapeHtml(transaction.custname || transaction.custno || '—')}</td>
+              <td>${escapeHtml(transaction.salesdate || '—')}</td>
+              <td class="numeric">${formatCurrency(transaction.gross_amount)}</td>
+              <td class="numeric">${formatCurrency(transaction.total_paid)}</td>
+              <td class="numeric">${formatCurrency(transaction.balance_due)}</td>
+              <td><span class="balance-status${transaction.payment_status === 'PARTIAL' ? ' partial' : ''}">${escapeHtml(transaction.payment_status || 'UNPAID')}</span></td>
+              <td><button type="button" class="btn" data-sale-details="${escapeHtml(transaction.transno)}">View</button></td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="8" class="empty-state">${search ? 'No matching transactions.' : 'No outstanding transactions.'}</td></tr>`;
+
+      balanceCustomersBody.innerHTML = customers.length
+        ? customers.map(customer => `
+            <tr>
+              <td><span class="code-pill">${escapeHtml(customer.custno)}</span></td>
+              <td>${escapeHtml(customer.custname || '—')}</td>
+              <td class="numeric">${escapeHtml(customer.total_transactions)}</td>
+              <td class="numeric">${formatCurrency(customer.lifetime_sales)}</td>
+              <td class="numeric">${formatCurrency(customer.outstanding_balance)}</td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="5" class="empty-state">${search ? 'No matching customers.' : 'No customers have outstanding balances.'}</td></tr>`;
+    }
+
+    async function loadBalanceView() {
+      balanceState.loaded = false;
+      document.getElementById('balanceOutstandingTotal').textContent = '—';
+      document.getElementById('balanceTransactionCount').textContent = '—';
+      document.getElementById('balanceCustomerCount').textContent = '—';
+      balanceTransactionsBody.innerHTML = '<tr><td colspan="8" class="empty-state">Loading transaction balances...</td></tr>';
+      balanceCustomersBody.innerHTML = '<tr><td colspan="5" class="empty-state">Loading customer balances...</td></tr>';
+
+      try {
+        const res = await fetch('/api/sales/balances');
+        if (res.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Failed to load outstanding balances.');
+
+        balanceState.transactions = Array.isArray(data.transactions) ? data.transactions : [];
+        balanceState.customers = Array.isArray(data.customers) ? data.customers : [];
+        balanceState.loaded = true;
+        document.getElementById('balanceOutstandingTotal').textContent =
+          formatCurrency(data.summary?.totalOutstanding);
+        document.getElementById('balanceTransactionCount').textContent =
+          String(data.summary?.openTransactionCount ?? balanceState.transactions.length);
+        document.getElementById('balanceCustomerCount').textContent =
+          String(data.summary?.customerCount ?? balanceState.customers.length);
+        renderBalanceView();
+      } catch (err) {
+        balanceState.loaded = false;
+        balanceState.transactions = [];
+        balanceState.customers = [];
+        balanceTransactionsBody.innerHTML = `<tr><td colspan="8" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+        balanceCustomersBody.innerHTML = `<tr><td colspan="5" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+        showToast(err.message, 'error');
+      }
     }
 
     async function loadSales() {
@@ -1561,6 +1786,28 @@
       const button = ev.target.closest('[data-sale-details]');
       if (button) openSaleDetails(button.dataset.saleDetails);
     });
+    balanceTransactionsBody.addEventListener('click', (ev) => {
+      const button = ev.target.closest('[data-sale-details]');
+      if (button) openSaleDetails(button.dataset.saleDetails);
+    });
+    balanceViewBtn.addEventListener('click', async () => {
+      salesView.hidden = true;
+      balanceView.hidden = false;
+      balanceViewBtn.hidden = true;
+      newSaleBtn.hidden = true;
+      await loadBalanceView();
+    });
+    document.getElementById('returnToSalesBtn').addEventListener('click', () => {
+      balanceView.hidden = true;
+      salesView.hidden = false;
+      balanceViewBtn.hidden = false;
+      newSaleBtn.hidden = false;
+    });
+    document.getElementById('refreshBalancesBtn').addEventListener('click', loadBalanceView);
+    balanceSearchInput.addEventListener('input', () => {
+      balanceState.search = balanceSearchInput.value.trim();
+      renderBalanceView();
+    });
     document.getElementById('closeModalBtn').addEventListener('click', closeNewSaleModal);
     document.getElementById('cancelModalBtn').addEventListener('click', closeNewSaleModal);
     document.getElementById('closeDetailsModalBtn').addEventListener('click', closeSaleDetails);
@@ -1599,7 +1846,9 @@
         paymentForm.reset();
         document.getElementById('paymentDateInput').value = formatLocalDate(new Date());
         showToast(data.message || 'Payment recorded successfully.');
-        await Promise.all([loadPayments(transno), loadSales()]);
+        const refreshes = [loadPayments(transno), loadSales()];
+        if (balanceState.loaded) refreshes.push(loadBalanceView());
+        await Promise.all(refreshes);
       } catch (err) {
         showToast(err.message, 'error');
       } finally {

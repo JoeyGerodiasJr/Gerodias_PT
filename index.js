@@ -1930,6 +1930,63 @@ async function getPaymentBalance(transno) {
 }
 
 app.get(
+  '/api/sales/balances',
+  requireAuth,
+  checkPermission('Sales', 'can_view_sale_details'),
+  async (req, res) => {
+    try {
+      async function loadAllRows(createQuery) {
+        const pageSize = 1000;
+        const rows = [];
+
+        for (let from = 0; ; from += pageSize) {
+          const { data, error } = await createQuery().range(from, from + pageSize - 1);
+          if (error) throw error;
+          rows.push(...(data || []));
+          if (!data || data.length < pageSize) break;
+        }
+
+        return rows;
+      }
+
+      const [transactions, customers] = await Promise.all([
+        loadAllRows(() => supabase
+          .from('v_payment_balance')
+          .select('transno, salesdate, custno, custname, gross_amount, total_paid, balance_due, payment_status, last_payment_date')
+          .gt('balance_due', 0)
+          .order('salesdate', { ascending: false })
+          .order('transno', { ascending: false })),
+        loadAllRows(() => supabase
+          .from('v_report_customer_master')
+          .select('custno, custname, total_transactions, lifetime_sales, outstanding_balance')
+          .gt('outstanding_balance', 0)
+          .order('custname', { ascending: true })
+          .order('custno', { ascending: true }))
+      ]);
+      const totalOutstandingCents = transactions.reduce(
+        (total, transaction) => total + Math.round(Number(transaction.balance_due || 0) * 100),
+        0
+      );
+
+      return res.json({
+        transactions,
+        customers,
+        summary: {
+          totalOutstanding: totalOutstandingCents / 100,
+          openTransactionCount: transactions.length,
+          customerCount: customers.length,
+          partialCount: transactions.filter(transaction => transaction.payment_status === 'PARTIAL').length,
+          unpaidCount: transactions.filter(transaction => transaction.payment_status === 'UNPAID').length
+        }
+      });
+    } catch (err) {
+      console.error('Sales balance view error:', err);
+      return res.status(500).json({ message: 'Failed to load outstanding balances.' });
+    }
+  }
+);
+
+app.get(
   '/api/sales/:transno/payments',
   requireAuth,
   checkPermission('Sales', 'can_view_sale_details'),
