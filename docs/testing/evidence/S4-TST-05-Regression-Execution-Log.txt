@@ -1,0 +1,62 @@
+﻿# S4-TST-05: Full Regression Execution Log
+
+**Project:** Gerodias PT (Hope, Inc. ERP)
+**Sprint:** Sprint 4
+**Issue:** #181
+**Prepared by:** Hazel Espiso
+**Role:** Test Engineer
+**Execution Date:** December 11, 2026
+**Overall Result:** Completed
+
+---
+
+## 1. Manual Regression Execution
+
+Manual regression testing was performed using the working device with a functioning application connection.
+
+| Test Group | Test IDs | Passed | Failed | Result |
+|---|---|---:|---:|---|
+| Authentication | REG-001 to REG-005 | 5 | 0 | PASS |
+| User Management and RBAC | REG-006 to REG-011 | 6 | 0 | PASS |
+| Master Data | REG-012 to REG-020 | 9 | 0 | PASS |
+| Human Resources | REG-021 to REG-029 | 9 | 0 | PASS |
+| Sales, Payments, and Balances | REG-030 to REG-038 | 9 | 0 | PASS |
+| Reports and Audit Logs | REG-039 to REG-045 | 7 | 0 | PASS |
+| **Total** | **REG-001 to REG-045** | **45** | **0** | **PASS** |
+
+All 45 reported manual regression scenarios were confirmed as passed.
+
+## 2. Automated Smoke Test Execution
+
+**Command executed:**
+```powershell
+npm test
+59 passed, 0 failed (100%).
+
+The existing automated smoke test suite completed with all 59 checks passing.
+
+The suite performs source-level checks, including application syntax, route declarations, static assets, and security guards. It does not represent a live end-to-end regression run.
+
+## 3. Environment Notes
+
+The local development device used for documentation encountered a Supabase connection error because the `SUPABASE_SERVICE_ROLE_KEY` environment variable was missing or empty.
+
+Manual application regression was therefore performed on the working device. This local configuration issue was treated as an environment limitation and not as an application defect.
+
+## 4. Final Execution Summary
+
+- Manual regression: 45/45 passed.
+- Automated smoke tests: 59/59 passed.
+- Reported manual failures: 0.
+- Automated smoke test failures: 0.
+- Separate automated regression suite: Not available in the repository.
+
+## 5. Conclusion
+
+The reported manual regression scenarios and the existing automated smoke test suite completed successfully.
+
+No failures were reported during execution. The results are documented separately to distinguish manual application workflow testing from automated source-level smoke testing.
+
+**Prepared by:** Hazel Espiso
+**Role:** Test Engineer
+**Task:** S4-TST-05 Full Regression Across All Modules
