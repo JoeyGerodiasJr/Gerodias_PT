@@ -75,6 +75,9 @@ app.get('/sales.html', requireAuth, checkPermission('Sales', 'can_view_sale_deta
 app.get('/reports.html', requireAuth, checkAnyReportPermission(), (req, res) =>
   res.redirect(308, '/reports')
 );
+app.get('/audit-log.html', requireAuth, requireSuperadmin, (req, res) =>
+  res.redirect(308, '/audit-log')
+);
 
 // Serve static frontend files from 'public'
 app.use(express.static(path.join(__dirname, "public"), { maxAge: '5m', etag: true }));
@@ -3836,10 +3839,44 @@ function isSuperadminRole(roleName) {
   return name.includes('super') || name.includes('system admin') || name.includes('sysadmin');
 }
 
+function isAuditLogSuperadminRole(roleName) {
+  const name = String(roleName || '').toLowerCase().replace(/[\s_-]+/g, ' ').trim();
+  return ['superadmin', 'super admin', 'system admin', 'system administrator', 'sysadmin'].includes(name);
+}
+
 function isManagerRole(roleName) {
   if (!roleName) return false;
   const name = String(roleName).toLowerCase().trim();
   return name.includes('manager') || (name.includes('admin') && !name.includes('super'));
+}
+
+async function requireSuperadmin(req, res, next) {
+  try {
+    const { data: requester, error } = await supabase
+      .from('app_user')
+      .select('is_deleted, is_blocked, status, role (role_name, is_deleted)')
+      .eq('user_id', req.session.user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    const status = String(requester?.status || '').toLowerCase();
+    if (
+      !requester
+      || requester.is_deleted === true
+      || requester.is_blocked === true
+      || ['pending', 'rejected', 'blocked'].includes(status)
+      || requester.role?.is_deleted === true
+      || !isAuditLogSuperadminRole(requester.role?.role_name)
+    ) {
+      return res.status(403).json({ message: 'Forbidden: Superadmin access is required.' });
+    }
+
+    return next();
+  } catch (err) {
+    console.error('Superadmin access check error:', err);
+    return res.status(500).json({ message: 'Failed to verify Superadmin access.' });
+  }
 }
 
 async function requireUserManagementAccess(req, res, next) {
@@ -3971,6 +4008,89 @@ app.get('/sales', requireAuth, checkPermission('Sales', 'can_view_sale_details')
 app.get('/reports', requireAuth, checkAnyReportPermission(), (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'reports.html'))
 );
+
+app.get('/audit-log', requireAuth, requireSuperadmin, (req, res) =>
+  res.sendFile(path.join(__dirname, 'public', 'audit-log.html'))
+);
+
+app.get('/api/audit-log', requireAuth, requireSuperadmin, async (req, res) => {
+  const queryNames = ['tableName', 'action', 'actor', 'startDate', 'endDate', 'page'];
+  if (queryNames.some(name => req.query[name] !== undefined && typeof req.query[name] !== 'string')) {
+    return res.status(400).json({ message: 'Audit log filters must be single text values.' });
+  }
+
+  const tableName = (req.query.tableName || '').trim();
+  const action = (req.query.action || '').trim().toUpperCase();
+  const actor = (req.query.actor || '').trim();
+  const startDate = (req.query.startDate || '').trim();
+  const endDate = (req.query.endDate || '').trim();
+  const pageText = req.query.page || '1';
+
+  if (tableName.length > 100 || actor.length > 100) {
+    return res.status(400).json({ message: 'Table name and user filters must be 100 characters or fewer.' });
+  }
+
+  const allowedActions = new Set(['ADD', 'EDIT', 'DELETE', 'RESTORE']);
+  if (action && !allowedActions.has(action)) {
+    return res.status(400).json({ message: 'Action must be ADD, EDIT, DELETE, or RESTORE.' });
+  }
+
+  const parseDate = value => {
+    if (!value) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+      ? parsed
+      : false;
+  };
+  const parsedStart = parseDate(startDate);
+  const parsedEnd = parseDate(endDate);
+  if (parsedStart === false || parsedEnd === false) {
+    return res.status(400).json({ message: 'Dates must be valid calendar dates in YYYY-MM-DD format.' });
+  }
+  if (parsedStart && parsedEnd && parsedStart > parsedEnd) {
+    return res.status(400).json({ message: 'Start date must not be later than end date.' });
+  }
+
+  const page = Number(pageText);
+  const pageSize = 50;
+  if (!/^\d+$/.test(pageText) || !Number.isSafeInteger(page) || page < 1 || page > 100000) {
+    return res.status(400).json({ message: 'Page must be a whole number between 1 and 100000.' });
+  }
+
+  if (!supabaseAdmin) {
+    return res.status(503).json({ message: 'Audit log service is unavailable.' });
+  }
+
+  try {
+    const { data, error } = await supabaseAdmin.rpc('query_audit_log', {
+      p_caller_user_id: req.session.user.id,
+      p_table_name: tableName || null,
+      p_action: action || null,
+      p_action_by: actor || null,
+      p_start_at: parsedStart ? parsedStart.toISOString() : null,
+      p_end_at: parsedEnd ? `${endDate}T23:59:59.999Z` : null,
+      p_limit: pageSize + 1,
+      p_offset: (page - 1) * pageSize
+    });
+
+    if (error?.code === '42501') {
+      return res.status(403).json({ message: 'Forbidden: Superadmin access is required.' });
+    }
+    if (error) throw error;
+
+    const records = data || [];
+    res.json({
+      records: records.slice(0, pageSize),
+      page,
+      pageSize,
+      hasMore: records.length > pageSize
+    });
+  } catch (err) {
+    console.error('Audit log query error:', err);
+    res.status(500).json({ message: 'Failed to load the audit log.' });
+  }
+});
 
 // Auth API Endpoints
 app.post('/api/auth/resetPassword', async (req, res) => {

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hope, Inc. - Audit Log</title>
+  <link rel="icon" type="image/png" href="/hope-logo.png">
+  <style>
+    :root { --midnight:#02070a; --navy:#011626; --blue:#0297de; --orange:#fc734d; --text:#f5f8fb; --muted:rgba(255,255,255,.68); --border:rgba(2,151,222,.24); }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--text); background:radial-gradient(circle at 12% 10%,rgba(2,151,222,.16),transparent 38%),linear-gradient(135deg,var(--midnight),var(--navy)); }
+    a,button,input,select { font:inherit; }
+    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+    sidebar { width:78px; position:fixed; z-index:200; inset:0 auto 0 0; display:flex; flex-direction:column; justify-content:space-between; padding:22px 14px; overflow:hidden; white-space:nowrap; color:#fff; background:linear-gradient(180deg,var(--midnight) 0%,#010a10 100%); border-right:1px solid var(--border); box-shadow:6px 0 30px rgba(0,0,0,.45); transition:width .35s cubic-bezier(.4,0,.2,1); }
+    sidebar:hover,sidebar:focus-within { width:275px; }
+    .sidebar-top { display:flex; min-height:0; flex-direction:column; gap:22px; }
+    .sidebar-brand { display:flex; align-items:center; gap:14px; padding:4px; }
+    .brand-logo-box { min-width:42px; height:42px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--blue); color:var(--midnight); font-size:20px; font-weight:800; box-shadow:0 0 16px rgba(2,151,222,.5); }
+    .brand-text-wrap { opacity:0; transform:translateX(-10px); transition:.2s ease; }
+    sidebar:hover .brand-text-wrap,sidebar:focus-within .brand-text-wrap { opacity:1; transform:none; }
+    .brand-title { font-size:16px; font-weight:700; letter-spacing:-.3px; }
+    .brand-subtitle { color:var(--blue); font-size:11px; }
+    .nav-menu { display:flex; min-height:0; overflow:hidden auto; flex-direction:column; gap:6px; scrollbar-width:none; }
+    .nav-section-title { padding:12px 10px 4px; color:rgba(255,255,255,.4); font-size:11px; letter-spacing:1px; text-transform:uppercase; opacity:0; }
+    sidebar:hover .nav-section-title,sidebar:focus-within .nav-section-title { opacity:1; }
+    .nav-item { display:flex; align-items:center; gap:14px; padding:11px 10px; border-radius:10px; border-left:3px solid transparent; color:rgba(255,255,255,.75); font-size:14px; font-weight:500; text-decoration:none; }
+    .nav-item:hover,.nav-item.active { background:rgba(2,151,222,.16); color:#fff; }
+    .nav-item.active { border-left-color:var(--orange); }
+    .nav-item .icon { display:grid; min-width:24px; height:24px; place-items:center; border-radius:7px; background:rgba(255,255,255,.06); }
+    .nav-label { opacity:0; transition:opacity .25s ease; }
+    sidebar:hover .nav-label,sidebar:focus-within .nav-label { opacity:1; }
+    .nav-group { display:flex; flex-direction:column; gap:4px; }
+    .nav-group-toggle { list-style:none; width:100%; justify-content:space-between; cursor:pointer; }
+    .nav-group-toggle::-webkit-details-marker { display:none; }
+    .nav-group-toggle-main { display:flex; align-items:center; gap:12px; }
+    .nav-group-chevron { color:var(--muted); font-size:11px; opacity:0; transition:transform .2s ease,opacity .2s ease; }
+    sidebar:hover .nav-group-chevron,sidebar:focus-within .nav-group-chevron { opacity:1; }
+    .nav-group[open]>.nav-group-toggle .nav-group-chevron { transform:rotate(90deg); }
+    .nav-submenu { display:flex; flex-direction:column; gap:4px; padding-left:0; transition:padding-left .2s ease; }
+    sidebar:hover .nav-submenu,sidebar:focus-within .nav-submenu { padding-left:16px; }
+    .sidebar-footer { display:flex; flex-direction:column; gap:12px; padding-top:16px; border-top:1px solid rgba(255,255,255,.1); }
+    .user-profile-card { display:flex; align-items:center; gap:12px; padding:6px; border:1px solid rgba(255,255,255,.08); border-radius:10px; background:rgba(255,255,255,.05); }
+    .user-avatar { min-width:36px; height:36px; display:grid; place-items:center; border-radius:8px; background:var(--blue); color:var(--midnight); font-size:13px; font-weight:bold; }
+    .user-info { min-width:0; overflow:hidden; opacity:0; transition:opacity .25s ease; }
+    sidebar:hover .user-info,sidebar:focus-within .user-info { opacity:1; }
+    .user-name { overflow:hidden; color:#fff; font-size:13px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+    .user-role { color:var(--blue); font-size:11px; }
+    .logout-btn { display:flex; align-items:center; gap:14px; width:100%; height:42px; padding:10px 13px; border:1px solid rgba(252,115,77,.28); border-radius:10px; background:rgba(252,115,77,.1); color:#ffad98; font-size:14px; font-weight:500; text-align:left; cursor:pointer; }
+    .logout-btn:hover { background:rgba(252,115,77,.18); }
+    .main-container { display:flex; justify-content:center; min-height:100vh; margin-left:78px; }
+    .shell { width:100%; max-width:1480px; padding:28px 22px 48px; }
+    .hero-banner { position:relative; display:flex; min-height:150px; align-items:center; justify-content:space-between; gap:24px; overflow:hidden; margin-bottom:24px; padding:30px 36px; border:1px solid rgba(2,151,222,.35); border-radius:20px; background:linear-gradient(135deg,#011a2c 0%,#05436e 55%,#0278b3 100%); box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 30px rgba(2,151,222,.12); color:#fff; }
+    .hero-banner h1 { margin:0 0 7px; font-size:clamp(24px,3vw,32px); font-weight:800; letter-spacing:-.5px; }
+    .hero-banner p { margin:0; color:rgba(255,255,255,.82); font-size:14px; }
+    .card { overflow:hidden; border:1px solid var(--border); border-radius:16px; background:rgba(4,15,24,.84); box-shadow:0 18px 50px rgba(0,0,0,.28); }
+    .filter-toolbar { display:grid; grid-template-columns:repeat(5,minmax(130px,1fr)) auto; align-items:end; gap:12px; padding:18px; border-bottom:1px solid var(--border); }
+    label { display:flex; min-width:0; flex-direction:column; gap:6px; color:var(--muted); font-size:12px; font-weight:700; }
+    input,select { width:100%; height:42px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:#061823; color:var(--text); }
+    input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(1); cursor:pointer; }
+    .filter-buttons { display:flex; gap:8px; }
+    .btn { min-height:42px; padding:9px 13px; border:1px solid var(--border); border-radius:9px; background:rgba(2,151,222,.12); color:var(--text); cursor:pointer; white-space:nowrap; }
+    .btn:hover { background:rgba(2,151,222,.22); }
+    .btn:disabled { cursor:not-allowed; opacity:.5; }
+    .table-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px; border-bottom:1px solid var(--border); color:var(--muted); font-size:13px; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; min-width:850px; }
+    th,td { padding:12px; border-bottom:1px solid rgba(255,255,255,.07); text-align:left; vertical-align:top; }
+    th { background:rgba(255,255,255,.025); color:var(--muted); font-size:12px; letter-spacing:.5px; text-transform:uppercase; white-space:nowrap; }
+    tbody tr:hover { background:rgba(2,151,222,.055); }
+    .action-badge { display:inline-block; padding:4px 8px; border:1px solid rgba(2,151,222,.3); border-radius:999px; background:rgba(2,151,222,.1); color:#a6e2ff; font-size:11px; font-weight:700; }
+    .action-badge.delete { border-color:rgba(252,115,77,.4); background:rgba(252,115,77,.12); color:#ffad98; }
+    .record-key { max-width:180px; overflow-wrap:anywhere; color:#d5e7f2; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12px; }
+    .change-details { min-width:210px; }
+    .change-details summary { color:#80d2ff; cursor:pointer; }
+    .change-grid { display:grid; grid-template-columns:repeat(2,minmax(220px,1fr)); gap:12px; min-width:480px; margin-top:12px; }
+    .change-panel { min-width:0; padding:10px; border:1px solid rgba(255,255,255,.08); border-radius:8px; background:rgba(0,0,0,.18); }
+    .change-panel h3 { margin:0 0 8px; color:var(--muted); font-size:11px; text-transform:uppercase; }
+    pre { max-height:320px; overflow:auto; margin:0; color:#d5e7f2; font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .table-empty { padding:48px 18px; color:var(--muted); text-align:center; }
+    .error { margin:16px 18px; padding:14px; border:1px solid rgba(252,115,77,.45); border-radius:9px; background:rgba(252,115,77,.1); color:#ffad98; }
+    .pagination { display:flex; align-items:center; justify-content:flex-end; gap:10px; padding:14px 18px; }
+    .hidden { display:none!important; }
+    @media(max-width:1050px) { .filter-toolbar { grid-template-columns:repeat(3,minmax(130px,1fr)); } }
+    @media(max-width:760px) { sidebar { width:60px; padding-right:9px; padding-left:9px; } .main-container { margin-left:60px; } .shell { padding:20px 12px 36px; } .hero-banner { min-height:0; padding:26px 24px; } .filter-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); } .filter-buttons { grid-column:1/-1; } .change-grid { grid-template-columns:1fr; min-width:220px; } }
+  </style>
+</head>
+<body>
+  <sidebar>
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <img class="brand-logo-box" src="/hope-logo.png" width="42" height="42" alt="" aria-hidden="true">
+        <div class="brand-text-wrap">
+          <div class="brand-title">Hope, Inc.</div>
+          <div class="brand-subtitle">Business Workspace</div>
+        </div>
+      </div>
+      <nav class="nav-menu" aria-label="Main navigation">
+        <div class="nav-section-title">General</div>
+        <a href="/dashboard" class="nav-item"><span class="icon">🏠</span><span class="nav-label">Dashboard</span></a>
+        <div class="nav-section-title">Modules</div>
+        <a href="/sales" class="nav-item"><span class="icon">📊</span><span class="nav-label">Sales &amp; Orders</span></a>
+        <a href="/products" class="nav-item"><span class="icon">📦</span><span class="nav-label">Products</span></a>
+        <a href="/customers" class="nav-item"><span class="icon">👥</span><span class="nav-label">Customers</span></a>
+        <a href="/reports" class="nav-item"><span class="icon">📄</span><span class="nav-label">Reports</span></a>
+        <div class="nav-section-title">Organization</div>
+        <details class="nav-group">
+          <summary class="nav-item nav-group-toggle">
+            <span class="nav-group-toggle-main">
+              <span class="icon">👨‍💼</span>
+              <span class="nav-label">Human Resources</span>
+            </span>
+            <span class="nav-group-chevron">▸</span>
+          </summary>
+          <div class="nav-submenu">
+            <a href="/employees" class="nav-item"><span class="icon">👨‍💼</span><span class="nav-label">Employees</span></a>
+            <a href="/departments" class="nav-item"><span class="icon">🏢</span><span class="nav-label">Departments</span></a>
+            <a href="/jobs" class="nav-item"><span class="icon">💼</span><span class="nav-label">Jobs</span></a>
+          </div>
+        </details>
+        <a href="/users" class="nav-item"><span class="icon">🛡️</span><span class="nav-label">User Management</span></a>
+        <a href="/audit-log" class="nav-item active" aria-current="page"><span class="icon">🧾</span><span class="nav-label">Audit Log</span></a>
+      </nav>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="user-avatar" id="userAvatar">U</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebarUserName">User</div>
+          <div class="user-role" id="sidebarUserRole">Superadmin</div>
+        </div>
+      </div>
+      <button id="logoutBtn" type="button" class="logout-btn"><span class="icon" aria-hidden="true">🚪</span><span class="nav-label">Log out</span></button>
+    </div>
+  </sidebar>
+
+  <main class="main-container">
+    <div class="shell">
+      <header class="hero-banner">
+        <div>
+          <h1>Audit Log</h1>
+          <p>Review immutable change history across the workspace.</p>
+        </div>
+      </header>
+      <section class="card" aria-label="Audit log records">
+        <form id="auditFilters" class="filter-toolbar">
+          <label>Table name<input id="auditTableFilter" name="tableName" type="search" maxlength="100" placeholder="All tables"></label>
+          <label>Action
+            <select id="auditActionFilter" name="action">
+              <option value="">All actions</option>
+              <option value="ADD">Add</option>
+              <option value="EDIT">Edit</option>
+              <option value="DELETE">Delete</option>
+              <option value="RESTORE">Restore</option>
+            </select>
+          </label>
+          <label>User<input id="auditActorFilter" name="actor" type="search" maxlength="100" placeholder="Search actor"></label>
+          <label>Start date<input id="auditStartDate" name="startDate" type="date"></label>
+          <label>End date<input id="auditEndDate" name="endDate" type="date"></label>
+          <div class="filter-buttons">
+            <button type="submit" class="btn">Apply filters</button>
+            <button type="reset" class="btn" id="resetFiltersBtn">Reset</button>
+          </div>
+        </form>
+        <div class="table-heading">
+          <span id="resultSummary" role="status" aria-live="polite">Loading audit records…</span>
+          <button type="button" class="btn" id="refreshAuditBtn">Refresh</button>
+        </div>
+        <div id="auditError" class="error hidden" role="alert"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Date &amp; time</th>
+                <th scope="col">Action</th>
+                <th scope="col">Table</th>
+                <th scope="col">Record</th>
+                <th scope="col">User</th>
+                <th scope="col">Changes</th>
+              </tr>
+            </thead>
+            <tbody id="auditRows"><tr><td class="table-empty" colspan="6">Loading audit records…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <button type="button" class="btn" id="previousPageBtn" disabled>Previous</button>
+          <span id="pageSummary">Page 1</span>
+          <button type="button" class="btn" id="nextPageBtn" disabled>Next</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const filterForm = document.getElementById('auditFilters');
+    const auditRows = document.getElementById('auditRows');
+    const auditError = document.getElementById('auditError');
+    const resultSummary = document.getElementById('resultSummary');
+    const pageSummary = document.getElementById('pageSummary');
+    const pageState = { page: 1, hasMore: false, loading: false };
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[character]);
+    }
+
+    function formatTimestamp(value) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? String(value || '—') : date.toLocaleString();
+    }
+
+    function formatJson(value) {
+      if (value === null || value === undefined) return '—';
+      try {
+        return JSON.stringify(value, null, 2);
+      } catch {
+        return String(value);
+      }
+    }
+
+    function renderRecords(records) {
+      if (!records.length) {
+        auditRows.innerHTML = '<tr><td class="table-empty" colspan="6">No audit records match these filters.</td></tr>';
+        return;
+      }
+
+      auditRows.innerHTML = records.map(record => {
+        const action = String(record.action || '').toUpperCase();
+        return `<tr>
+          <td>${escapeHtml(formatTimestamp(record.action_at))}</td>
+          <td><span class="action-badge${action === 'DELETE' ? ' delete' : ''}">${escapeHtml(action || '—')}</span></td>
+          <td>${escapeHtml(record.table_name || '—')}</td>
+          <td class="record-key">${escapeHtml(record.record_key || '—')}</td>
+          <td>${escapeHtml(record.action_by || '—')}</td>
+          <td>
+            <details class="change-details">
+              <summary>View before / after</summary>
+              <div class="change-grid">
+                <section class="change-panel"><h3>Before</h3><pre>${escapeHtml(formatJson(record.old_values))}</pre></section>
+                <section class="change-panel"><h3>After</h3><pre>${escapeHtml(formatJson(record.new_values))}</pre></section>
+              </div>
+            </details>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function loadAuditRecords() {
+      if (pageState.loading) return;
+      pageState.loading = true;
+      auditError.classList.add('hidden');
+      auditRows.innerHTML = '<tr><td class="table-empty" colspan="6">Loading audit records…</td></tr>';
+      document.getElementById('refreshAuditBtn').disabled = true;
+      document.getElementById('previousPageBtn').disabled = true;
+      document.getElementById('nextPageBtn').disabled = true;
+
+      const params = new URLSearchParams(new FormData(filterForm));
+      params.set('page', String(pageState.page));
+      try {
+        const response = await fetch(`/api/audit-log?${params.toString()}`);
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || 'Failed to load the audit log.');
+        const records = Array.isArray(data.records) ? data.records : [];
+        pageState.hasMore = data.hasMore === true;
+        renderRecords(records);
+        resultSummary.textContent = `${records.length}${pageState.hasMore ? '+' : ''} record${records.length === 1 ? '' : 's'} on this page`;
+        pageSummary.textContent = `Page ${pageState.page}`;
+        document.getElementById('previousPageBtn').disabled = pageState.page <= 1;
+        document.getElementById('nextPageBtn').disabled = !pageState.hasMore;
+      } catch (error) {
+        auditRows.innerHTML = '<tr><td class="table-empty" colspan="6">Audit records could not be loaded.</td></tr>';
+        auditError.textContent = error.message || 'Failed to load the audit log.';
+        auditError.classList.remove('hidden');
+        resultSummary.textContent = 'Unable to load records';
+      } finally {
+        pageState.loading = false;
+        document.getElementById('refreshAuditBtn').disabled = false;
+      }
+    }
+
+    async function loadCurrentUserProfile() {
+      try {
+        const response = await fetch('/api/auth/me');
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          window.location.href = '/';
+          return;
+        }
+        if (!response.ok || !data.user) throw new Error(data.message || 'Failed to load the current user profile.');
+        const user = data.user;
+        const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email || 'User';
+        document.getElementById('sidebarUserName').textContent = fullName;
+        document.getElementById('sidebarUserRole').textContent = user.roleName || 'Superadmin';
+        document.getElementById('userAvatar').textContent = fullName
+          .split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'U';
+      } catch (error) {
+        auditError.textContent = error.message || 'Failed to load the current user profile.';
+        auditError.classList.remove('hidden');
+      }
+    }
+
+    filterForm.addEventListener('submit', event => {
+      event.preventDefault();
+      pageState.page = 1;
+      loadAuditRecords();
+    });
+    filterForm.addEventListener('reset', () => {
+      window.setTimeout(() => {
+        pageState.page = 1;
+        loadAuditRecords();
+      }, 0);
+    });
+    document.getElementById('refreshAuditBtn').addEventListener('click', loadAuditRecords);
+    document.getElementById('previousPageBtn').addEventListener('click', () => {
+      if (pageState.page > 1) {
+        pageState.page--;
+        loadAuditRecords();
+      }
+    });
+    document.getElementById('nextPageBtn').addEventListener('click', () => {
+      if (pageState.hasMore) {
+        pageState.page++;
+        loadAuditRecords();
+      }
+    });
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      const button = document.getElementById('logoutBtn');
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/auth/logout', { method: 'POST' });
+        if (!response.ok) throw new Error('Could not log out.');
+        window.location.href = '/?logout=1';
+      } catch (error) {
+        auditError.textContent = error.message || 'Could not log out.';
+        auditError.classList.remove('hidden');
+        button.disabled = false;
+      }
+    });
+
+    loadCurrentUserProfile();
+    loadAuditRecords();
+  </script>
+</body>
+</html>

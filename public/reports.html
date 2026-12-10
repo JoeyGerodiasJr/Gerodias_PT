@@ -175,6 +175,10 @@
           <span class="icon">🛡️</span>
           <span class="nav-label">User Management</span>
         </a>
+        <a href="/audit-log" class="nav-item role-superadmin-only role-hidden">
+          <span class="icon">🧾</span>
+          <span class="nav-label">Audit Log</span>
+        </a>
       </nav>
     </div>
     <div class="sidebar-footer">
@@ -590,7 +594,10 @@
           || normalizedRoleName.includes('sysadmin')
           || normalizedRoleName.includes('manager')
           || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
+        const canViewAuditLog = ['superadmin', 'super admin', 'system admin', 'system administrator', 'sysadmin']
+          .includes(normalizedRoleName.replace(/[\s_-]+/g, ' '));
         document.querySelectorAll('.role-admin-only').forEach(item => item.classList.toggle('role-hidden', !isAdmin));
+        document.querySelectorAll('.role-superadmin-only').forEach(item => item.classList.toggle('role-hidden', !canViewAuditLog));
         const initials = fullName.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
         document.getElementById('userAvatar').textContent = initials || 'U';
         document.getElementById('sidebarUserName').textContent = fullName;

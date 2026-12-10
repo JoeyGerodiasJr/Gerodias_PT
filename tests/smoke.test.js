@@ -1142,6 +1142,34 @@ assertTest(
   'Top Customer/Product/Sales report tabs, range/Top N controls, rights, or RPC routes are missing'
 );
 
+const auditLogHtmlPath = path.join(ROOT_DIR, 'public', 'audit-log.html');
+const auditLogContent = fs.existsSync(auditLogHtmlPath)
+  ? fs.readFileSync(auditLogHtmlPath, 'utf8')
+  : '';
+assertTest(
+  'SMK-059',
+  'Superadmin Audit Log Viewer and Filtered Query',
+  fs.existsSync(auditLogHtmlPath)
+    && auditLogContent.includes('id="auditTableFilter"')
+    && auditLogContent.includes('id="auditActionFilter"')
+    && auditLogContent.includes('id="auditActorFilter"')
+    && auditLogContent.includes('id="auditStartDate"')
+    && auditLogContent.includes('id="auditEndDate"')
+    && ['/sales', '/products', '/customers', '/reports', '/employees', '/departments', '/jobs', '/users']
+      .every(href => auditLogContent.includes(`href="${href}"`))
+    && auditLogContent.includes('old_values')
+    && auditLogContent.includes('new_values')
+    && auditLogContent.includes("fetch(`/api/audit-log?${params.toString()}`)")
+    && indexContent.includes("app.get('/audit-log.html', requireAuth, requireSuperadmin")
+    && indexContent.includes("app.get('/audit-log', requireAuth, requireSuperadmin")
+    && indexContent.includes("app.get('/api/audit-log', requireAuth, requireSuperadmin")
+    && indexContent.includes("supabaseAdmin.rpc('query_audit_log'")
+    && indexContent.includes("['ADD', 'EDIT', 'DELETE', 'RESTORE']")
+    && indexContent.includes("requester.role?.role_name")
+    && indexContent.includes("Forbidden: Superadmin access is required."),
+  'Audit viewer, required filters, secure routes, or filtered audit query is missing'
+);
+
 console.log('\n------------------------------------------------------');
 console.log(` Results: ${passedTests}/${totalTests} tests passed (${Math.round((passedTests/totalTests)*100)}%)`);
 console.log('------------------------------------------------------\n');
