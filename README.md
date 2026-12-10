@@ -38,7 +38,7 @@ Every operational flow—from customer payment-term setup and point-in-time pric
 - **Customers & Sales Operations:** Case-insensitive pg_trgm search, payment-term validation, auto-numbered sales headers, line-item add/edit/soft-delete with sale-date price history and live totals, and balance tracking.
 - **Products & Point-in-Time Pricing:** Catalog management paired with dated pricehist records resolved via get_product_price_as_of(prodcode, target_date).
 - **Human Resources & Job History:** Department, job role, and employee lifecycle tracking with automatic separation dates on soft-delete/restore and restricted salary visibility.
-- **Printable Reports & Audit Trail:** Operational summaries alongside before/after JSON change logs recorded automatically in audit_log.
+- **Printable Reports & Audit Trail:** Operational summaries alongside a Superadmin-only, filterable audit viewer for before/after JSON change logs recorded automatically in audit_log.
 
 ## Security & Architecture
 
