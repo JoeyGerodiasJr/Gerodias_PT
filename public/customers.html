@@ -106,6 +106,9 @@
       background:rgba(46,204,113,.1);
       color:#82dfa7;
     }
+    .toast-container { position:fixed; top:12px; right:15px; z-index:2000; display:flex; flex-direction:column; gap:10px; }
+    .toast { width:325px; max-width:calc(100vw - 30px); padding:16px 20px; border-radius:12px; color:#fff; font-size:14px; font-weight:600; box-shadow:0 12px 28px rgba(0,0,0,.4); }
+    .toast.success { background:#198754; }
     .pagination {
       display:flex; align-items:center; justify-content:space-between; gap:12px;
       padding:14px 18px; color:var(--muted); font-size:13px;
@@ -292,6 +295,7 @@
   </style>
 </head>
 <body>
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
   <sidebar>
     <div class="sidebar-top">
       <div class="sidebar-brand">
@@ -538,6 +542,14 @@
     const statusHeader = document.getElementById('statusHeader');
     const rows = document.getElementById('customerRows');
     const errorBox = document.getElementById('errorBox');
+    const toastContainer = document.getElementById('toastContainer');
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'toast success';
+      toast.textContent = message;
+      toastContainer.appendChild(toast);
+      window.setTimeout(() => toast.remove(), 3500);
+    }
     const customerModal = document.getElementById('customerModal');
     const customerForm = document.getElementById('customerForm');
     const customerFormError = document.getElementById('customerFormError');
@@ -623,9 +635,8 @@
           data.message || 'Cannot delete this customer because active sales records still exist.'
         );
         await loadCustomers();
-        errorBox.textContent = data.message || 'Customer deleted successfully.';
-        errorBox.classList.add('success');
-        errorBox.classList.remove('hidden');
+        errorBox.classList.add('hidden');
+        showToast(data.message || 'Customer deleted successfully.');
       } catch (error) {
         errorBox.textContent = error.message;
         errorBox.classList.remove('success');
@@ -642,9 +653,8 @@
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.message || 'Failed to restore customer.');
         await loadCustomers();
-        errorBox.textContent = data.message || 'Customer restored successfully.';
-        errorBox.classList.add('success');
-        errorBox.classList.remove('hidden');
+        errorBox.classList.add('hidden');
+        showToast(data.message || 'Customer restored successfully.');
       } catch (error) {
         errorBox.textContent = error.message;
         errorBox.classList.remove('success');
@@ -865,9 +875,8 @@
         state.page = 1;
         await loadCustomers();
         if (creating) {
-          errorBox.textContent = `Customer created successfully. Customer ID: ${data.customer.custno}`;
-          errorBox.classList.add('success');
-          errorBox.classList.remove('hidden');
+          errorBox.classList.add('hidden');
+          showToast(`Customer created successfully. Customer ID: ${data.customer.custno}`);
         }
       } catch (error) {
         errorBox.classList.remove('success');

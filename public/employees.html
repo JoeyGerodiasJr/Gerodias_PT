@@ -276,6 +276,9 @@
     .empty { padding:48px 18px; text-align:center; color:var(--muted); }
     .error { margin:18px; padding:14px; border:1px solid rgba(252,115,77,.45); border-radius:9px; background:rgba(252,115,77,.1); }
     .error.success { border-color:rgba(46,204,113,.38); background:rgba(46,204,113,.1); color:#82dfa7; }
+    .toast-container { position:fixed; top:12px; right:15px; z-index:2000; display:flex; flex-direction:column; gap:10px; }
+    .toast { width:325px; max-width:calc(100vw - 30px); padding:16px 20px; border-radius:12px; color:#fff; font-size:14px; font-weight:600; box-shadow:0 12px 28px rgba(0,0,0,.4); }
+    .toast.success { background:#198754; }
     .hidden { display:none!important; }
     .pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; color:var(--muted); font-size:13px; }
     .pagination-options { display:flex; align-items:center; gap:12px; }
@@ -352,6 +355,7 @@
 </style>
 </head>
 <body>
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
   <sidebar>
     <div class="sidebar-top">
       <div class="sidebar-brand">
@@ -706,6 +710,14 @@
     const statusFilter = document.getElementById('statusFilter');
     const rows = document.getElementById('employeeRows');
     const errorBox = document.getElementById('errorBox');
+    const toastContainer = document.getElementById('toastContainer');
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'toast success';
+      toast.textContent = message;
+      toastContainer.appendChild(toast);
+      window.setTimeout(() => toast.remove(), 3500);
+    }
     const employeeModal = document.getElementById('employeeModal');
     const employeeForm = document.getElementById('employeeForm');
     const employeeFormError = document.getElementById('employeeFormError');
@@ -1138,9 +1150,8 @@
         if (!response.ok) throw new Error(data.message || 'Failed to delete job history entry.');
         await loadJobHistory();
         await loadEmployees();
-        jobHistoryError.textContent = data.message || 'Job history entry deleted successfully.';
-        jobHistoryError.classList.add('success');
-        jobHistoryError.classList.remove('hidden');
+        jobHistoryError.classList.add('hidden');
+        showToast(data.message || 'Job history entry deleted successfully.');
       } catch (error) {
         jobHistoryError.textContent = error.message;
         jobHistoryError.classList.remove('success');
@@ -1181,9 +1192,14 @@
         state.editingJobHistoryEffdate = null;
         await loadJobHistory();
         await loadEmployees();
-        jobHistoryError.textContent = data.message || `Job history entry ${editing ? 'updated' : 'added'} successfully.`;
-        jobHistoryError.classList.add('success');
-        jobHistoryError.classList.remove('hidden');
+        if (editing) {
+          jobHistoryError.textContent = data.message || 'Job history entry updated successfully.';
+          jobHistoryError.classList.add('success');
+          jobHistoryError.classList.remove('hidden');
+        } else {
+          jobHistoryError.classList.add('hidden');
+          showToast(data.message || 'Job history entry added successfully.');
+        }
       } catch (error) {
         jobHistoryFormError.textContent = error.message;
       } finally {
@@ -1220,11 +1236,8 @@
         if (!response.ok) throw new Error(data.message || `Failed to ${restore ? 'restore' : 'delete'} employee.`);
         state.page = 1;
         await loadEmployees();
-        if (errorBox.classList.contains('hidden')) {
-          errorBox.textContent = data.message || `Employee ${restore ? 'restored' : 'deleted'} successfully.`;
-          errorBox.classList.add('success');
-          errorBox.classList.remove('hidden');
-        }
+        errorBox.classList.add('hidden');
+        showToast(data.message || `Employee ${restore ? 'restored' : 'deleted'} successfully.`);
       } catch (error) {
         errorBox.textContent = error.message;
         errorBox.classList.remove('success');
@@ -1309,9 +1322,14 @@
         closeEmployeeModal();
         state.page = 1;
         await loadEmployees();
-        errorBox.textContent = data.message || (creating ? 'Employee created successfully.' : 'Employee updated successfully.');
-        errorBox.classList.add('success');
-        errorBox.classList.remove('hidden');
+        if (creating) {
+          errorBox.classList.add('hidden');
+          showToast(data.message || 'Employee created successfully.');
+        } else {
+          errorBox.textContent = data.message || 'Employee updated successfully.';
+          errorBox.classList.add('success');
+          errorBox.classList.remove('hidden');
+        }
       } catch (error) {
         errorBox.classList.remove('success');
         employeeFormError.textContent = error.message;

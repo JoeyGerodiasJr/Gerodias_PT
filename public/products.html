@@ -249,6 +249,9 @@
     .empty { padding:48px 18px; text-align:center; color:var(--muted); }
     .error { margin:18px; padding:14px; border:1px solid rgba(252,115,77,.45); border-radius:9px; background:rgba(252,115,77,.1); }
     .error.success { border-color:rgba(46,204,113,.38); background:rgba(46,204,113,.1); color:#82dfa7; }
+    .toast-container { position:fixed; top:12px; right:15px; z-index:2000; display:flex; flex-direction:column; gap:10px; }
+    .toast { width:325px; max-width:calc(100vw - 30px); padding:16px 20px; border-radius:12px; color:#fff; font-size:14px; font-weight:600; box-shadow:0 12px 28px rgba(0,0,0,.4); }
+    .toast.success { background:#198754; }
     .hidden { display:none!important; }
     .pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; color:var(--muted); font-size:13px; }
     .pagination-options { display:flex; align-items:center; gap:12px; }
@@ -274,6 +277,7 @@
     .product-form { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:18px; }
     .product-form label:first-child { grid-column:1 / -1; }
     .product-code-note { grid-column:1 / -1; margin:0; color:var(--muted); font-size:13px; }
+    .initial-price-field { grid-column:1 / -1; display:grid; gap:8px; }
     .form-error { grid-column:1 / -1; min-height:18px; color:#ffad98; font-size:13px; }
     .price-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px; }
     .price-table-wrap { overflow-x:auto; padding:0 18px; }
@@ -297,6 +301,7 @@
   </style>
 </head>
 <body>
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
     <sidebar>
     <div class="sidebar-top">
       <div class="sidebar-brand">
@@ -430,6 +435,16 @@
               <option value="ltr">ltr</option>
             </select>
           </label>
+          <div id="initialPriceField" class="initial-price-field hidden">
+            <label for="initialUnitPriceInput">
+              Initial unit price ($)
+              <div class="currency-input">
+                <span aria-hidden="true">$</span>
+                <input id="initialUnitPriceInput" name="initialUnitPrice" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal">
+              </div>
+            </label>
+            <p class="product-code-note">Saved to price history effective today. Leave blank to add a price later.</p>
+          </div>
           <div id="productFormError" class="form-error" role="alert"></div>
         </div>
         <div class="modal-footer">
@@ -528,19 +543,28 @@
     })();
   </script>
   <script>
-    const state={page:1,pageSize:10,sort:'description',direction:'asc',canCreate:false,canEdit:false,canDelete:false,canShowActions:false,canViewPrices:false,canViewPriceHistory:false,editingProdcode:null};
+    const state={page:1,pageSize:10,sort:'description',direction:'asc',canCreate:false,canEdit:false,canDelete:false,canShowActions:false,canViewPrices:false,canViewPriceHistory:false,canAddPrice:false,editingProdcode:null};
     const searchInput=document.getElementById('searchInput');
     const unitFilter=document.getElementById('unitFilter');
     const statusFilter=document.getElementById('statusFilter');
     const statusFilterWrap=document.getElementById('statusFilterWrap');
     const rows=document.getElementById('productRows');
     const errorBox=document.getElementById('errorBox');
+    const toastContainer=document.getElementById('toastContainer');
+    function showToast(message){
+      const toast=document.createElement('div');
+      toast.className='toast success';
+      toast.textContent=message;
+      toastContainer.appendChild(toast);
+      window.setTimeout(()=>toast.remove(),3500);
+    }
     const productModal=document.getElementById('productModal');
     const productForm=document.getElementById('productForm');
     const productFormError=document.getElementById('productFormError');
     const prodcodeInput=document.getElementById('prodcodeInput');
     const productDescriptionInput=document.getElementById('productDescriptionInput');
     const productUnitInput=document.getElementById('productUnitInput');
+    const initialUnitPriceInput=document.getElementById('initialUnitPriceInput');
     const productsByCode=new Map();
     let searchTimer;
     function escapeHtml(value) {
@@ -712,6 +736,7 @@
       prodcodeInput.value=product?.prodcode||'';
       document.getElementById('productCodeField').classList.toggle('hidden',!product);
       document.getElementById('autoProductCodeNote').classList.toggle('hidden',Boolean(product));
+      document.getElementById('initialPriceField').classList.toggle('hidden',Boolean(product)||!state.canAddPrice);
       productDescriptionInput.value=product?.description||'';
       productUnitInput.value=product?.unit||'';
       document.getElementById('saveProductBtn').textContent=product?'Save Changes':'Save Product';
@@ -858,9 +883,8 @@
         if(!response.ok)throw new Error(data.message||'Failed to delete price.');
         await loadPrices();
         await loadProducts();
-        priceError.textContent=data.message||'Price deleted successfully.';
-        priceError.classList.add('success');
-        priceError.classList.remove('hidden');
+        priceError.classList.add('hidden');
+        showToast(data.message||'Price deleted successfully.');
       }catch(error){
         priceError.textContent=error.message;
         priceError.classList.remove('success');
@@ -894,9 +918,14 @@
         state.editingPriceEffdate=null;
         await loadPrices();
         await loadProducts();
-        priceError.textContent=data.message||`Price ${editing?'updated':'added'} successfully.`;
-        priceError.classList.add('success');
-        priceError.classList.remove('hidden');
+        if(editing){
+          priceError.textContent=data.message||'Price updated successfully.';
+          priceError.classList.add('success');
+          priceError.classList.remove('hidden');
+        }else{
+          priceError.classList.add('hidden');
+          showToast(data.message||'Price added successfully.');
+        }
       }catch(error){
         priceFormError.textContent=error.message;
       }finally{
@@ -920,11 +949,8 @@
         if(!response.ok)throw new Error(data.message||`Failed to ${restore?'restore':'delete'} product.`);
         state.page=1;
         await loadProducts();
-        if(errorBox.classList.contains('hidden')){
-          errorBox.textContent=data.message||`Product ${restore?'restored':'deleted'} successfully.`;
-          errorBox.classList.add('success');
-          errorBox.classList.remove('hidden');
-        }
+        errorBox.classList.add('hidden');
+        showToast(data.message||`Product ${restore?'restored':'deleted'} successfully.`);
       }catch(error){
         errorBox.textContent=error.message;
         errorBox.classList.remove('success');
@@ -943,6 +969,7 @@
         description:productDescriptionInput.value.trim(),
         unit:productUnitInput.value
       };
+      const initialUnitPrice=initialUnitPriceInput.value.trim();
       try{
         const url=state.editingProdcode?'/api/products/'+encodeURIComponent(state.editingProdcode):'/api/products';
         const response=await fetch(url,{
@@ -956,12 +983,45 @@
           return;
         }
         if(!response.ok)throw new Error(data.message||'Failed to save product.');
+        let priceSaveError=null;
+        if(creating&&initialUnitPrice){
+          const today=new Date();
+          const effdate=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+          try{
+            const priceResponse=await fetch(`/api/products/${encodeURIComponent(data.product.prodcode)}/prices`,{
+              method:'POST',
+              headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({effdate,unitprice:initialUnitPrice})
+            });
+            const priceData=await priceResponse.json().catch(()=>({}));
+            if(priceResponse.status===401){
+              window.location.href='/';
+              return;
+            }
+            if(!priceResponse.ok)throw new Error(priceData.message||'Failed to save initial price history.');
+          }catch(error){
+            priceSaveError=error.message;
+          }
+        }
         closeProductModal();
         state.page=1;
         await loadProducts();
-        errorBox.textContent=data.message||(creating?'Product created successfully.':'Product updated successfully.');
-        errorBox.classList.add('success');
-        errorBox.classList.remove('hidden');
+        if(creating){
+          errorBox.classList.add('hidden');
+          if(priceSaveError){
+            errorBox.textContent=`Product ${data.product.prodcode} was created, but its initial price could not be saved: ${priceSaveError}`;
+            errorBox.classList.remove('hidden');
+            showToast(data.message||'Product created successfully.');
+          }else{
+            showToast(initialUnitPrice
+              ? `Product ${data.product.prodcode} created with initial price history.`
+              : data.message||'Product created successfully.');
+          }
+        }else{
+          errorBox.textContent=data.message||'Product updated successfully.';
+          errorBox.classList.add('success');
+          errorBox.classList.remove('hidden');
+        }
       }catch(error){
         errorBox.classList.remove('success');
         productFormError.textContent=error.message;
