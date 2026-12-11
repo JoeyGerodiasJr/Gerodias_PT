@@ -1146,6 +1146,7 @@ const auditLogHtmlPath = path.join(ROOT_DIR, 'public', 'audit-log.html');
 const auditLogContent = fs.existsSync(auditLogHtmlPath)
   ? fs.readFileSync(auditLogHtmlPath, 'utf8')
   : '';
+<<<<<<< HEAD
 const sidebarPermissionPages = [
   'dashboard.html', 'sales.html', 'products.html', 'customers.html', 'reports.html',
   'employees.html', 'departments.html', 'jobs.html', 'users.html', 'audit-log.html'
@@ -1170,6 +1171,8 @@ assertTest(
     }),
   'Inline sidebar logic should retain admin access and require the HR module checkbox for other users'
 );
+=======
+>>>>>>> d1318133a2f13f9759a3d1ec1f85c562ee0419fd
 assertTest(
   'SMK-059',
   'Superadmin Audit Log Viewer and Filtered Query',
@@ -1181,6 +1184,7 @@ assertTest(
     && auditLogContent.includes('id="auditEndDate"')
     && ['/sales', '/products', '/customers', '/reports', '/employees', '/departments', '/jobs', '/users']
       .every(href => auditLogContent.includes(`href="${href}"`))
+<<<<<<< HEAD
     && [
       'dashboard.html', 'sales.html', 'products.html', 'customers.html', 'reports.html',
       'employees.html', 'departments.html', 'jobs.html', 'users.html', 'audit-log.html'
@@ -1192,6 +1196,8 @@ assertTest(
         && pageContent.includes("['superadmin', 'super admin', 'system admin', 'system administrator', 'sysadmin']")
         && pageContent.includes("classList.toggle('role-hidden', !canViewAuditLog)");
     })
+=======
+>>>>>>> d1318133a2f13f9759a3d1ec1f85c562ee0419fd
     && auditLogContent.includes('old_values')
     && auditLogContent.includes('new_values')
     && auditLogContent.includes("fetch(`/api/audit-log?${params.toString()}`)")

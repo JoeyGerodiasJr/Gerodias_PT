@@ -24,14 +24,20 @@
     .nav-section-title { padding:12px 10px 4px; color:rgba(255,255,255,.4); font-size:11px; letter-spacing:1px; text-transform:uppercase; opacity:0; }
     sidebar:hover .nav-section-title,sidebar:focus-within .nav-section-title { opacity:1; }
     .nav-item { display:flex; align-items:center; gap:14px; padding:11px 10px; border-radius:10px; border-left:3px solid transparent; color:rgba(255,255,255,.75); font-size:14px; font-weight:500; text-decoration:none; }
+<<<<<<< HEAD
     .nav-item.role-hidden { display:none !important; }
+=======
+>>>>>>> d1318133a2f13f9759a3d1ec1f85c562ee0419fd
     .nav-item:hover,.nav-item.active { background:rgba(2,151,222,.16); color:#fff; }
     .nav-item.active { border-left-color:var(--orange); }
     .nav-item .icon { display:grid; min-width:24px; height:24px; place-items:center; border-radius:7px; background:rgba(255,255,255,.06); }
     .nav-label { opacity:0; transition:opacity .25s ease; }
     sidebar:hover .nav-label,sidebar:focus-within .nav-label { opacity:1; }
     .nav-group { display:flex; flex-direction:column; gap:4px; }
+<<<<<<< HEAD
     .nav-group[hidden] { display:none!important; }
+=======
+>>>>>>> d1318133a2f13f9759a3d1ec1f85c562ee0419fd
     .nav-group-toggle { list-style:none; width:100%; justify-content:space-between; cursor:pointer; }
     .nav-group-toggle::-webkit-details-marker { display:none; }
     .nav-group-toggle-main { display:flex; align-items:center; gap:12px; }
@@ -105,7 +111,11 @@
         <a href="/customers" class="nav-item"><span class="icon">👥</span><span class="nav-label">Customers</span></a>
         <a href="/reports" class="nav-item"><span class="icon">📄</span><span class="nav-label">Reports</span></a>
         <div class="nav-section-title">Organization</div>
+<<<<<<< HEAD
         <details class="nav-group" id="humanResourcesNavGroup" hidden>
+=======
+        <details class="nav-group">
+>>>>>>> d1318133a2f13f9759a3d1ec1f85c562ee0419fd
           <summary class="nav-item nav-group-toggle">
             <span class="nav-group-toggle-main">
               <span class="icon">👨‍💼</span>
@@ -120,7 +130,11 @@
           </div>
         </details>
         <a href="/users" class="nav-item"><span class="icon">🛡️</span><span class="nav-label">User Management</span></a>
+<<<<<<< HEAD
         <a href="/audit-log" class="nav-item active role-superadmin-only role-hidden" aria-current="page"><span class="icon">🧾</span><span class="nav-label">Audit Log</span></a>
+=======
+        <a href="/audit-log" class="nav-item active" aria-current="page"><span class="icon">🧾</span><span class="nav-label">Audit Log</span></a>
+>>>>>>> d1318133a2f13f9759a3d1ec1f85c562ee0419fd
       </nav>
     </div>
     <div class="sidebar-footer">
@@ -128,7 +142,11 @@
         <div class="user-avatar" id="userAvatar">U</div>
         <div class="user-info">
           <div class="user-name" id="sidebarUserName">User</div>
+<<<<<<< HEAD
           <div class="user-role" id="sidebarUserRole">User</div>
+=======
+          <div class="user-role" id="sidebarUserRole">Superadmin</div>
+>>>>>>> d1318133a2f13f9759a3d1ec1f85c562ee0419fd
         </div>
       </div>
       <button id="logoutBtn" type="button" class="logout-btn"><span class="icon" aria-hidden="true">🚪</span><span class="nav-label">Log out</span></button>
@@ -298,6 +316,7 @@
         }
         if (!response.ok || !data.user) throw new Error(data.message || 'Failed to load the current user profile.');
         const user = data.user;
+<<<<<<< HEAD
         const normalizedRoleName = String(user.roleName || '').trim().toLowerCase();
         const canViewAuditLog = ['superadmin', 'super admin', 'system admin', 'system administrator', 'sysadmin']
           .includes(normalizedRoleName.replace(/[\s_-]+/g, ' '));
@@ -307,6 +326,11 @@
         const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email || 'User';
         document.getElementById('sidebarUserName').textContent = fullName;
         document.getElementById('sidebarUserRole').textContent = user.roleName || 'User';
+=======
+        const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email || 'User';
+        document.getElementById('sidebarUserName').textContent = fullName;
+        document.getElementById('sidebarUserRole').textContent = user.roleName || 'Superadmin';
+>>>>>>> d1318133a2f13f9759a3d1ec1f85c562ee0419fd
         document.getElementById('userAvatar').textContent = fullName
           .split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'U';
       } catch (error) {
@@ -356,6 +380,7 @@
     loadCurrentUserProfile();
     loadAuditRecords();
   </script>
+<<<<<<< HEAD
   <script>
     (async () => {
       const humanResourcesNavGroup = document.getElementById('humanResourcesNavGroup');
@@ -388,5 +413,7 @@
       }
     })();
   </script>
+=======
+>>>>>>> d1318133a2f13f9759a3d1ec1f85c562ee0419fd
 </body>
 </html>
