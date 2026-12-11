@@ -4588,11 +4588,19 @@ app.get('/api/auth/me/rights', requireAuth, async (req, res) => {
 
     const roleName = userRecord?.role?.role_name;
     const isSuperadmin = isSuperadminRole(roleName);
+    const isAdmin = isManagerRole(roleName);
     const rightsMap = await getUserRightsMap(userId);
+    const humanResourcesRights = rightsMap['Human Resources'];
+    const humanResourcesEnabled = isSuperadmin || isAdmin
+      || humanResourcesRights?.enabled === true
+      || humanResourcesRights?.can_read === true;
 
     res.json({
       isSuperadmin,
-      isAdmin: isManagerRole(roleName),
+      isAdmin,
+      moduleAccess: {
+        humanResources: humanResourcesEnabled
+      },
       rights: rightsMap
     });
   } catch (err) {

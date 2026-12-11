@@ -363,7 +363,7 @@ assertTest(
     && !usersContent.includes('aria-disabled="true"')
     && !usersContent.includes('Coming soon')
     && usersContent.includes('href="/users" class="nav-item active role-admin-only role-hidden"'),
-  'Standard users should see four core links while superadmins and admins see Organization links'
+  'Core navigation remains visible and the Human Resources group is permission-gated'
 );
 
 assertTest(
@@ -1146,6 +1146,51 @@ const auditLogHtmlPath = path.join(ROOT_DIR, 'public', 'audit-log.html');
 const auditLogContent = fs.existsSync(auditLogHtmlPath)
   ? fs.readFileSync(auditLogHtmlPath, 'utf8')
   : '';
+const sidebarPermissionPages = [
+  'dashboard.html', 'sales.html', 'products.html', 'customers.html', 'reports.html',
+  'employees.html', 'departments.html', 'jobs.html', 'users.html', 'audit-log.html'
+];
+assertTest(
+  'SMK-060',
+  'Human Resources Sidebar Requires Module Access',
+  !fs.existsSync(path.join(ROOT_DIR, 'public', 'sidebar-permissions.js'))
+    && indexContent.includes('moduleAccess: {')
+    && indexContent.includes("rightsMap['Human Resources']")
+    && indexContent.includes('humanResourcesRights?.can_read === true')
+    && sidebarPermissionPages.every(page => {
+      const pageContent = fs.readFileSync(path.join(ROOT_DIR, 'public', page), 'utf8');
+      return pageContent.includes('id="humanResourcesNavGroup"')
+        && /id="humanResourcesNavGroup"[^>]*hidden/.test(pageContent)
+        && pageContent.includes('.nav-group[hidden]')
+        && !pageContent.includes('sidebar-permissions.js')
+        && pageContent.includes("fetch('/api/auth/me')")
+        && pageContent.includes("fetch('/api/auth/me/rights')")
+        && pageContent.includes('isSuperadmin || isAdminOrManager')
+        && pageContent.includes('humanResourcesNavGroup.hidden = false')
+        && pageContent.includes('data.moduleAccess?.humanResources !== true');
+    }),
+  'Inline sidebar logic should retain admin access and require the HR module checkbox for other users'
+);
+const logoutConfirmationPages = [
+  'dashboard.html', 'sales.html', 'products.html', 'customers.html', 'reports.html',
+  'employees.html', 'departments.html', 'jobs.html', 'users.html', 'audit-log.html'
+];
+assertTest(
+  'SMK-061',
+  'Logout Requires User Confirmation',
+  logoutConfirmationPages.every(page => {
+    const pageContent = fs.readFileSync(path.join(ROOT_DIR, 'public', page), 'utf8');
+    return pageContent.includes('<dialog id="logoutConfirmDialog"')
+      && pageContent.includes('top:50%; left:50%; transform:translate(-50%,-50%)')
+      && pageContent.includes('method="dialog"')
+      && pageContent.includes('value="cancel">Cancel</button>')
+      && pageContent.includes('id="confirmLogoutBtn">Log out</button>')
+      && pageContent.includes('logoutDialog.showModal()')
+      && pageContent.includes("getElementById('confirmLogoutBtn').addEventListener('click'")
+      && pageContent.includes("fetch('/api/auth/logout'");
+  }),
+  'Every signed-in page should confirm before sending the logout request'
+);
 assertTest(
   'SMK-059',
   'Superadmin Audit Log Viewer and Filtered Query',
@@ -1157,6 +1202,17 @@ assertTest(
     && auditLogContent.includes('id="auditEndDate"')
     && ['/sales', '/products', '/customers', '/reports', '/employees', '/departments', '/jobs', '/users']
       .every(href => auditLogContent.includes(`href="${href}"`))
+    && [
+      'dashboard.html', 'sales.html', 'products.html', 'customers.html', 'reports.html',
+      'employees.html', 'departments.html', 'jobs.html', 'users.html', 'audit-log.html'
+    ].every(page => {
+      const pagePath = path.join(ROOT_DIR, 'public', page);
+      const pageContent = fs.existsSync(pagePath) ? fs.readFileSync(pagePath, 'utf8') : '';
+      return pageContent.includes('href="/audit-log"')
+        && pageContent.includes('role-superadmin-only role-hidden')
+        && pageContent.includes("['superadmin', 'super admin', 'system admin', 'system administrator', 'sysadmin']")
+        && pageContent.includes("classList.toggle('role-hidden', !canViewAuditLog)");
+    })
     && auditLogContent.includes('old_values')
     && auditLogContent.includes('new_values')
     && auditLogContent.includes("fetch(`/api/audit-log?${params.toString()}`)")

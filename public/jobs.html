@@ -307,6 +307,7 @@
     .close-btn { display:inline-flex; width:38px; height:38px; align-items:center; justify-content:center; padding:0 0 4px; font-size:24px; line-height:1; }
     @media(max-width:760px){sidebar{width:60px;padding-left:9px;padding-right:9px}.main-container{margin-left:60px}.hero-banner{min-height:0;align-items:flex-start;flex-direction:column;padding:26px 24px}.toolbar{grid-template-columns:1fr}.pagination{align-items:flex-start;flex-direction:column}.shell{padding:20px 12px 36px}}
       .nav-group { display: flex; flex-direction: column; gap: 4px; }
+      .nav-group[hidden] { display: none !important; }
     .nav-group-toggle { list-style: none; width: 100%; justify-content: space-between; }
     .nav-group-toggle::-webkit-details-marker { display: none; }
     .nav-group-toggle-main { display: flex; align-items: center; gap: 12px; }
@@ -316,6 +317,15 @@
     .nav-submenu { display: flex; flex-direction: column; gap: 4px; padding-left: 0; transition: padding-left 0.2s ease; }
     sidebar:hover .nav-submenu, sidebar:focus-within .nav-submenu { padding-left: 16px; }
 </style>
+  <style>
+    .logout-confirm-dialog { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:min(420px,calc(100% - 32px)); max-width:420px; margin:0; padding:24px; border:1px solid rgba(2,151,222,.35); border-radius:16px; background:#061823; color:#f5f8fb; box-shadow:0 20px 60px rgba(0,0,0,.55); }
+    .logout-confirm-dialog::backdrop { background:rgba(0,0,0,.68); backdrop-filter:blur(3px); }
+    .logout-confirm-dialog h2 { margin:0 0 8px; font-size:20px; }
+    .logout-confirm-dialog p { margin:0; color:rgba(255,255,255,.72); }
+    .logout-confirm-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
+    .logout-confirm-actions button { min-height:40px; padding:9px 14px; border:1px solid rgba(2,151,222,.3); border-radius:9px; background:rgba(2,151,222,.12); color:inherit; font:inherit; cursor:pointer; }
+    .logout-confirm-actions .confirm { border-color:rgba(252,115,77,.55); background:rgba(252,115,77,.16); color:#ffad98; }
+  </style>
 </head>
 <body>
   <sidebar>
@@ -355,7 +365,7 @@
           <span class="nav-label">Reports</span>
         </a>
         <div class="nav-section-title">Organization</div>
-        <details class="nav-group" open>
+        <details class="nav-group" id="humanResourcesNavGroup" open hidden>
           <summary class="nav-item nav-group-toggle">
             <span class="nav-group-toggle-main">
               <span class="icon">👨‍💼</span>
@@ -382,6 +392,10 @@
           <span class="icon">🛡️</span>
           <span class="nav-label">User Management</span>
         </a>
+        <a href="/audit-log" class="nav-item role-superadmin-only role-hidden">
+          <span class="icon">🧾</span>
+          <span class="nav-label">Audit Log</span>
+        </a>
       </nav>
     </div>
     <div class="sidebar-footer">
@@ -398,6 +412,16 @@
       </button>
     </div>
   </sidebar>
+  <dialog id="logoutConfirmDialog" class="logout-confirm-dialog" aria-labelledby="logoutConfirmTitle" aria-describedby="logoutConfirmMessage">
+    <form method="dialog">
+      <h2 id="logoutConfirmTitle">Log out?</h2>
+      <p id="logoutConfirmMessage">Are you sure you want to log out?</p>
+      <div class="logout-confirm-actions">
+        <button type="submit" value="cancel">Cancel</button>
+        <button type="button" class="confirm" id="confirmLogoutBtn">Log out</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="main-container">
     <main class="shell">
@@ -608,10 +632,15 @@
         const isSuperadmin = normalizedRoleName.includes('super')
           || normalizedRoleName.includes('system admin')
           || normalizedRoleName.includes('sysadmin');
+        const canViewAuditLog = ['superadmin', 'super admin', 'system admin', 'system administrator', 'sysadmin']
+          .includes(normalizedRoleName.replace(/[\s_-]+/g, ' '));
         const isManager = normalizedRoleName.includes('manager')
           || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
         document.querySelectorAll('.role-admin-only').forEach(item => {
           item.classList.toggle('role-hidden', !(isSuperadmin || isManager));
+        });
+        document.querySelectorAll('.role-superadmin-only').forEach(item => {
+          item.classList.toggle('role-hidden', !canViewAuditLog);
         });
         const initials = fullName
           .split(/\s+/)
@@ -899,7 +928,10 @@
       loadJobs();
     });
 
-    document.getElementById('logoutBtn').addEventListener('click', async () => {
+    const logoutDialog = document.getElementById('logoutConfirmDialog');
+    document.getElementById('logoutBtn').addEventListener('click', () => logoutDialog.showModal());
+    document.getElementById('confirmLogoutBtn').addEventListener('click', async () => {
+      logoutDialog.close();
       const button = document.getElementById('logoutBtn');
       button.disabled = true;
       try {
@@ -937,6 +969,38 @@
 
     loadCurrentUserProfile();
     loadJobs();
+  </script>
+  <script>
+    (async () => {
+      const humanResourcesNavGroup = document.getElementById('humanResourcesNavGroup');
+      if (!humanResourcesNavGroup) return;
+
+      try {
+        const profileResponse = await fetch('/api/auth/me');
+        const profileData = await profileResponse.json();
+        if (!profileResponse.ok || !profileData.user) {
+          throw new Error(profileData.message || 'Failed to load the current user profile.');
+        }
+
+        const roleName = String(profileData.user.roleName || '').toLowerCase().replace(/[\s_-]+/g, ' ').trim();
+        const isSuperadmin = roleName.includes('super')
+          || roleName.includes('system admin')
+          || roleName.includes('sysadmin');
+        const isAdminOrManager = roleName.includes('manager')
+          || (roleName.includes('admin') && !roleName.includes('super'));
+        if (isSuperadmin || isAdminOrManager) {
+          humanResourcesNavGroup.hidden = false;
+          return;
+        }
+
+        const response = await fetch('/api/auth/me/rights');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Failed to load sidebar permissions.');
+        humanResourcesNavGroup.hidden = data.moduleAccess?.humanResources !== true;
+      } catch (error) {
+        console.error('Failed to load Human Resources sidebar access:', error);
+      }
+    })();
   </script>
 </body>
 </html>
