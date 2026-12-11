@@ -628,6 +628,15 @@
       .balance-toolbar { align-items: flex-start; flex-direction: column; }
     }
   </style>
+  <style>
+    .logout-confirm-dialog { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:min(420px,calc(100% - 32px)); max-width:420px; margin:0; padding:24px; border:1px solid rgba(2,151,222,.35); border-radius:16px; background:#061823; color:#f5f8fb; box-shadow:0 20px 60px rgba(0,0,0,.55); }
+    .logout-confirm-dialog::backdrop { background:rgba(0,0,0,.68); backdrop-filter:blur(3px); }
+    .logout-confirm-dialog h2 { margin:0 0 8px; font-size:20px; }
+    .logout-confirm-dialog p { margin:0; color:rgba(255,255,255,.72); }
+    .logout-confirm-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
+    .logout-confirm-actions button { min-height:40px; padding:9px 14px; border:1px solid rgba(2,151,222,.3); border-radius:9px; background:rgba(2,151,222,.12); color:inherit; font:inherit; cursor:pointer; }
+    .logout-confirm-actions .confirm { border-color:rgba(252,115,77,.55); background:rgba(252,115,77,.16); color:#ffad98; }
+  </style>
 </head>
 <body>
   <sidebar>
@@ -718,6 +727,16 @@
       </button>
     </div>
   </sidebar>
+  <dialog id="logoutConfirmDialog" class="logout-confirm-dialog" aria-labelledby="logoutConfirmTitle" aria-describedby="logoutConfirmMessage">
+    <form method="dialog">
+      <h2 id="logoutConfirmTitle">Log out?</h2>
+      <p id="logoutConfirmMessage">Are you sure you want to log out?</p>
+      <div class="logout-confirm-actions">
+        <button type="submit" value="cancel">Cancel</button>
+        <button type="button" class="confirm" id="confirmLogoutBtn">Log out</button>
+      </div>
+    </form>
+  </dialog>
 
   <main class="main-container">
     <div class="shell">
@@ -2020,7 +2039,12 @@
         showToast(data.message || 'Sale created successfully.'); closeNewSaleModal(); state.page = 1; await loadSales();
       } catch (err) { showToast(err.message, 'error'); } finally { saveSaleBtn.disabled = false; saveSaleBtn.textContent = 'Save Transaction'; }
     });
-    document.getElementById('logoutBtn').addEventListener('click', async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } finally { window.location.href = '/'; } });
+    const logoutDialog = document.getElementById('logoutConfirmDialog');
+    document.getElementById('logoutBtn').addEventListener('click', () => logoutDialog.showModal());
+    document.getElementById('confirmLogoutBtn').addEventListener('click', async () => {
+      logoutDialog.close();
+      try { await fetch('/api/auth/logout', { method: 'POST' }); } finally { window.location.href = '/'; }
+    });
     async function loadSessionUser() {
       try {
         const res = await fetch('/api/auth/me');

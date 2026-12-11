@@ -1146,7 +1146,6 @@ const auditLogHtmlPath = path.join(ROOT_DIR, 'public', 'audit-log.html');
 const auditLogContent = fs.existsSync(auditLogHtmlPath)
   ? fs.readFileSync(auditLogHtmlPath, 'utf8')
   : '';
-<<<<<<< HEAD
 const sidebarPermissionPages = [
   'dashboard.html', 'sales.html', 'products.html', 'customers.html', 'reports.html',
   'employees.html', 'departments.html', 'jobs.html', 'users.html', 'audit-log.html'
@@ -1156,7 +1155,8 @@ assertTest(
   'Human Resources Sidebar Requires Module Access',
   !fs.existsSync(path.join(ROOT_DIR, 'public', 'sidebar-permissions.js'))
     && indexContent.includes('moduleAccess: {')
-    && indexContent.includes(".eq('module_name', 'Human Resources')")
+    && indexContent.includes("rightsMap['Human Resources']")
+    && indexContent.includes('humanResourcesRights?.can_read === true')
     && sidebarPermissionPages.every(page => {
       const pageContent = fs.readFileSync(path.join(ROOT_DIR, 'public', page), 'utf8');
       return pageContent.includes('id="humanResourcesNavGroup"')
@@ -1171,8 +1171,26 @@ assertTest(
     }),
   'Inline sidebar logic should retain admin access and require the HR module checkbox for other users'
 );
-=======
->>>>>>> d1318133a2f13f9759a3d1ec1f85c562ee0419fd
+const logoutConfirmationPages = [
+  'dashboard.html', 'sales.html', 'products.html', 'customers.html', 'reports.html',
+  'employees.html', 'departments.html', 'jobs.html', 'users.html', 'audit-log.html'
+];
+assertTest(
+  'SMK-061',
+  'Logout Requires User Confirmation',
+  logoutConfirmationPages.every(page => {
+    const pageContent = fs.readFileSync(path.join(ROOT_DIR, 'public', page), 'utf8');
+    return pageContent.includes('<dialog id="logoutConfirmDialog"')
+      && pageContent.includes('top:50%; left:50%; transform:translate(-50%,-50%)')
+      && pageContent.includes('method="dialog"')
+      && pageContent.includes('value="cancel">Cancel</button>')
+      && pageContent.includes('id="confirmLogoutBtn">Log out</button>')
+      && pageContent.includes('logoutDialog.showModal()')
+      && pageContent.includes("getElementById('confirmLogoutBtn').addEventListener('click'")
+      && pageContent.includes("fetch('/api/auth/logout'");
+  }),
+  'Every signed-in page should confirm before sending the logout request'
+);
 assertTest(
   'SMK-059',
   'Superadmin Audit Log Viewer and Filtered Query',
@@ -1184,7 +1202,6 @@ assertTest(
     && auditLogContent.includes('id="auditEndDate"')
     && ['/sales', '/products', '/customers', '/reports', '/employees', '/departments', '/jobs', '/users']
       .every(href => auditLogContent.includes(`href="${href}"`))
-<<<<<<< HEAD
     && [
       'dashboard.html', 'sales.html', 'products.html', 'customers.html', 'reports.html',
       'employees.html', 'departments.html', 'jobs.html', 'users.html', 'audit-log.html'
@@ -1196,8 +1213,6 @@ assertTest(
         && pageContent.includes("['superadmin', 'super admin', 'system admin', 'system administrator', 'sysadmin']")
         && pageContent.includes("classList.toggle('role-hidden', !canViewAuditLog)");
     })
-=======
->>>>>>> d1318133a2f13f9759a3d1ec1f85c562ee0419fd
     && auditLogContent.includes('old_values')
     && auditLogContent.includes('new_values')
     && auditLogContent.includes("fetch(`/api/audit-log?${params.toString()}`)")
