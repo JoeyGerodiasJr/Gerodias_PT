@@ -4588,11 +4588,30 @@ app.get('/api/auth/me/rights', requireAuth, async (req, res) => {
 
     const roleName = userRecord?.role?.role_name;
     const isSuperadmin = isSuperadminRole(roleName);
+    const isAdmin = isManagerRole(roleName);
     const rightsMap = await getUserRightsMap(userId);
+    let humanResourcesEnabled = isSuperadmin || isAdmin;
+
+    if (!humanResourcesEnabled) {
+      const { data: humanResourcesRights, error: humanResourcesRightsError } = await supabase
+        .from('user_rights')
+        .select('enabled, can_read')
+        .eq('user_id', userId)
+        .eq('module_name', 'Human Resources')
+        .maybeSingle();
+
+      if (humanResourcesRightsError) throw humanResourcesRightsError;
+      humanResourcesEnabled = typeof humanResourcesRights?.enabled === 'boolean'
+        ? humanResourcesRights.enabled
+        : Boolean(humanResourcesRights?.can_read);
+    }
 
     res.json({
       isSuperadmin,
-      isAdmin: isManagerRole(roleName),
+      isAdmin,
+      moduleAccess: {
+        humanResources: humanResourcesEnabled
+      },
       rights: rightsMap
     });
   } catch (err) {

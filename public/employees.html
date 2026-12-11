@@ -355,6 +355,7 @@
     @media(max-width:640px){.history-table{min-width:680px}}
     @media(max-width:480px){.profile-grid{grid-template-columns:1fr}.history-toolbar{align-items:flex-start;flex-direction:column}.timeline-entry{grid-template-columns:82px 18px minmax(0,1fr);gap:8px}.timeline-date{font-size:11px}}
       .nav-group { display: flex; flex-direction: column; gap: 4px; }
+      .nav-group[hidden] { display: none !important; }
     .nav-group-toggle { list-style: none; width: 100%; justify-content: space-between; }
     .nav-group-toggle::-webkit-details-marker { display: none; }
     .nav-group-toggle-main { display: flex; align-items: center; gap: 12px; }
@@ -404,7 +405,7 @@
           <span class="nav-label">Reports</span>
         </a>
         <div class="nav-section-title">Organization</div>
-        <details class="nav-group" open>
+        <details class="nav-group" id="humanResourcesNavGroup" open hidden>
           <summary class="nav-item nav-group-toggle">
             <span class="nav-group-toggle-main">
               <span class="icon">👨‍💼</span>
@@ -430,6 +431,10 @@
         <a href="/users" class="nav-item role-admin-only role-hidden">
           <span class="icon">🛡️</span>
           <span class="nav-label">User Management</span>
+        </a>
+        <a href="/audit-log" class="nav-item role-superadmin-only role-hidden">
+          <span class="icon">🧾</span>
+          <span class="nav-label">Audit Log</span>
         </a>
       </nav>
     </div>
@@ -840,10 +845,15 @@
         const isSuperadmin = normalizedRoleName.includes('super')
           || normalizedRoleName.includes('system admin')
           || normalizedRoleName.includes('sysadmin');
+        const canViewAuditLog = ['superadmin', 'super admin', 'system admin', 'system administrator', 'sysadmin']
+          .includes(normalizedRoleName.replace(/[\s_-]+/g, ' '));
         const isManager = normalizedRoleName.includes('manager')
           || (normalizedRoleName.includes('admin') && !normalizedRoleName.includes('super'));
         document.querySelectorAll('.role-admin-only').forEach(item => {
           item.classList.toggle('role-hidden', !(isSuperadmin || isManager));
+        });
+        document.querySelectorAll('.role-superadmin-only').forEach(item => {
+          item.classList.toggle('role-hidden', !canViewAuditLog);
         });
         const initials = fullName
           .split(/\s+/)
@@ -1466,6 +1476,38 @@
 
     loadCurrentUserProfile();
     loadEmployees();
+  </script>
+  <script>
+    (async () => {
+      const humanResourcesNavGroup = document.getElementById('humanResourcesNavGroup');
+      if (!humanResourcesNavGroup) return;
+
+      try {
+        const profileResponse = await fetch('/api/auth/me');
+        const profileData = await profileResponse.json();
+        if (!profileResponse.ok || !profileData.user) {
+          throw new Error(profileData.message || 'Failed to load the current user profile.');
+        }
+
+        const roleName = String(profileData.user.roleName || '').toLowerCase().replace(/[\s_-]+/g, ' ').trim();
+        const isSuperadmin = roleName.includes('super')
+          || roleName.includes('system admin')
+          || roleName.includes('sysadmin');
+        const isAdminOrManager = roleName.includes('manager')
+          || (roleName.includes('admin') && !roleName.includes('super'));
+        if (isSuperadmin || isAdminOrManager) {
+          humanResourcesNavGroup.hidden = false;
+          return;
+        }
+
+        const response = await fetch('/api/auth/me/rights');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Failed to load sidebar permissions.');
+        humanResourcesNavGroup.hidden = data.moduleAccess?.humanResources !== true;
+      } catch (error) {
+        console.error('Failed to load Human Resources sidebar access:', error);
+      }
+    })();
   </script>
 </body>
 </html>

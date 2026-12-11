@@ -812,6 +812,7 @@
         .app-toast-error { border-color: rgba(220, 53, 69, 0.65); color: #ff6b6b; }
         .app-toast-error::before { content: '×'; }
         .nav-group { display: flex; flex-direction: column; gap: 4px; }
+        .nav-group[hidden] { display: none !important; }
         .nav-group-toggle { list-style: none; width: 100%; justify-content: space-between; }
         .nav-group-toggle::-webkit-details-marker { display: none; }
         .nav-group-toggle-main { display: flex; align-items: center; gap: 12px; }
@@ -868,7 +869,7 @@
                 </a>
 
                 <div class="nav-section-title" style="margin-top: 10px;">Organization</div>
-                <details class="nav-group">
+                <details class="nav-group" id="humanResourcesNavGroup" hidden>
                     <summary class="nav-item nav-group-toggle">
                         <span class="nav-group-toggle-main">
                             <span class="icon">👨‍💼</span>
@@ -1367,6 +1368,38 @@
         }
       });
     })();
+    </script>
+    <script>
+       (async () => {
+           const humanResourcesNavGroup = document.getElementById('humanResourcesNavGroup');
+           if (!humanResourcesNavGroup) return;
+
+           try {
+               const profileResponse = await fetch('/api/auth/me');
+               const profileData = await profileResponse.json();
+               if (!profileResponse.ok || !profileData.user) {
+                   throw new Error(profileData.message || 'Failed to load the current user profile.');
+               }
+
+               const roleName = String(profileData.user.roleName || '').toLowerCase().replace(/[\s_-]+/g, ' ').trim();
+               const isSuperadmin = roleName.includes('super')
+                   || roleName.includes('system admin')
+                   || roleName.includes('sysadmin');
+               const isAdminOrManager = roleName.includes('manager')
+                   || (roleName.includes('admin') && !roleName.includes('super'));
+               if (isSuperadmin || isAdminOrManager) {
+                   humanResourcesNavGroup.hidden = false;
+                   return;
+               }
+
+               const response = await fetch('/api/auth/me/rights');
+               const data = await response.json();
+               if (!response.ok) throw new Error(data.message || 'Failed to load sidebar permissions.');
+               humanResourcesNavGroup.hidden = data.moduleAccess?.humanResources !== true;
+           } catch (error) {
+               console.error('Failed to load Human Resources sidebar access:', error);
+           }
+       })();
     </script>
 </body>
 </html>
