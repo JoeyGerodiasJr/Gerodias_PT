@@ -1228,13 +1228,14 @@
                 document.getElementById('headerUserName').textContent = fullName;
                 document.getElementById('welcomeUserName').textContent = fullName;
 const isPriv = isSuperadmin || isManager;
+	const isStaff = normalizedRoleName === 'staff';
 document.getElementById('heroQuickStats')?.classList.toggle('role-hidden', !isPriv);
 document.getElementById('systemStatusHeading')?.closest('.card-box')?.classList.toggle('role-hidden', !isPriv);
-document.querySelector('.modules-grid-cards')?.closest('.card-box')?.classList.toggle('role-hidden', !isPriv);
+document.querySelector('.modules-grid-cards')?.closest('.card-box')?.classList.toggle('role-hidden', !(isPriv || isStaff));
 const tEl = document.getElementById('workspaceAccessTier');
 if (tEl) {
-  tEl.textContent = isPriv ? 'Full Access' : 'Restricted (User)';
-  tEl.style.color = isPriv ? 'var(--primary-green)' : '#ffad98';
+  tEl.textContent = isPriv ? 'Full Access' : (isStaff ? 'Staff (Assigned Modules)' : 'Restricted (User)');
+  tEl.style.color = isSuperadmin ? 'var(--primary-green)' : (isStaff ? '#93c5fd' : '#ffad98');
 }
             } catch (error) {
                 console.error('Failed to load dashboard user profile:', error);
