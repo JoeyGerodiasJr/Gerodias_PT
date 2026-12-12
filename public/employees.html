@@ -884,6 +884,30 @@
         document.getElementById('userAvatar').textContent = initials || 'U';
         document.getElementById('sidebarUserName').textContent = fullName;
         document.getElementById('sidebarUserRole').textContent = roleLabel;
+    if (!isSuperadmin && !isManager) {
+      try {
+        const rRes = await fetch('/api/auth/me/rights');
+        const rData = await rRes.json().catch(() => ({}));
+        const rMap = rData.rights || {};
+        const hasAccess = (names) => names.some(n => {
+          const entry = rMap[n];
+          return entry && (entry.enabled === true || entry.can_read === true || entry.canView === true);
+        });
+        const checks = [
+          { href: '/sales', ok: hasAccess(['Sales & Orders', 'Sales', 'Orders']) },
+          { href: '/products', ok: hasAccess(['Products', 'Inventory']) },
+          { href: '/customers', ok: hasAccess(['Customers', 'Customer']) },
+          { href: '/reports', ok: hasAccess(['Reports', 'Report']) }
+        ];
+        checks.forEach(({ href, ok }) => {
+          document.querySelectorAll(`.nav-menu a.nav-item[href="${href}"]`).forEach(a => {
+            a.classList.toggle('role-hidden', !ok);
+          });
+        });
+      } catch (e) {
+        console.error('Failed to apply sidebar module permissions:', e);
+      }
+    }
       } catch (error) {
         console.error('Failed to load employee page user profile:', error);
       }
