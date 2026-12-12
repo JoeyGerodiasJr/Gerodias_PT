@@ -9,7 +9,7 @@
 <p>
   <a href="https://gerodiaspt.vercel.app"><img src="https://img.shields.io/badge/Live_App-gerodiaspt.vercel.app-0f172a?style=flat-square&logo=vercel" alt="Live App" /></a>
   <a href="https://github.com/JoeyGerodiasJr/Gerodias_PT/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Release-v1.0.0-2563eb?style=flat-square" alt="Release v1.0.0" /></a>
-  <img src="https://img.shields.io/badge/Smoke_Tests-47%2F47_Passing-16a34a?style=flat-square" alt="47/47 Smoke Tests Passing" />
+  <img src="https://img.shields.io/badge/Smoke_Tests-61%2F61_Passing-16a34a?style=flat-square" alt="61/61 Smoke Tests Passing" />
 </p>
 
 <p>
