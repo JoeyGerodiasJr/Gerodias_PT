@@ -399,7 +399,7 @@
       if (value === null || value === undefined || value === '') return '—';
       const amount = Number(value);
       return Number.isFinite(amount)
-        ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount)
+        ? new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(amount)
         : '—';
     }
 

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -468,7 +468,7 @@
             <label for="initialUnitPriceInput">
               Initial unit price ($)
               <div class="currency-input">
-                <span aria-hidden="true">$</span>
+                <span aria-hidden="true">₱</span>
                 <input id="initialUnitPriceInput" name="initialUnitPrice" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal">
               </div>
             </label>
@@ -514,7 +514,7 @@
           <label>
             Unit price ($)
             <div class="currency-input">
-              <span aria-hidden="true">$</span>
+              <span aria-hidden="true">₱</span>
               <input id="priceUnitInput" name="unitprice" type="number" min="0.01" max="99999999.99" step="0.01" required>
             </div>
           </label>
@@ -734,7 +734,7 @@
             const currentPriceCell=state.canViewPrices
               ? (product.current_price===null
                 ? `<td title="${escapeHtml(priceTitle)}"><span class="status inactive">No price</span></td>`
-                : `<td title="${escapeHtml(priceTitle)}">$${Number(product.current_price).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td>`)
+                : `<td title="${escapeHtml(priceTitle)}">₱${Number(product.current_price).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td>`)
               : '';
             const actions = [
               state.canViewPriceHistory && !product.is_deleted
@@ -881,7 +881,7 @@
               ? `<button class="btn btn-small btn-danger" type="button" data-delete-price="${escapeHtml(effdate)}">Delete</button>`
               : ''
           ].join('');
-          return `<tr><td>${escapeHtml(effdate)}</td><td>$${escapeHtml(unitprice)}</td><td><div class="row-actions">${actions}</div></td></tr>`;
+          return `<tr><td>${escapeHtml(effdate)}</td><td>₱${escapeHtml(unitprice)}</td><td><div class="row-actions">${actions}</div></td></tr>`;
         }).join('');
       }catch(error){
         priceRows.innerHTML='';

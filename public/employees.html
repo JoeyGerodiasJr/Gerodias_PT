@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -1142,7 +1142,7 @@
               <div class="timeline-card">
                 <strong>${escapeHtml(entry.change_type || 'Legacy')} — ${escapeHtml(entry.jobdesc || entry.jobcode)}</strong>
                 <p>${escapeHtml(entry.deptname || entry.deptcode)}</p>
-                ${state.canViewJobHistorySalary ? `<p>Salary: $${escapeHtml(Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}</p>` : ''}
+                ${state.canViewJobHistorySalary ? `<p>Salary: ₱${escapeHtml(Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}</p>` : ''}
               </div>
             </article>
           `;
@@ -1151,7 +1151,7 @@
           const effdate = String(entry.effdate).slice(0, 10);
           const changeType = entry.change_type || 'Legacy';
           const salaryCell = state.canViewJobHistorySalary
-            ? `<td>$${escapeHtml(Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}</td>`
+            ? `<td>₱${escapeHtml(Number(entry.salary).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}</td>`
             : '';
           const actions = [
             state.canEditJobHistory && !entry.is_deleted
