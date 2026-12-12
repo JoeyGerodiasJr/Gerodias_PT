@@ -15,8 +15,8 @@ function isValidServiceKey(key) {
 
 const supabaseAdmin = (process.env.SUPABASE_SERVICE_ROLE_KEY && isValidServiceKey(process.env.SUPABASE_SERVICE_ROLE_KEY))
   ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
-      auth: { autoRefreshToken: false, persistSession: false }
-    })
+    auth: { autoRefreshToken: false, persistSession: false }
+  })
   : null;
 
 let verificationEmailTransporter = null;
@@ -375,6 +375,47 @@ async function getUserRightsMap(userId) {
   return rightsMap;
 }
 
+function sendAccessDenied(req, res, denyReason) {
+  if (!req.path.startsWith('/api/') && req.accepts('html')) {
+    const safeMessage = String(denyReason ?? 'Access denied.')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+    return res.status(403).send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hope, Inc. - Access Restricted</title>
+  <link rel="icon" type="image/png" href="/hope-logo.png">
+  <style>
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#f5f8fb; background:radial-gradient(circle at 12% 10%,rgba(2,151,222,.16),transparent 38%),linear-gradient(135deg,#02070a,#011626); }
+    .card { max-width:500px; width:100%; padding:32px; border:1px solid rgba(252,115,77,.45); border-radius:18px; background:rgba(4,15,24,.92); box-shadow:0 20px 50px rgba(0,0,0,.45); text-align:center; }
+    .badge { display:inline-block; padding:6px 12px; border-radius:999px; background:rgba(252,115,77,.14); color:#ffad98; font-size:12px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; }
+    h1 { margin:14px 0 10px; font-size:22px; }
+    p { margin:0 0 14px; color:rgba(255,255,255,.78); font-size:14px; line-height:1.5; }
+    .detail { padding:10px 12px; border-radius:10px; background:rgba(255,255,255,.04); color:#8bd0f7; font-size:12.5px; margin-bottom:22px; }
+    a { display:inline-block; padding:11px 18px; border-radius:10px; background:linear-gradient(135deg,#0278b3,#0297de); color:#fff; font-weight:600; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">Access Restricted</span>
+    <h1>Sorry, you don't have access to this part/page</h1>
+    <p>This module has not been enabled for your account in User Management. Please contact an administrator if you need access.</p>
+    <div class="detail">${safeMessage}</div>
+    <a href="/dashboard">Return to Dashboard</a>
+  </div>
+</body>
+</html>`);
+  }
+
+  return res.status(403).json({ message: denyReason });
+}
+
 function checkPermission(moduleName, permissionKey) {
   return async (req, res, next) => {
     try {
@@ -423,9 +464,7 @@ function checkPermission(moduleName, permissionKey) {
       }
 
       // 4. Deny access if permission flag is false or record doesn't exist
-      return res.status(403).json({
-        message: `Access denied: You do not have '${permissionKey}' rights for the ${moduleName} module.`
-      });
+      return sendAccessDenied(req, res, `Access denied: You do not have '${permissionKey}' rights for the ${moduleName} module.`);
     } catch (err) {
       console.error(`Permission check error (${moduleName} - ${permissionKey}):`, err);
       return res.status(500).json({ message: 'Server error checking user rights.' });
@@ -484,9 +523,8 @@ function checkAnyReportPermission() {
       const reportsRights = req.authContext?.rightsMap?.Reports;
       const hasReportsModuleAccess = reportsRights?.enabled === true || reportsRights?.can_read === true;
       if (hasReportsModuleAccess || Object.values(permissions).some(Boolean)) return next();
-      return res.status(403).json({
-        message: 'Access denied: You do not have access to the Reports module.'
-      });
+      return sendAccessDenied(req, res, 'Access denied: You do not have access to the Reports module.');
+
     } catch (err) {
       console.error('Report permission check error:', err);
       return res.status(500).json({ message: 'Server error checking report rights.' });
@@ -506,9 +544,7 @@ function hasProductActionPermission(req, permissionKey) {
 function requireProductAction(permissionKey) {
   return (req, res, next) => {
     if (hasProductActionPermission(req, permissionKey)) return next();
-    return res.status(403).json({
-      message: `Access denied: You do not have '${permissionKey}' rights for the Product module.`
-    });
+    return sendAccessDenied(req, res, `Access denied: You do not have '${permissionKey}' rights for the Product module.`);
   };
 }
 
@@ -3524,9 +3560,7 @@ app.patch('/api/employees/:empno/restore', requireAuth, checkPermission('Human R
 function requireHrAction(permissionKey) {
   return (req, res, next) => {
     if (hasModuleActionPermission(req, 'Human Resources', permissionKey)) return next();
-    return res.status(403).json({
-      message: `Access denied: You do not have '${permissionKey}' rights for the Human Resources module.`
-    });
+    return sendAccessDenied(req, res, `Access denied: You do not have '${permissionKey}' rights for the Human Resources module.`);
   };
 }
 
@@ -4316,8 +4350,8 @@ app.post("/api/auth/register", async (req, res) => {
       message: emailSent
         ? 'A 6-digit verification code has been sent to your email.'
         : (emailWarning
-            ? `Code generated! (Email delivery failed: ${emailWarning})`
-            : 'A 6-digit verification code has been generated. Check your email or terminal.'),
+          ? `Code generated! (Email delivery failed: ${emailWarning})`
+          : 'A 6-digit verification code has been generated. Check your email or terminal.'),
       verificationRequired: true
     });
   } catch (err) {
