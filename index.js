@@ -444,6 +444,16 @@ function checkPermission(moduleName, permissionKey) {
         return next();
       }
 
+      // Regular User accounts are restricted visitors with no business module access.
+      if (String(roleName || '').trim().toLowerCase() === 'user') {
+        return sendAccessDenied(req, res, `Access denied: Regular User accounts cannot access the ${moduleName} module.`);
+      }
+
+      // Regular User accounts are restricted visitors with no business module access.
+      if (String(roleName || '').trim().toLowerCase() === 'user') {
+        return sendAccessDenied(req, res, `Access denied: Regular User accounts cannot access the ${moduleName} module.`);
+      }
+
       const rightsMap = req.authContext?.rightsMap || await getUserRightsMap(userId);
       req.authContext.rightsMap = rightsMap;
       const normalizedModule = Object.keys(rightsMap).find(key => {
@@ -4623,7 +4633,8 @@ app.get('/api/auth/me/rights', requireAuth, async (req, res) => {
     const roleName = userRecord?.role?.role_name;
     const isSuperadmin = isSuperadminRole(roleName);
     const isAdmin = isManagerRole(roleName);
-    const rightsMap = await getUserRightsMap(userId);
+    const isVisitorUser = String(roleName || '').trim().toLowerCase() === 'user';
+    const rightsMap = isVisitorUser ? {} : await getUserRightsMap(userId);
     const humanResourcesRights = rightsMap['Human Resources'];
     const humanResourcesEnabled = isSuperadmin || isAdmin
       || humanResourcesRights?.enabled === true
