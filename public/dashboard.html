@@ -988,7 +988,7 @@
                     <h1>Welcome back, <span id="welcomeUserName">User</span></h1>
                     <p>Hope, Inc. enterprise database portal is live and synchronized with Supabase.</p>
                 </div>
-                <div class="hero-quick-stats">
+                <div class="hero-quick-stats" id="heroQuickStats">
                     <div class="hero-stat-pill">
                         <div class="val" id="customerCount">—</div>
                         <div class="lbl">Customers</div>
@@ -1054,7 +1054,7 @@
 
                 <div class="right-column-stack">
                     <div class="card-box metric-card">
-                        <h3>System Status</h3>
+                        <h3 id="systemStatusHeading">System Status</h3>
                         <p class="subtitle">Real-time connection metrics.</p>
                         <div class="info-list-box">
                             <div class="info-row-item">
@@ -1082,7 +1082,7 @@
                             </div>
                             <div class="info-row-item">
                                 <span>Access Tier</span>
-                                <span style="color: var(--primary-green);">Full Access</span>
+                                <span id="workspaceAccessTier" style="color: var(--primary-green);">Full Access</span>
                             </div>
                         </div>
                     </div>
@@ -1229,6 +1229,14 @@
                 document.getElementById('headerUserRole').textContent = roleLabel;
                 document.getElementById('headerUserName').textContent = fullName;
                 document.getElementById('welcomeUserName').textContent = fullName;
+const isPriv = isSuperadmin || isManager;
+document.getElementById('heroQuickStats')?.classList.toggle('role-hidden', !isPriv);
+document.getElementById('systemStatusHeading')?.closest('.card-box')?.classList.toggle('role-hidden', !isPriv);
+const tEl = document.getElementById('workspaceAccessTier');
+if (tEl) {
+  tEl.textContent = isPriv ? 'Full Access' : 'Restricted (User)';
+  tEl.style.color = isPriv ? 'var(--primary-green)' : '#ffad98';
+}
             } catch (error) {
                 console.error('Failed to load dashboard user profile:', error);
             }
@@ -1423,5 +1431,37 @@
            }
        })();
     </script>
-<div id="moduleAccessWarning" role="alert" hidden style="position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;max-width:560px;width:calc(100% - 32px);padding:14px 18px;border:1px solid rgba(252,115,77,.55);border-radius:12px;background:rgba(4,15,24,.96);box-shadow:0 16px 40px rgba(0,0,0,.55);color:#ffad98;align-items:center;justify-content:space-between;gap:12px;"><span id="moduleAccessWarningText">Sorry, you do not have access to this part/page. Please ask an administrator to enable it in User Management.</span><button type="button" aria-label="Dismiss warning" onclick="this.parentElement.hidden=true;this.parentElement.style.display='none'" style="background:none;border:0;color:#ffad98;font-size:20px;line-height:1;cursor:pointer;">&times;</button></div><script>(async()=>{try{const r=await fetch('/api/auth/me/rights');if(!r.ok)return;const{moduleAccess={}}=await r.json();const m={'/sales':moduleAccess.sales,'/products':moduleAccess.products,'/customers':moduleAccess.customers,'/reports':moduleAccess.reports,'/employees':moduleAccess.humanResources,'/departments':moduleAccess.humanResources,'/jobs':moduleAccess.humanResources};const b=document.getElementById('moduleAccessWarning'),t=document.getElementById('moduleAccessWarningText');if(!b||!t)return;document.querySelectorAll('a[href]').forEach(l=>{const p=new URL(l.href,window.location.origin).pathname;if(p in m&&m[p]!==true){l.style.opacity='0.55';l.setAttribute('aria-disabled','true');l.onclick=e=>{e.preventDefault();t.textContent="Sorry, you don't have access to this part/page. It has not been enabled for your account in User Management.";b.hidden=false;b.style.display='flex';};}});}catch(e){console.error(e);}})();</script></body>
+<div id="moduleAccessWarning" role="alert" hidden style="position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;max-width:560px;width:calc(100% - 32px);padding:14px 18px;border:1px solid rgba(252,115,77,.55);border-radius:12px;background:rgba(4,15,24,.96);box-shadow:0 16px 40px rgba(0,0,0,.55);color:#ffad98;align-items:center;justify-content:space-between;gap:12px;"><span id="moduleAccessWarningText">Sorry, you do not have access to this part/page. Please ask an administrator to enable it in User Management.</span><button type="button" aria-label="Dismiss warning" onclick="this.parentElement.hidden=true;this.parentElement.style.display='none'" style="background:none;border:0;color:#ffad98;font-size:20px;line-height:1;cursor:pointer;">&times;</button></div><script>(async()=>{try{
+  const [mR, rR] = await Promise.all([fetch('/api/auth/me'), fetch('/api/auth/me/rights')]);
+  if (!rR.ok) return;
+  const mD = mR.ok ? await mR.json().catch(() => ({})) : {};
+  const r = String(mD?.user?.roleName || '').toLowerCase();
+  const isP = r.includes('super') || r.includes('sysadmin') || r.includes('manager') || (r.includes('admin') && !r.includes('super'));
+  const { moduleAccess = {} } = await rR.json();
+  const map = {
+    '/sales': moduleAccess.sales,
+    '/sales.html': moduleAccess.sales,
+    '/products': moduleAccess.products,
+    '/customers': moduleAccess.customers,
+    '/reports': moduleAccess.reports,
+    '/employees': moduleAccess.humanResources,
+    '/departments': moduleAccess.humanResources,
+    '/jobs': moduleAccess.humanResources
+  };
+  document.querySelectorAll('a[href]').forEach(l => {
+    const p = new URL(l.href, window.location.origin).pathname;
+    if (p in map && map[p] !== true && !isP) {
+      l.classList.add('role-hidden');
+      l.hidden = true;
+    }
+  });
+  const g = document.querySelector('.modules-grid-cards');
+  if (g && !g.querySelector('.module-tile:not(.role-hidden)')) {
+    const e = document.createElement('p');
+    e.className = 'subtitle';
+    e.style.gridColumn = '1 / -1';
+    e.textContent = 'No modules are currently enabled for your account. Contact an administrator in User Management for access.';
+    g.appendChild(e);
+  }
+} catch (e) { console.error(e); }})();</script></body>
 </html>
