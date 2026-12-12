@@ -242,10 +242,8 @@
             transition: all 0.2s ease;
         }
 
-        .nav-item.role-hidden {
-            display: none !important;
-        }
-
+        .role-hidden,
+        .nav-item.role-hidden,
         .nav-section-title.role-hidden {
             display: none !important;
         }
@@ -1232,6 +1230,7 @@
 const isPriv = isSuperadmin || isManager;
 document.getElementById('heroQuickStats')?.classList.toggle('role-hidden', !isPriv);
 document.getElementById('systemStatusHeading')?.closest('.card-box')?.classList.toggle('role-hidden', !isPriv);
+document.querySelector('.modules-grid-cards')?.closest('.card-box')?.classList.toggle('role-hidden', !isPriv);
 const tEl = document.getElementById('workspaceAccessTier');
 if (tEl) {
   tEl.textContent = isPriv ? 'Full Access' : 'Restricted (User)';
